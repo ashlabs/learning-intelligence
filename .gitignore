@@ -221,3 +221,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS
+.DS_Store
+
+# Environment configuration and secrets
+.env.*
+!.env.example
+secrets/
+
+# Local datasets
+data/raw/
+data/interim/
+data/processed/
+
+# Trained model artifacts
+model_artifacts/
+checkpoints/
+*.joblib
+*.pkl
+*.pt
+*.pth
+*.safetensors
+
+# Runtime persistence
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+runtime/
+volumes/
+
+# Frontend dependencies and build outputs
+node_modules/
+.next/
