@@ -1,0 +1,38 @@
+name: learning-intelligence
+
+services:
+  identity-profile-db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: identity_profile
+      POSTGRES_USER: identity_profile_admin
+      POSTGRES_PASSWORD: ${IDENTITY_PROFILE_DB_PASSWORD:?Database password is required}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - identity-profile-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U identity_profile_admin -d identity_profile
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  
+  identity-profile:
+    build:
+      context: ./services/identity-profile
+    environment:
+      IDENTITY_PROFILE_DB_HOST: identity-profile-db
+      IDENTITY_PROFILE_DB_PORT: 5432
+      IDENTITY_PROFILE_DB_APP_PASSWORD: ${IDENTITY_PROFILE_DB_APP_PASSWORD:?Application database password is required}
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      identity-profile-db:
+        condition: service_healthy
+
+
+volumes:
+  identity-profile-data:

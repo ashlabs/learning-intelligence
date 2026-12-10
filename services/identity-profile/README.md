@@ -46,33 +46,47 @@ python -m pip check
 
 ## Docker Deployment
 
-```bash
-docker build -t learning-intelligence/identity-profile:0.1.0 . \
-    && docker run -d \
-        --name identity-profile \
-        -p 127.0.0.1:8001:8000 \
-        learning-intelligence/identity-profile:0.1.0
-```
+From the repository root:
 
-## Health Monitoring
+1. Create `.env` using `.env.example` as a reference and configure database passwords.
+    
+2. Start PostgreSQL using `docker compose up -d --wait identity-profile-db`.
+    
+3. Provision database roles using `infrastructure/postgres/provision_roles.sql` under the service directory, supplying the migration and application passwords through environment variables.
+    
+4. Start the application using `docker compose up -d --build --wait`.
+    
 
-| Endpoint | Responsibility |
-|---|---|
-| GET /health/live | Application process liveness |
+The service is accessible at [http://127.0.0.1:8001](http://127.0.0.1:8001).
 
-Readiness monitoring will be introduced with infrastructure dependencies.
+## Database Access
 
-## Implementation Standards
+The service owns the `identity_profile` PostgreSQL database and schema.
 
-- Application factory pattern.
-- Modular API routers.
-- Typed response schemas.
-- Independent dependency management.
-- Version-pinned production and development dependencies.
-- Digest-pinned container base image.
-- Non-root container execution.
-- Automated testing and code quality verification.
+- Administrative role: database administration and provisioning.
+    
+- Migration role: database schema evolution through Alembic.
+    
+- Application role: runtime data access.
+    
+
+Database credentials are supplied through environment variables and excluded from source control.
 
 ## Implementation Status
 
-The service foundation is implemented and verified. Persistence, authentication, authorization, domain APIs and event publishing are pending implementation.
+- FastAPI service foundation: complete.
+    
+- PostgreSQL and SQLAlchemy integration: complete.
+    
+- Database role provisioning and access control: verified.
+    
+- Liveness and database readiness monitoring: verified.
+    
+- Alembic migration infrastructure: configured.
+    
+- Docker Compose integration: verified.
+    
+- Authentication, domain entities, authorization and event publishing: pending.
+    
+
+The first domain-specific migration will establish the application tables and protect migration metadata.

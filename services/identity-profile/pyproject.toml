@@ -9,7 +9,11 @@ description = "Identity and Profile Service for Learning Intelligence"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "fastapi==0.166.0",
-    "uvicorn==0.56.0"
+    "uvicorn==0.56.0",
+    "SQLAlchemy==2.1.10",
+    "psycopg[binary]==3.3.10",
+    "alembic==1.20.1",
+    "pydantic-settings==2.16.4"
 ]
 
 [project.optional-dependencies]
