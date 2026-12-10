@@ -27,12 +27,25 @@ services:
       IDENTITY_PROFILE_DB_HOST: identity-profile-db
       IDENTITY_PROFILE_DB_PORT: 5432
       IDENTITY_PROFILE_DB_APP_PASSWORD: ${IDENTITY_PROFILE_DB_APP_PASSWORD:?Application database password is required}
+      IDENTITY_PROFILE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
       identity-profile-db:
         condition: service_healthy
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Keycloak password is required}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
 
 volumes:
   identity-profile-data:
+  keycloak-data:

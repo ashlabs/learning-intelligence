@@ -59,3 +59,18 @@ class MigrationDatabaseSettings(BaseDatabaseSettings):
             self.migrator_user,
             self.migrator_password,
         )
+
+
+class AuthenticationSettings(BaseSettings):
+    """OIDC access token validation configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="IDENTITY_PROFILE_AUTH_",
+        extra="ignore",
+    )
+
+    issuer: str = "http://localhost:8080/realms/learning-intelligence"
+    audience: str = "identity-profile-api"
+    jwks_url: str = (
+        "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/certs"
+    )
