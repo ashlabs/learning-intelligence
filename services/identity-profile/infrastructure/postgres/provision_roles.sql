@@ -3,14 +3,14 @@
 
 \set ON_ERROR_STOP on
 
-\getenv migrator_password IDENTITY_PROFILE_DB_MIGRATOR_PASSWORD
+\getenv owner_password IDENTITY_PROFILE_DB_OWNER_PASSWORD
 \getenv app_password IDENTITY_PROFILE_DB_APP_PASSWORD
 
 -- Create roles only when they do not already exist.
-SELECT 'CREATE ROLE identity_profile_migrator LOGIN'
+SELECT 'CREATE ROLE identity_profile_owner LOGIN'
 WHERE NOT EXISTS (
     SELECT 1 FROM pg_roles
-    WHERE rolname = 'identity_profile_migrator'
+    WHERE rolname = 'identity_profile_owner'
 )
 \gexec
 
@@ -21,8 +21,8 @@ WHERE NOT EXISTS (
 )
 \gexec
 
-ALTER ROLE identity_profile_migrator
-    PASSWORD :'migrator_password'
+ALTER ROLE identity_profile_owner
+    PASSWORD :'owner_password'
     NOSUPERUSER NOCREATEDB NOCREATEROLE
     NOREPLICATION NOBYPASSRLS;
 
@@ -35,13 +35,13 @@ ALTER ROLE identity_profile_app
 REVOKE ALL ON DATABASE identity_profile FROM PUBLIC;
 
 GRANT CONNECT ON DATABASE identity_profile
-    TO identity_profile_migrator, identity_profile_app;
+    TO identity_profile_owner, identity_profile_app;
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 
 -- Establish the service-owned schema.
 CREATE SCHEMA IF NOT EXISTS identity_profile
-    AUTHORIZATION identity_profile_migrator;
+    AUTHORIZATION identity_profile_owner;
 
 REVOKE ALL ON SCHEMA identity_profile FROM PUBLIC;
 
@@ -59,19 +59,19 @@ GRANT USAGE, SELECT
 
 -- Apply permissions automatically to future tables.
 ALTER DEFAULT PRIVILEGES
-    FOR ROLE identity_profile_migrator
+    FOR ROLE identity_profile_owner
     IN SCHEMA identity_profile
     GRANT SELECT, INSERT, UPDATE, DELETE
     ON TABLES TO identity_profile_app;
 
 ALTER DEFAULT PRIVILEGES
-    FOR ROLE identity_profile_migrator
+    FOR ROLE identity_profile_owner
     IN SCHEMA identity_profile
     GRANT USAGE, SELECT
     ON SEQUENCES TO identity_profile_app;
 
 -- Configure the default application schema.
-ALTER ROLE identity_profile_migrator
+ALTER ROLE identity_profile_owner
     IN DATABASE identity_profile
     SET search_path TO identity_profile;
 

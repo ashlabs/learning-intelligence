@@ -47,17 +47,21 @@ class DatabaseSettings(BaseDatabaseSettings):
         )
 
 
-class MigrationDatabaseSettings(BaseDatabaseSettings):
-    """Database configuration for schema migrations."""
+class SchemaOwnerDatabaseSettings(BaseDatabaseSettings):
+    """Database configuration for schema initialization."""
 
-    migrator_user: str = "identity_profile_migrator"
-    migrator_password: SecretStr
+    owner_user: str = "identity_profile_owner"
+    owner_password: SecretStr
 
     def connection_url(self) -> URL:
-        """Construct the migration database connection URL."""
-        return self.build_connection_url(
-            self.migrator_user,
-            self.migrator_password,
+        """Construct the schema owner database connection URL."""
+        return URL.create(
+            drivername="postgresql+psycopg",
+            username=self.owner_user,
+            password=self.owner_password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.name,
         )
 
 
