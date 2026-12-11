@@ -7,6 +7,11 @@ from app.models.learner_access import (
     LearnerAccessStatus,
     LearnerRole,
 )
+from app.models.learning_context import (
+    LearningContext,
+    LearningContextStatus,
+    LearningContextType,
+)
 
 __all__ = [
     "Account",
@@ -16,4 +21,7 @@ __all__ = [
     "LearnerAccessStatus",
     "LearnerRole",
     "LearnerStatus",
+    "LearningContext",
+    "LearningContextStatus",
+    "LearningContextType",
 ]
