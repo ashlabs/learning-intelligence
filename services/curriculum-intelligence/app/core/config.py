@@ -113,3 +113,15 @@ class OutboxWorkerSettings(BaseSettings):
 
     polling_interval: float = Field(default=1.0, gt=0)
     retry_interval: float = Field(default=5.0, gt=0)
+
+
+class IdentityProfileSettings(BaseSettings):
+    """Identity and Profile service connection configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="IDENTITY_PROFILE_SERVICE_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://127.0.0.1:8001"
+    timeout: float = Field(default=5.0, gt=0)

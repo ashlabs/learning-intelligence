@@ -134,6 +134,10 @@ services:
       CURRICULUM_INTELLIGENCE_AUTH_AUDIENCE: curriculum-intelligence-api
       CURRICULUM_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
 
+       # Identity and Profile service integration
+      IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
+      IDENTITY_PROFILE_SERVICE_TIMEOUT: 5
+
     ports:
       - "127.0.0.1:8002:8000"
 
