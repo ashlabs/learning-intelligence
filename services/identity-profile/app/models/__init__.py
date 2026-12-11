@@ -13,6 +13,7 @@ from app.models.learning_context import (
     LearningContextType,
 )
 from app.models.learning_preferences import LearningPreferences
+from app.models.outbox_event import OutboxEvent
 
 __all__ = [
     "Account",
@@ -26,4 +27,5 @@ __all__ = [
     "LearningContextStatus",
     "LearningContextType",
     "LearningPreferences",
+    "OutboxEvent",
 ]

@@ -14,12 +14,14 @@ from app.models.learner_access import (
 )
 from app.models.learning_context import LearningContextStatus
 from app.models.learning_preferences import LearningPreferences
+from app.schemas.events import EventType
 from app.schemas.learning_preferences import (
     AvailabilityWindow,
     LearningPreferencesWrite,
 )
 from app.services.learner import get_learner
 from app.services.learning_context import get_learning_context
+from app.services.outbox import record_event
 from app.services.preference_resolution import (
     PREFERENCE_FIELDS,
     resolve_preferences,
@@ -202,6 +204,7 @@ def replace_preferences(
                 )
 
         preferences = get_scope_preferences(session, learner_id, context_id)
+        previous_values = to_preference_values(preferences)
 
         if preferences is None:
             preferences = LearningPreferences(
@@ -215,6 +218,16 @@ def replace_preferences(
 
         for field, value in values.items():
             setattr(preferences, field, value)
+
+        if previous_values != request:
+            record_event(
+                session,
+                EventType.LEARNING_PREFERENCES_UPDATED,
+                {
+                    "learner_id": learner_id,
+                    "context_id": context_id,
+                },
+            )
 
         session.commit()
         return preferences
@@ -290,6 +303,15 @@ def delete_preferences(
 
         if preferences is not None:
             session.delete(preferences)
+
+            record_event(
+                session,
+                EventType.LEARNING_PREFERENCES_UPDATED,
+                {
+                    "learner_id": learner_id,
+                    "context_id": context_id,
+                },
+            )
 
         session.commit()
 

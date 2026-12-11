@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.core.security import AuthenticatedIdentity
 from app.models.account import Account, AccountStatus
 from app.models.learner_access import LearnerAccess, LearnerAccessStatus
+from app.schemas.events import EventType
+from app.services.outbox import record_event
 
 
 def get_account(
@@ -72,14 +74,30 @@ def deactivate_account(
 
         stored_account.status = AccountStatus.DEACTIVATED
 
-        session.execute(
+        revoked_relationships = session.execute(
             update(LearnerAccess)
             .where(
                 LearnerAccess.account_id == account.account_id,
                 LearnerAccess.status == LearnerAccessStatus.ACTIVE,
             )
             .values(status=LearnerAccessStatus.REVOKED)
-        )
+            .returning(
+                LearnerAccess.learner_access_id,
+                LearnerAccess.learner_id,
+                LearnerAccess.account_id,
+            )
+        ).all()
+
+        for relationship in revoked_relationships:
+            record_event(
+                session,
+                EventType.LEARNER_ACCESS_REVOKED,
+                {
+                    "learner_access_id": relationship.learner_access_id,
+                    "learner_id": relationship.learner_id,
+                    "account_id": relationship.account_id,
+                },
+            )
 
         session.commit()
 

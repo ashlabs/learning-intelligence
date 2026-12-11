@@ -12,7 +12,9 @@ from app.models.learner_access import (
     LearnerAccessStatus,
     LearnerRole,
 )
+from app.schemas.events import EventType
 from app.schemas.learner import LearnerUpdate
+from app.services.outbox import record_event
 
 
 def create_learner(
@@ -44,6 +46,11 @@ def create_learner(
         )
 
         session.add(access)
+        record_event(
+            session,
+            EventType.LEARNER_CREATED,
+            {"learner_id": learner.learner_id},
+        )
         session.commit()
 
         return learner
@@ -120,6 +127,7 @@ def update_learner(
         if "status" in values:
             validate_lifecycle_permission(session, account, learner_id)
 
+        previous_status = learner.status
         target_status = values.get("status", learner.status)
 
         profile_fields = set(values) - {"status"}
@@ -133,6 +141,20 @@ def update_learner(
 
         for field, value in values.items():
             setattr(learner, field, value)
+
+        # Record an event only for an actual lifecycle transition.
+        if previous_status != learner.status:
+            event_type = (
+                EventType.LEARNER_ARCHIVED
+                if learner.status == LearnerStatus.ARCHIVED
+                else EventType.LEARNER_RESTORED
+            )
+
+            record_event(
+                session,
+                event_type,
+                {"learner_id": learner.learner_id},
+            )
 
         session.commit()
         return learner

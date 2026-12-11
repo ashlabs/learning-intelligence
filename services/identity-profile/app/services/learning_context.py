@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from app.models.account import Account
 from app.models.learner import Learner, LearnerStatus
 from app.models.learning_context import LearningContext, LearningContextStatus, LearningContextType
+from app.schemas.events import EventType
 from app.schemas.learning_context import LearningContextUpdate
 from app.services.learner import get_learner
+from app.services.outbox import record_event
 
 
 def create_learning_context(
@@ -119,6 +121,7 @@ def update_learning_context(
 
         values = request.model_dump(exclude_unset=True)
 
+        previous_status = context.status
         target_status = values.get("status", context.status)
 
         profile_fields = set(values) - {"status"}
@@ -132,6 +135,23 @@ def update_learning_context(
 
         for field, value in values.items():
             setattr(context, field, value)
+
+        # Record an event only for an actual lifecycle transition.
+        if previous_status != context.status:
+            event_type = (
+                EventType.LEARNING_CONTEXT_ARCHIVED
+                if context.status == LearningContextStatus.ARCHIVED
+                else EventType.LEARNING_CONTEXT_RESTORED
+            )
+
+            record_event(
+                session,
+                event_type,
+                {
+                    "learner_id": context.learner_id,
+                    "context_id": context.context_id,
+                },
+            )
 
         session.commit()
         return context
