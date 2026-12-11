@@ -1,6 +1,6 @@
 """Typed configuration for the Identity and Profile Service."""
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -78,3 +78,38 @@ class AuthenticationSettings(BaseSettings):
     jwks_url: str = (
         "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/certs"
     )
+
+
+class MessagingSettings(BaseSettings):
+    """RabbitMQ connection and messaging configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="RABBITMQ_",
+        extra="ignore",
+    )
+
+    host: str = "127.0.0.1"
+    port: int = 5672
+
+    user: str = "learning_intelligence"
+    password: SecretStr
+
+    virtual_host: str = "learning-intelligence"
+    exchange: str = "learning-intelligence.events"
+
+    heartbeat: int = 60
+    blocked_connection_timeout: int = 30
+    connection_attempts: int = 3
+    retry_delay: int = 5
+
+
+class OutboxWorkerSettings(BaseSettings):
+    """Configuration for continuous outbox processing."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="OUTBOX_",
+        extra="ignore",
+    )
+
+    polling_interval: float = Field(default=1.0, gt=0)
+    retry_interval: float = Field(default=5.0, gt=0)

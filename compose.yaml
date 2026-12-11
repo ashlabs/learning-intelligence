@@ -45,7 +45,66 @@ services:
     volumes:
       - keycloak-data:/opt/keycloak/data
 
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: rabbitmq
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_DEFAULT_VHOST: learning-intelligence
+
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    restart: unless-stopped
+
+  identity-profile-outbox:
+    build:
+      context: ./services/identity-profile
+
+    command: ["python", "-m", "app.workers.outbox_worker"]
+
+    environment:
+      IDENTITY_PROFILE_DB_HOST: identity-profile-db
+      IDENTITY_PROFILE_DB_PORT: 5432
+      IDENTITY_PROFILE_DB_NAME: identity_profile
+      IDENTITY_PROFILE_DB_APP_PASSWORD: ${IDENTITY_PROFILE_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      identity-profile-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    stop_grace_period: 60s
+
 
 volumes:
   identity-profile-data:
   keycloak-data:
+  rabbitmq-data:
