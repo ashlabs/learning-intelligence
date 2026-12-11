@@ -1,11 +1,12 @@
 """Account initialization and retrieval operations."""
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.security import AuthenticatedIdentity
-from app.models.account import Account
+from app.models.account import Account, AccountStatus
+from app.models.learner_access import LearnerAccess, LearnerAccessStatus
 
 
 def get_account(
@@ -47,6 +48,40 @@ def initialize_account(
 
         session.commit()
         return account
+
+    except Exception:
+        session.rollback()
+        raise
+
+
+def deactivate_account(
+    session: Session,
+    account: Account,
+) -> None:
+    """Deactivate an account and revoke its learner access."""
+    try:
+        stored_account = session.scalar(
+            select(Account).where(Account.account_id == account.account_id).with_for_update()
+        )
+
+        if stored_account is None:
+            raise LookupError("Account not found")
+
+        if stored_account.status == AccountStatus.DEACTIVATED:
+            return
+
+        stored_account.status = AccountStatus.DEACTIVATED
+
+        session.execute(
+            update(LearnerAccess)
+            .where(
+                LearnerAccess.account_id == account.account_id,
+                LearnerAccess.status == LearnerAccessStatus.ACTIVE,
+            )
+            .values(status=LearnerAccessStatus.REVOKED)
+        )
+
+        session.commit()
 
     except Exception:
         session.rollback()

@@ -6,12 +6,14 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.main import create_app
 from app.models.account import Account, AccountStatus
 from app.models.learner import Learner, LearnerStatus
+from app.schemas.learner import LearnerUpdate
 
 ENDPOINT = "/api/v1/learners"
 
@@ -164,3 +166,45 @@ def test_unauthenticated_request(method, path):
         )
 
     assert response.status_code == 401
+
+
+def test_partial_learner_update():
+    request = LearnerUpdate(display_name="Updated Learner")
+
+    assert request.model_dump(exclude_unset=True) == {
+        "display_name": "Updated Learner",
+    }
+
+
+@pytest.mark.parametrize("status", ["active", "archived"])
+def test_valid_learner_status_update(status):
+    request = LearnerUpdate(status=status)
+
+    assert request.status.value == status
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"display_name": ""},
+        {"display_name": "   "},
+        {"display_name": None},
+        {"timezone": None},
+        {"timezone": "Invalid/Timezone"},
+        {"preferred_language": None},
+        {"preferred_language": "x"},
+        {"status": None},
+        {"status": "deleted"},
+        {"learner_id": str(uuid4())},
+        {"role": "parent"},
+    ],
+)
+def test_invalid_learner_update(values):
+    with pytest.raises(ValidationError):
+        LearnerUpdate(**values)
+
+
+def test_empty_learner_update():
+    request = LearnerUpdate()
+
+    assert request.model_dump(exclude_unset=True) == {}

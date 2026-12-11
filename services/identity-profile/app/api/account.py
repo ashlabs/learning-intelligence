@@ -2,17 +2,18 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_active_account
 from app.core.security import (
     AuthenticatedIdentity,
     get_authenticated_identity,
 )
 from app.database.dependencies import get_database_session
-from app.models.account import AccountStatus
+from app.models.account import Account, AccountStatus
 from app.schemas.account import AccountResponse
-from app.services.account import get_account, initialize_account
+from app.services.account import deactivate_account, get_account, initialize_account
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["Accounts"])
 
@@ -61,3 +62,21 @@ def get_current_account(
         )
 
     return AccountResponse.model_validate(account)
+
+
+@router.delete("/me", status_code=204)
+def deactivate_current_account(
+    session: Annotated[Session, Depends(get_database_session)],
+    account: Annotated[Account, Depends(get_active_account)],
+):
+    """Deactivate the authenticated account."""
+    try:
+        deactivate_account(session, account)
+
+        return Response(status_code=204)
+
+    except LookupError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error

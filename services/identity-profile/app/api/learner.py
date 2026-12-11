@@ -9,12 +9,15 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.models.account import Account
-from app.schemas.learner import LearnerCreate, LearnerResponse
+from app.schemas.learner import LearnerCreate, LearnerResponse, LearnerUpdate
+from app.schemas.learner_access import LearnerAccessResponse
 from app.services.learner import (
     create_learner,
     get_learner,
     list_learners,
+    update_learner,
 )
+from app.services.learner_access import list_learner_access
 
 router = APIRouter(
     prefix="/api/v1/learners",
@@ -70,3 +73,55 @@ def retrieve_learner(
         )
 
     return LearnerResponse.model_validate(learner)
+
+
+@router.patch(
+    "/{learner_id}",
+    response_model=LearnerResponse,
+)
+def update_learner_profile(
+    learner_id: UUID,
+    request: LearnerUpdate,
+    session: Annotated[Session, Depends(get_database_session)],
+    account: Annotated[Account, Depends(get_active_account)],
+):
+    """Update an authorized learner profile."""
+    try:
+        return update_learner(session, account, learner_id, request)
+
+    except PermissionError as error:
+        raise HTTPException(
+            status_code=403,
+            detail=str(error),
+        ) from error
+    except LookupError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        ) from error
+
+
+@router.get(
+    "/{learner_id}/access",
+    response_model=list[LearnerAccessResponse],
+)
+def retrieve_learner_access(
+    learner_id: UUID,
+    session: Annotated[Session, Depends(get_database_session)],
+    account: Annotated[Account, Depends(get_active_account)],
+):
+    """Retrieve visible learner access relationships."""
+    try:
+        return list_learner_access(session, account, learner_id)
+
+    except LookupError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error

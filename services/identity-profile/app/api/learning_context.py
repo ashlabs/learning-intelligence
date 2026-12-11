@@ -9,11 +9,16 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.models.account import Account
-from app.schemas.learning_context import LearningContextCreate, LearningContextResponse
+from app.schemas.learning_context import (
+    LearningContextCreate,
+    LearningContextResponse,
+    LearningContextUpdate,
+)
 from app.services.learning_context import (
     create_learning_context,
     get_learning_context,
     list_learning_contexts,
+    update_learning_context,
 )
 
 router = APIRouter(
@@ -99,3 +104,37 @@ def retrieve_context(
         )
 
     return LearningContextResponse.model_validate(context)
+
+
+@router.patch(
+    "/{context_id}",
+    response_model=LearningContextResponse,
+)
+def update_context(
+    learner_id: UUID,
+    context_id: UUID,
+    request: LearningContextUpdate,
+    session: Annotated[Session, Depends(get_database_session)],
+    account: Annotated[Account, Depends(get_active_account)],
+):
+    """Update an authorized learning context."""
+    try:
+        return update_learning_context(
+            session,
+            account,
+            learner_id,
+            context_id,
+            request,
+        )
+
+    except LookupError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        ) from error

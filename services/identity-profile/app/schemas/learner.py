@@ -51,3 +51,58 @@ class LearnerResponse(BaseModel):
     status: LearnerStatus
     created_at: datetime
     updated_at: datetime
+
+
+class LearnerUpdate(BaseModel):
+    """Partial update of a learner profile."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        extra="forbid",
+    )
+
+    display_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=120,
+    )
+
+    timezone: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+    )
+
+    preferred_language: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=35,
+    )
+
+    status: LearnerStatus | None = None
+
+    @field_validator(
+        "display_name",
+        "timezone",
+        "preferred_language",
+        "status",
+    )
+    @classmethod
+    def reject_null_values(cls, value):
+        """Reject explicit null values for required attributes."""
+        if value is None:
+            raise ValueError("Profile attributes cannot be null")
+
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value):
+        """Require a valid IANA timezone."""
+        if value is not None:
+            try:
+                ZoneInfo(value)
+            except (ZoneInfoNotFoundError, ValueError) as error:
+                raise ValueError("Invalid timezone") from error
+
+        return value
