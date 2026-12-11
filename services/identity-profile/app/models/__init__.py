@@ -12,6 +12,7 @@ from app.models.learning_context import (
     LearningContextStatus,
     LearningContextType,
 )
+from app.models.learning_preferences import LearningPreferences
 
 __all__ = [
     "Account",
@@ -24,4 +25,5 @@ __all__ = [
     "LearningContext",
     "LearningContextStatus",
     "LearningContextType",
+    "LearningPreferences",
 ]
