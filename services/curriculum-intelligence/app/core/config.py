@@ -125,3 +125,18 @@ class IdentityProfileSettings(BaseSettings):
 
     base_url: str = "http://127.0.0.1:8001"
     timeout: float = Field(default=5.0, gt=0)
+
+
+class DocumentStorageSettings(BaseSettings):
+    """Configuration for curriculum document storage."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CURRICULUM_STORAGE_",
+        extra="ignore",
+    )
+
+    directory: str = "./data/documents"
+    max_file_size_bytes: int = Field(
+        default=20 * 1024 * 1024,
+        gt=0,
+    )

@@ -137,6 +137,7 @@ services:
        # Identity and Profile service integration
       IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
       IDENTITY_PROFILE_SERVICE_TIMEOUT: 5
+      CURRICULUM_STORAGE_DIRECTORY: /app/data/documents
 
     ports:
       - "127.0.0.1:8002:8000"
@@ -145,10 +146,39 @@ services:
       curriculum-intelligence-db:
         condition: service_healthy
 
+    volumes:
+      - curriculum-documents:/app/data/documents
+
     restart: unless-stopped
 
+  curriculum-intelligence-worker:
+    build:
+      context: ./services/curriculum-intelligence
+
+    command: ["python", "-m", "app.workers.processing_worker"]
+
+    environment:
+      CURRICULUM_INTELLIGENCE_DB_HOST: curriculum-intelligence-db
+      CURRICULUM_INTELLIGENCE_DB_PORT: 5432
+      CURRICULUM_INTELLIGENCE_DB_NAME: curriculum_intelligence
+      CURRICULUM_INTELLIGENCE_DB_APP_PASSWORD: ${CURRICULUM_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+      CURRICULUM_STORAGE_DIRECTORY: /app/data/documents
+
+    volumes:
+      - curriculum-documents:/app/data/documents
+
+    depends_on:
+      curriculum-intelligence-db:
+        condition: service_healthy
+
+    healthcheck:
+      disable: true
+
+    restart: unless-stopped
+    stop_grace_period: 60s
 volumes:
   identity-profile-data:
   keycloak-data:
   rabbitmq-data:
   curriculum-intelligence-db-data:
+  curriculum-documents:

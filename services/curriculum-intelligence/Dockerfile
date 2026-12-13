@@ -15,6 +15,9 @@ RUN groupadd --system appuser \
 
 COPY --chown=appuser:appuser app/ ./app/
 
+RUN mkdir -p /app/data/documents \
+    && chown -R appuser:appuser /app/data
+    
 USER appuser
 
 EXPOSE 8000
