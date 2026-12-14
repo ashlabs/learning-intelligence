@@ -1,0 +1,634 @@
+[
+  {
+    "model": "qwen3.5:9b",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 24.81,
+    "load_seconds": 2.325,
+    "input_tokens": 1912,
+    "generated_tokens": 1580,
+    "generation_seconds": 21.093,
+    "tokens_per_second": 74.91,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Number Systems\",\n      \"description\": \"This unit covers operations with integers and fractions, including conversions between fractions, decimals, and percentages.\",\n      \"source_segment_ids\": [\n        \"line-3\"\n      ],\n      \"derivation\": \"explicit\",\n      \"topics\": [\n        {\n          \"title\": \"Integers\",\n          \"description\": \"Students will perform addition and subtraction operations with integers, as well as multiplication and division operations with integers.\",\n          \"source_segment_ids\": [\n            \"line-5\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract integers\",\n              \"description\": \"Students will accurately perform addition and subtraction operations involving positive and negative integers.\",\n              \"source_segment_ids\": [\n                \"line-6\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly compute the sum or difference of two integers with varying signs.\",\n                \"Apply integer addition and subtraction rules to solve multi-step problems.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide integers\",\n              \"description\": \"Students will accurately perform multiplication and division operations involving positive and negative integers.\",\n              \"source_segment_ids\": [\n                \"line-7\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly compute the product or quotient of two integers with varying signs.\",\n                \"Apply integer multiplication and division rules to solve multi-step problems.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Fractions\",\n          \"description\": \"Students will perform operations with fractions, including addition, subtraction, multiplication, and division, as well as conversions between fractions, decimals, and percentages.\",\n          \"source_segment_ids\": [\n            \"line-9\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract fractions\",\n              \"description\": \"Students will accurately perform addition and subtraction operations with fractions, including those with unlike denominators.\",\n              \"source_segment_ids\": [\n                \"line-10\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly find a common denominator to add or subtract fractions with unlike denominators.\",\n                \"Simplify resulting fraction answers to lowest terms.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide fractions\",\n              \"description\": \"Students will accurately perform multiplication and division operations with fractions, including mixed numbers if applicable.\",\n              \"source_segment_ids\": [\n                \"line-11\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly multiply two or more fractions by multiplying numerators and denominators.\",\n                \"Correctly divide one fraction by another by multiplying by the reciprocal.\"\n              ]\n            },\n            {\n              \"title\": \"Convert between fractions, decimals, and percentages\",\n              \"description\": \"Students will accurately convert values between fractional, decimal, and percentage forms.\",\n              \"source_segment_ids\": [\n                \"line-12\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert a fraction to a decimal by performing division.\",\n                \"Convert a decimal to a percentage by multiplying by 100.\",\n                \"Convert a percentage to a decimal by dividing by 100.\",\n                \"Convert a percentage to a fraction by writing over 100 and simplifying.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Expressions and Equations\",\n      \"description\": \"This unit covers the order of operations for evaluating expressions and solving one-step and two-step equations.\",\n      \"source_segment_ids\": [\n        \"line-14\"\n      ],\n      \"derivation\": \"explicit\",\n      \"topics\": [\n        {\n          \"title\": \"Order of Operations\",\n          \"description\": \"Students will evaluate numerical expressions by applying the correct order of operations.\",\n          \"source_segment_ids\": [\n            \"line-16\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Evaluate numerical expressions\",\n              \"description\": \"Students will correctly evaluate numerical expressions containing multiple operations by following the order of operations.\",\n              \"source_segment_ids\": [\n                \"line-17\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Identify and apply the correct sequence of operations (PEMDAS/BODMAS) in complex expressions.\",\n                \"Correctly evaluate expressions containing parentheses, exponents, multiplication, division, addition, and subtraction.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Equations\",\n          \"description\": \"Students will solve one-step and two-step linear equations.\",\n          \"source_segment_ids\": [\n            \"line-19\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Solve one-step and two-step equations\",\n              \"description\": \"Students will solve linear equations requiring one or two algebraic steps to isolate the variable.\",\n              \"source_segment_ids\": [\n                \"line-20\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Solve equations involving addition and subtraction by using inverse operations.\",\n                \"Solve equations involving multiplication and division by using inverse operations.\",\n                \"Solve two-step equations by applying inverse operations in the correct sequence.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Measurement\",\n      \"description\": \"This unit covers converting between common measurement units.\",\n      \"source_segment_ids\": [\n        \"line-22\"\n      ],\n      \"derivation\": \"explicit\",\n      \"topics\": [\n        {\n          \"title\": \"Unit Conversion\",\n          \"description\": \"Students will convert between common measurement units within the same system.\",\n          \"source_segment_ids\": [\n            \"line-24\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Convert between common measurement units\",\n              \"description\": \"Students will accurately convert measurements from one unit to another within standard systems (e.g., metric or customary).\",\n              \"source_segment_ids\": [\n                \"line-25\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Select the appropriate conversion factor for given units.\",\n                \"Perform multiplication or division to convert between units of the same dimension (e.g., meters to centimeters, inches to feet).\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 3,
+      "topic_count": 5,
+      "objective_count": 8,
+      "success_criteria_count": 19,
+      "explicit_elements": 16,
+      "inferred_elements": 0,
+      "reference_count": 16,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 16,
+      "source_segment_coverage": 0.9412,
+      "unreferenced_segments": [
+        "line-1"
+      ]
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Number Systems",
+          "description": "This unit covers operations with integers and fractions, including conversions between fractions, decimals, and percentages.",
+          "source_segment_ids": [
+            "line-3"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Integers",
+              "description": "Students will perform addition and subtraction operations with integers, as well as multiplication and division operations with integers.",
+              "source_segment_ids": [
+                "line-5"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract integers",
+                  "description": "Students will accurately perform addition and subtraction operations involving positive and negative integers.",
+                  "source_segment_ids": [
+                    "line-6"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly compute the sum or difference of two integers with varying signs.",
+                    "Apply integer addition and subtraction rules to solve multi-step problems."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide integers",
+                  "description": "Students will accurately perform multiplication and division operations involving positive and negative integers.",
+                  "source_segment_ids": [
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly compute the product or quotient of two integers with varying signs.",
+                    "Apply integer multiplication and division rules to solve multi-step problems."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Fractions",
+              "description": "Students will perform operations with fractions, including addition, subtraction, multiplication, and division, as well as conversions between fractions, decimals, and percentages.",
+              "source_segment_ids": [
+                "line-9"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract fractions",
+                  "description": "Students will accurately perform addition and subtraction operations with fractions, including those with unlike denominators.",
+                  "source_segment_ids": [
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly find a common denominator to add or subtract fractions with unlike denominators.",
+                    "Simplify resulting fraction answers to lowest terms."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide fractions",
+                  "description": "Students will accurately perform multiplication and division operations with fractions, including mixed numbers if applicable.",
+                  "source_segment_ids": [
+                    "line-11"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly multiply two or more fractions by multiplying numerators and denominators.",
+                    "Correctly divide one fraction by another by multiplying by the reciprocal."
+                  ]
+                },
+                {
+                  "title": "Convert between fractions, decimals, and percentages",
+                  "description": "Students will accurately convert values between fractional, decimal, and percentage forms.",
+                  "source_segment_ids": [
+                    "line-12"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert a fraction to a decimal by performing division.",
+                    "Convert a decimal to a percentage by multiplying by 100.",
+                    "Convert a percentage to a decimal by dividing by 100.",
+                    "Convert a percentage to a fraction by writing over 100 and simplifying."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Expressions and Equations",
+          "description": "This unit covers the order of operations for evaluating expressions and solving one-step and two-step equations.",
+          "source_segment_ids": [
+            "line-14"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Order of Operations",
+              "description": "Students will evaluate numerical expressions by applying the correct order of operations.",
+              "source_segment_ids": [
+                "line-16"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Evaluate numerical expressions",
+                  "description": "Students will correctly evaluate numerical expressions containing multiple operations by following the order of operations.",
+                  "source_segment_ids": [
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Identify and apply the correct sequence of operations (PEMDAS/BODMAS) in complex expressions.",
+                    "Correctly evaluate expressions containing parentheses, exponents, multiplication, division, addition, and subtraction."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Equations",
+              "description": "Students will solve one-step and two-step linear equations.",
+              "source_segment_ids": [
+                "line-19"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Solve one-step and two-step equations",
+                  "description": "Students will solve linear equations requiring one or two algebraic steps to isolate the variable.",
+                  "source_segment_ids": [
+                    "line-20"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Solve equations involving addition and subtraction by using inverse operations.",
+                    "Solve equations involving multiplication and division by using inverse operations.",
+                    "Solve two-step equations by applying inverse operations in the correct sequence."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Measurement",
+          "description": "This unit covers converting between common measurement units.",
+          "source_segment_ids": [
+            "line-22"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Unit Conversion",
+              "description": "Students will convert between common measurement units within the same system.",
+              "source_segment_ids": [
+                "line-24"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert between common measurement units",
+                  "description": "Students will accurately convert measurements from one unit to another within standard systems (e.g., metric or customary).",
+                  "source_segment_ids": [
+                    "line-25"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Select the appropriate conversion factor for given units.",
+                    "Perform multiplication or division to convert between units of the same dimension (e.g., meters to centimeters, inches to feet)."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gemma4:12b-mlx",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 21.733,
+    "load_seconds": 1.766,
+    "input_tokens": 1976,
+    "generated_tokens": 1352,
+    "generation_seconds": 17.522,
+    "tokens_per_second": 77.16,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Unit 1: Number Systems\",\n      \"description\": \"Exploration of integer operations and fractional representations including conversions.\",\n      \"source_segment_ids\": [\n        \"line-3\"\n      ],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Integers\",\n          \"description\": \"Operations involving positive and negative whole numbers.\",\n          \"source_segment_ids\": [\n            \"line-5\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract integers\",\n              \"description\": \"Perform addition and subtraction operations with integers.\",\n              \"source_segment_ids\": [\n                \"line-6\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly identify the sum of two integers.\",\n                \"Correctly identify the difference between two integers.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide integers\",\n              \"description\": \"Perform multiplication and division operations with integers.\",\n              \"source_segment_ids\": [\n                \"line-7\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Correctly calculate the product of two integers.\",\n                \"Correctly calculate the quotient of two integers.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Fractions\",\n          \"description\": \"Arithmetic operations with fractions and conversions between numerical representations.\",\n          \"source_segment_ids\": [\n            \"line-9\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract fractions\",\n              \"description\": \"Perform addition and subtraction operations with fractions.\",\n              \"source_segment_ids\": [\n                \"line-10\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Add fractions with like denominators.\",\n                \"Add and subtract fractions with unlike denominators.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide fractions\",\n              \"description\": \"Perform multiplication and division operations with fractions.\",\n              \"source_segment_ids\": [\n                \"line-11\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Multiply two fractions.\",\n                \"Divide one fraction by another.\"\n              ]\n            },\n            {\n              \"title\": \"Convert between fractions, decimals and percentages\",\n              \"description\": \"Translate values between fractional, decimal, and percentage formats.\",\n              \"source_segment_ids\": [\n                \"line-12\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert a fraction to a decimal.\",\n                \"Convert a decimal to a percentage.\",\n                \"Convert a percentage to a fraction.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Unit 2: Expressions and Equations\",\n      \"description\": \"Understanding the order of operations and solving algebraic equations.\",\n      \"source_segment_ids\": [\n        \"line-14\"\n      ],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Order of Operations\",\n          \"description\": \"Rules for evaluating numerical expressions.\",\n          \"source_segment_ids\": [\n            \"line-16\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Evaluate numerical expressions\",\n              \"description\": \"Simplify expressions following the standard order of operations.\",\n              \"source_segment_ids\": [\n                \"line-17\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Evaluate expressions involving parentheses, exponents, multiplication, division, addition, and subtraction.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Equations\",\n          \"description\": \"Solving for variables in one-step and two-step equations.\",\n          \"source_segment_ids\": [\n            \"line-19\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Solve one-step and two-step equations\",\n              \"description\": \"Isolate the variable in linear equations.\",\n              \"source_segment_ids\": [\n                \"line-20\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Solve equations involving one operation (e.g., addition, subtraction, multiplication, or division).\",\n                \"Solve equations involving two operations.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Unit 3: Measurement\",\n      \"description\": \"Understanding and converting between different units of measurement.\",\n      \"source_segment_ids\": [\n        \"line-22\"\n      ],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Unit Conversion\",\n          \"description\": \"Converting values between common measurement units.\",\n          \"source_segment_ids\": [\n            \"line-24\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Convert between common measurement units\",\n              \"description\": \"Perform conversions between standard units of measure.\",\n              \"source_segment_ids\": [\n                \"line-25\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert between units of length, weight, or volume (as applicable).\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 3,
+      "topic_count": 5,
+      "objective_count": 8,
+      "success_criteria_count": 15,
+      "explicit_elements": 13,
+      "inferred_elements": 3,
+      "reference_count": 16,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 16,
+      "source_segment_coverage": 0.9412,
+      "unreferenced_segments": [
+        "line-1"
+      ]
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Unit 1: Number Systems",
+          "description": "Exploration of integer operations and fractional representations including conversions.",
+          "source_segment_ids": [
+            "line-3"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Integers",
+              "description": "Operations involving positive and negative whole numbers.",
+              "source_segment_ids": [
+                "line-5"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract integers",
+                  "description": "Perform addition and subtraction operations with integers.",
+                  "source_segment_ids": [
+                    "line-6"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly identify the sum of two integers.",
+                    "Correctly identify the difference between two integers."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide integers",
+                  "description": "Perform multiplication and division operations with integers.",
+                  "source_segment_ids": [
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Correctly calculate the product of two integers.",
+                    "Correctly calculate the quotient of two integers."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Fractions",
+              "description": "Arithmetic operations with fractions and conversions between numerical representations.",
+              "source_segment_ids": [
+                "line-9"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract fractions",
+                  "description": "Perform addition and subtraction operations with fractions.",
+                  "source_segment_ids": [
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Add fractions with like denominators.",
+                    "Add and subtract fractions with unlike denominators."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide fractions",
+                  "description": "Perform multiplication and division operations with fractions.",
+                  "source_segment_ids": [
+                    "line-11"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Multiply two fractions.",
+                    "Divide one fraction by another."
+                  ]
+                },
+                {
+                  "title": "Convert between fractions, decimals and percentages",
+                  "description": "Translate values between fractional, decimal, and percentage formats.",
+                  "source_segment_ids": [
+                    "line-12"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert a fraction to a decimal.",
+                    "Convert a decimal to a percentage.",
+                    "Convert a percentage to a fraction."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Unit 2: Expressions and Equations",
+          "description": "Understanding the order of operations and solving algebraic equations.",
+          "source_segment_ids": [
+            "line-14"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Order of Operations",
+              "description": "Rules for evaluating numerical expressions.",
+              "source_segment_ids": [
+                "line-16"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Evaluate numerical expressions",
+                  "description": "Simplify expressions following the standard order of operations.",
+                  "source_segment_ids": [
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Evaluate expressions involving parentheses, exponents, multiplication, division, addition, and subtraction."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Equations",
+              "description": "Solving for variables in one-step and two-step equations.",
+              "source_segment_ids": [
+                "line-19"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Solve one-step and two-step equations",
+                  "description": "Isolate the variable in linear equations.",
+                  "source_segment_ids": [
+                    "line-20"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Solve equations involving one operation (e.g., addition, subtraction, multiplication, or division).",
+                    "Solve equations involving two operations."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Unit 3: Measurement",
+          "description": "Understanding and converting between different units of measurement.",
+          "source_segment_ids": [
+            "line-22"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Unit Conversion",
+              "description": "Converting values between common measurement units.",
+              "source_segment_ids": [
+                "line-24"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert between common measurement units",
+                  "description": "Perform conversions between standard units of measure.",
+                  "source_segment_ids": [
+                    "line-25"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert between units of length, weight, or volume (as applicable)."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gpt-oss:20b",
+    "thinking": "low",
+    "schema_valid": true,
+    "elapsed_seconds": 24.193,
+    "load_seconds": 3.62,
+    "input_tokens": 1697,
+    "generated_tokens": 1243,
+    "generation_seconds": 19.367,
+    "tokens_per_second": 64.18,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Unit 1: Number Systems\",\n      \"description\": \"Exploration of integers and fractions, including operations and conversions.\",\n      \"source_segment_ids\": [\"line-3\"],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Integers\",\n          \"description\": \"Operations with integers.\",\n          \"source_segment_ids\": [\"line-5\"],\n          \"derivation\": \"inferred\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract integers\",\n              \"description\": \"Students will be able to add and subtract integers accurately.\",\n              \"source_segment_ids\": [\"line-6\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can correctly add two integers with positive and negative values.\",\n                \"Students can correctly subtract two integers with positive and negative values.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide integers\",\n              \"description\": \"Students will be able to multiply and divide integers accurately.\",\n              \"source_segment_ids\": [\"line-7\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can correctly multiply two integers with positive and negative values.\",\n                \"Students can correctly divide two integers with positive and negative values.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Fractions\",\n          \"description\": \"Operations with fractions and conversions to other number forms.\",\n          \"source_segment_ids\": [\"line-9\"],\n          \"derivation\": \"inferred\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract fractions\",\n              \"description\": \"Students will be able to add and subtract fractions accurately.\",\n              \"source_segment_ids\": [\"line-10\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can correctly add two fractions with like denominators.\",\n                \"Students can correctly subtract two fractions with like denominators.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide fractions\",\n              \"description\": \"Students will be able to multiply and divide fractions accurately.\",\n              \"source_segment_ids\": [\"line-11\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can correctly multiply two fractions.\",\n                \"Students can correctly divide one fraction by another.\"\n              ]\n            },\n            {\n              \"title\": \"Convert between fractions, decimals and percentages\",\n              \"description\": \"Students will be able to convert fractions to decimals and percentages and vice versa.\",\n              \"source_segment_ids\": [\"line-12\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can convert a fraction to a decimal.\",\n                \"Students can convert a fraction to a percentage.\",\n                \"Students can convert a decimal to a fraction.\",\n                \"Students can convert a percentage to a fraction.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Unit 2: Expressions and Equations\",\n      \"description\": \"Understanding of numerical expressions, order of operations, and solving simple equations.\",\n      \"source_segment_ids\": [\"line-14\"],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Order of Operations\",\n          \"description\": \"Evaluation of numerical expressions following proper order.\",\n          \"source_segment_ids\": [\"line-16\"],\n          \"derivation\": \"inferred\",\n          \"objectives\": [\n            {\n              \"title\": \"Evaluate numerical expressions\",\n              \"description\": \"Students will be able to evaluate numerical expressions correctly.\",\n              \"source_segment_ids\": [\"line-17\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can correctly apply the order of operations to evaluate a numerical expression.\",\n                \"Students can correctly simplify expressions with parentheses, exponents, multiplication, division, addition, and subtraction.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Equations\",\n          \"description\": \"Solving one\u2011step and two\u2011step equations.\",\n          \"source_segment_ids\": [\"line-19\"],\n          \"derivation\": \"inferred\",\n          \"objectives\": [\n            {\n              \"title\": \"Solve one\u2011step and two\u2011step equations\",\n              \"description\": \"Students will be able to solve one\u2011step and two\u2011step equations involving integers.\",\n              \"source_segment_ids\": [\"line-20\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can solve a one\u2011step equation of the form ax = b.\",\n                \"Students can solve a two\u2011step equation of the form ax + c = b.\"\n              ]\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"title\": \"Unit 3: Measurement\",\n      \"description\": \"Conversion between common measurement units.\",\n      \"source_segment_ids\": [\"line-22\"],\n      \"derivation\": \"inferred\",\n      \"topics\": [\n        {\n          \"title\": \"Unit Conversion\",\n          \"description\": \"Conversion between common measurement units.\",\n          \"source_segment_ids\": [\"line-24\"],\n          \"derivation\": \"inferred\",\n          \"objectives\": [\n            {\n              \"title\": \"Convert between common measurement units\",\n              \"description\": \"Students will be able to convert between common measurement units accurately.\",\n              \"source_segment_ids\": [\"line-25\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Students can convert between metric units (e.g., meters to centimeters).\",\n                \"Students can convert between imperial units (e.g., feet to inches).\",\n                \"Students can convert between metric and imperial units using appropriate conversion factors.\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 3,
+      "topic_count": 5,
+      "objective_count": 8,
+      "success_criteria_count": 19,
+      "explicit_elements": 8,
+      "inferred_elements": 8,
+      "reference_count": 16,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 16,
+      "source_segment_coverage": 0.9412,
+      "unreferenced_segments": [
+        "line-1"
+      ]
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Unit 1: Number Systems",
+          "description": "Exploration of integers and fractions, including operations and conversions.",
+          "source_segment_ids": [
+            "line-3"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Integers",
+              "description": "Operations with integers.",
+              "source_segment_ids": [
+                "line-5"
+              ],
+              "derivation": "inferred",
+              "objectives": [
+                {
+                  "title": "Add and subtract integers",
+                  "description": "Students will be able to add and subtract integers accurately.",
+                  "source_segment_ids": [
+                    "line-6"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly add two integers with positive and negative values.",
+                    "Students can correctly subtract two integers with positive and negative values."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide integers",
+                  "description": "Students will be able to multiply and divide integers accurately.",
+                  "source_segment_ids": [
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly multiply two integers with positive and negative values.",
+                    "Students can correctly divide two integers with positive and negative values."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Fractions",
+              "description": "Operations with fractions and conversions to other number forms.",
+              "source_segment_ids": [
+                "line-9"
+              ],
+              "derivation": "inferred",
+              "objectives": [
+                {
+                  "title": "Add and subtract fractions",
+                  "description": "Students will be able to add and subtract fractions accurately.",
+                  "source_segment_ids": [
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly add two fractions with like denominators.",
+                    "Students can correctly subtract two fractions with like denominators."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide fractions",
+                  "description": "Students will be able to multiply and divide fractions accurately.",
+                  "source_segment_ids": [
+                    "line-11"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly multiply two fractions.",
+                    "Students can correctly divide one fraction by another."
+                  ]
+                },
+                {
+                  "title": "Convert between fractions, decimals and percentages",
+                  "description": "Students will be able to convert fractions to decimals and percentages and vice versa.",
+                  "source_segment_ids": [
+                    "line-12"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can convert a fraction to a decimal.",
+                    "Students can convert a fraction to a percentage.",
+                    "Students can convert a decimal to a fraction.",
+                    "Students can convert a percentage to a fraction."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Unit 2: Expressions and Equations",
+          "description": "Understanding of numerical expressions, order of operations, and solving simple equations.",
+          "source_segment_ids": [
+            "line-14"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Order of Operations",
+              "description": "Evaluation of numerical expressions following proper order.",
+              "source_segment_ids": [
+                "line-16"
+              ],
+              "derivation": "inferred",
+              "objectives": [
+                {
+                  "title": "Evaluate numerical expressions",
+                  "description": "Students will be able to evaluate numerical expressions correctly.",
+                  "source_segment_ids": [
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly apply the order of operations to evaluate a numerical expression.",
+                    "Students can correctly simplify expressions with parentheses, exponents, multiplication, division, addition, and subtraction."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Equations",
+              "description": "Solving one\u2011step and two\u2011step equations.",
+              "source_segment_ids": [
+                "line-19"
+              ],
+              "derivation": "inferred",
+              "objectives": [
+                {
+                  "title": "Solve one\u2011step and two\u2011step equations",
+                  "description": "Students will be able to solve one\u2011step and two\u2011step equations involving integers.",
+                  "source_segment_ids": [
+                    "line-20"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can solve a one\u2011step equation of the form ax = b.",
+                    "Students can solve a two\u2011step equation of the form ax + c = b."
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Unit 3: Measurement",
+          "description": "Conversion between common measurement units.",
+          "source_segment_ids": [
+            "line-22"
+          ],
+          "derivation": "inferred",
+          "topics": [
+            {
+              "title": "Unit Conversion",
+              "description": "Conversion between common measurement units.",
+              "source_segment_ids": [
+                "line-24"
+              ],
+              "derivation": "inferred",
+              "objectives": [
+                {
+                  "title": "Convert between common measurement units",
+                  "description": "Students will be able to convert between common measurement units accurately.",
+                  "source_segment_ids": [
+                    "line-25"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can convert between metric units (e.g., meters to centimeters).",
+                    "Students can convert between imperial units (e.g., feet to inches).",
+                    "Students can convert between metric and imperial units using appropriate conversion factors."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

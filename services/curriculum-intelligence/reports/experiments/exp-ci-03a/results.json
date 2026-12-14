@@ -1,0 +1,581 @@
+[
+  {
+    "model": "qwen3.5:9b",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 17.826,
+    "load_seconds": 1.322,
+    "input_tokens": 945,
+    "generated_tokens": 1208,
+    "generation_seconds": 15.594,
+    "tokens_per_second": 77.47,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Grade 7 Mathematics\",\n      \"description\": \"Comprehensive mathematics curriculum for Grade 7.\",\n      \"source_segment_ids\": [\"line-1\"],\n      \"derivation\": \"explicit\"\n    ,\n      \"topics\": [\n        {\n          \"title\": \"Integer Operations\",\n          \"description\": \"Development of fluency in adding, subtracting, multiplying, and dividing integers.\",\n          \"source_segment_ids\": [\"line-3\", \"line-4\"],\n          \"derivation\": \"explicit\"\n        ,\n          \"objectives\": [\n            {\n              \"title\": \"Perform integer operations with fluency\",\n              \"description\": \"Students will demonstrate the ability to add, subtract, multiply, and divide integers accurately and efficiently.\",\n              \"source_segment_ids\": [\"line-3\", \"line-4\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students can correctly calculate the sum, difference, product, and quotient of any pair of integers provided.\",\n                \"Students demonstrate consistent accuracy in integer operations without reliance on counting aids.\"\n              ]\n            }\n          ]\n        }\n      ,\n        {\n          \"title\": \"Fraction Operations\",\n          \"description\": \"Learning to add, subtract, multiply, and divide fractions.\",\n          \"source_segment_ids\": [\"line-6\", \"line-7\"],\n          \"derivation\": \"explicit\"\n        ,\n          \"objectives\": [\n            {\n              \"title\": \"Perform fraction operations with fluency\",\n              \"description\": \"Students will demonstrate the ability to add, subtract, multiply, and divide fractions accurately.\",\n              \"source_segment_ids\": [\"line-6\", \"line-7\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students can correctly calculate the sum, difference, product, and quotient of any pair of fractions provided.\",\n                \"Students demonstrate consistent accuracy in fraction operations.\"\n              ]\n            }\n          ]\n        }\n      ,\n        {\n          \"title\": \"Number System Conversions\",\n          \"description\": \"Ability to convert between fractions, decimals, and percentages.\",\n          \"source_segment_ids\": [\"line-9\", \"line-10\"],\n          \"derivation\": \"explicit\"\n        ,\n          \"objectives\": [\n            {\n              \"title\": \"Convert between number formats\",\n              \"description\": \"Students will demonstrate the ability to convert accurately between fractions, decimals, and percentages.\",\n              \"source_segment_ids\": [\"line-9\", \"line-10\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students can correctly convert a given fraction to its decimal and percentage equivalents.\",\n                \"Students can correctly convert a given decimal to its fractional and percentage equivalents.\",\n                \"Students can correctly convert a given percentage to its fractional and decimal equivalents.\"\n              ]\n            }\n          ]\n        }\n      ,\n        {\n          \"title\": \"Algebraic Expressions and Equations\",\n          \"description\": \"Evaluating numerical expressions using order of operations and solving one-step and two-step equations.\",\n          \"source_segment_ids\": [\"line-12\", \"line-13\", \"line-14\"],\n          \"derivation\": \"explicit\"\n        ,\n          \"objectives\": [\n            {\n              \"title\": \"Evaluate numerical expressions\",\n              \"description\": \"Students will demonstrate the ability to evaluate numerical expressions correctly using the order of operations.\",\n              \"source_segment_ids\": [\"line-12\", \"line-13\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students apply the correct order of operations (PEMDAS/BODMAS) to simplify complex numerical expressions.\",\n                \"Students arrive at the correct final value for given numerical expressions.\"\n              ]\n            }\n          ,\n            {\n              \"title\": \"Solve linear equations\",\n              \"description\": \"Students will demonstrate the ability to solve one-step and two-step equations.\",\n              \"source_segment_ids\": [\"line-14\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students correctly isolate the variable in one-step equations (e.g., x + 5 = 10).\",\n                \"Students correctly solve two-step equations involving addition/subtraction and multiplication/division.\"\n              ]\n            }\n          ]\n        }\n      ,\n        {\n          \"title\": \"Measurement Conversions\",\n          \"description\": \"Ability to convert between common measurement units.\",\n          \"source_segment_ids\": [\"line-16\", \"line-17\"],\n          \"derivation\": \"explicit\"\n        ,\n          \"objectives\": [\n            {\n              \"title\": \"Convert between common measurement units\",\n              \"description\": \"Students will demonstrate the ability to convert accurately between common measurement units.\",\n              \"source_segment_ids\": [\"line-16\", \"line-17\"],\n              \"derivation\": \"explicit\"\n            ,\n              \"success_criteria\": [\n                \"Students can correctly convert between standard units within a specific system (e.g., meters to kilometers, grams to kilograms).\",\n                \"Students demonstrate understanding of conversion factors for common units.\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 1,
+      "topic_count": 5,
+      "objective_count": 6,
+      "success_criteria_count": 13,
+      "explicit_elements": 12,
+      "inferred_elements": 0,
+      "reference_count": 23,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 12,
+      "source_segment_coverage": 1.0,
+      "unreferenced_segments": []
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Grade 7 Mathematics",
+          "description": "Comprehensive mathematics curriculum for Grade 7.",
+          "source_segment_ids": [
+            "line-1"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Integer Operations",
+              "description": "Development of fluency in adding, subtracting, multiplying, and dividing integers.",
+              "source_segment_ids": [
+                "line-3",
+                "line-4"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Perform integer operations with fluency",
+                  "description": "Students will demonstrate the ability to add, subtract, multiply, and divide integers accurately and efficiently.",
+                  "source_segment_ids": [
+                    "line-3",
+                    "line-4"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly calculate the sum, difference, product, and quotient of any pair of integers provided.",
+                    "Students demonstrate consistent accuracy in integer operations without reliance on counting aids."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Fraction Operations",
+              "description": "Learning to add, subtract, multiply, and divide fractions.",
+              "source_segment_ids": [
+                "line-6",
+                "line-7"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Perform fraction operations with fluency",
+                  "description": "Students will demonstrate the ability to add, subtract, multiply, and divide fractions accurately.",
+                  "source_segment_ids": [
+                    "line-6",
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly calculate the sum, difference, product, and quotient of any pair of fractions provided.",
+                    "Students demonstrate consistent accuracy in fraction operations."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Number System Conversions",
+              "description": "Ability to convert between fractions, decimals, and percentages.",
+              "source_segment_ids": [
+                "line-9",
+                "line-10"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert between number formats",
+                  "description": "Students will demonstrate the ability to convert accurately between fractions, decimals, and percentages.",
+                  "source_segment_ids": [
+                    "line-9",
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly convert a given fraction to its decimal and percentage equivalents.",
+                    "Students can correctly convert a given decimal to its fractional and percentage equivalents.",
+                    "Students can correctly convert a given percentage to its fractional and decimal equivalents."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Algebraic Expressions and Equations",
+              "description": "Evaluating numerical expressions using order of operations and solving one-step and two-step equations.",
+              "source_segment_ids": [
+                "line-12",
+                "line-13",
+                "line-14"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Evaluate numerical expressions",
+                  "description": "Students will demonstrate the ability to evaluate numerical expressions correctly using the order of operations.",
+                  "source_segment_ids": [
+                    "line-12",
+                    "line-13"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students apply the correct order of operations (PEMDAS/BODMAS) to simplify complex numerical expressions.",
+                    "Students arrive at the correct final value for given numerical expressions."
+                  ]
+                },
+                {
+                  "title": "Solve linear equations",
+                  "description": "Students will demonstrate the ability to solve one-step and two-step equations.",
+                  "source_segment_ids": [
+                    "line-14"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students correctly isolate the variable in one-step equations (e.g., x + 5 = 10).",
+                    "Students correctly solve two-step equations involving addition/subtraction and multiplication/division."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Measurement Conversions",
+              "description": "Ability to convert between common measurement units.",
+              "source_segment_ids": [
+                "line-16",
+                "line-17"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert between common measurement units",
+                  "description": "Students will demonstrate the ability to convert accurately between common measurement units.",
+                  "source_segment_ids": [
+                    "line-16",
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Students can correctly convert between standard units within a specific system (e.g., meters to kilometers, grams to kilograms).",
+                    "Students demonstrate understanding of conversion factors for common units."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gemma4:12b-mlx",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 16.343,
+    "load_seconds": 1.556,
+    "input_tokens": 988,
+    "generated_tokens": 1109,
+    "generation_seconds": 13.619,
+    "tokens_per_second": 81.43,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Grade 7 Mathematics\",\n      \"description\": \"Comprehensive mathematics curriculum for Grade 7.\",\n      \"source_segment_ids\": [\n        \"line-1\"\n      ],\n      \"derivation\": \"explicit\",\n      \"topics\": [\n        {\n          \"title\": \"Integer Operations\",\n          \"description\": \"Developing fluency in the addition, subtraction, multiplication, and division of integers.\",\n          \"source_segment_ids\": [\n            \"line-3\",\n            \"line-4\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Integer Fluency\",\n              \"description\": \"Demonstrate fluency in adding, subtracting, multiplying, and dividing integers.\",\n              \"source_segment_ids\": [\n                \"line-3\",\n                \"line-4\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Perform addition of integers\",\n                \"Perform subtraction of integers\",\n                \"Perform multiplication of integers\",\n                \"Perform division of integers\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Fractional Arithmetic\",\n          \"description\": \"Operations involving fractions including addition, subtraction, multiplication, and division.\",\n          \"source_segment_ids\": [\n            \"line-6\",\n            \"line-7\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Fractional Operations\",\n              \"description\": \"Add, subtract, multiply, and divide fractions.\",\n              \"source_segment_ids\": [\n                \"line-6\",\n                \"line-7\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Add fractions\",\n                \"Subtract fractions\",\n                \"Multiply fractions\",\n                \"Divide fractions\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Number Conversions\",\n          \"description\": \"Converting between different numerical representations including fractions, decimals, and percentages.\",\n          \"source_segment_ids\": [\n            \"line-9\",\n            \"line-10\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Fraction/Decimal/Percent Conversion\",\n              \"description\": \"Convert between fractions, decimals, and percentages.\",\n              \"source_segment_ids\": [\n                \"line-9\",\n                \"line-10\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert fractions to decimals\",\n                \"Convert decimals to percentages\",\n                \"Convert percentages to fractions\",\n                \"Convert fractions to percentages\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Algebraic Expressions and Equations\",\n          \"description\": \"Evaluating numerical expressions using order of operations and solving linear equations.\",\n          \"source_segment_ids\": [\n            \"line-12\",\n            \"line-13\",\n            \"line-14\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Order of Operations\",\n              \"description\": \"Evaluate numerical expressions using the order of operations.\",\n              \"source_segment_ids\": [\n                \"line-12\",\n                \"line-13\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Identify the correct order of operations\",\n                \"Evaluate expressions with multiple operations\"\n              ]\n            },\n            {\n              \"title\": \"Equation Solving\",\n              \"description\": \"Solve one-step and two-step equations.\",\n              \"source_segment_ids\": [\n                \"line-14\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Solve one-step equations\",\n                \"Solve two-step equations\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Measurement Units\",\n          \"description\": \"Conversion between common measurement units.\",\n          \"source_segment_ids\": [\n            \"line-16\",\n            \"line-17\"\n          ],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Unit Conversion\",\n              \"description\": \"Convert between common measurement units.\",\n              \"source_segment_ids\": [\n                \"line-16\",\n                \"line-17\"\n              ],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Identify common measurement units\",\n                \"Convert between different units of measurement\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 1,
+      "topic_count": 5,
+      "objective_count": 6,
+      "success_criteria_count": 18,
+      "explicit_elements": 12,
+      "inferred_elements": 0,
+      "reference_count": 23,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 12,
+      "source_segment_coverage": 1.0,
+      "unreferenced_segments": []
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Grade 7 Mathematics",
+          "description": "Comprehensive mathematics curriculum for Grade 7.",
+          "source_segment_ids": [
+            "line-1"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Integer Operations",
+              "description": "Developing fluency in the addition, subtraction, multiplication, and division of integers.",
+              "source_segment_ids": [
+                "line-3",
+                "line-4"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Integer Fluency",
+                  "description": "Demonstrate fluency in adding, subtracting, multiplying, and dividing integers.",
+                  "source_segment_ids": [
+                    "line-3",
+                    "line-4"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Perform addition of integers",
+                    "Perform subtraction of integers",
+                    "Perform multiplication of integers",
+                    "Perform division of integers"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Fractional Arithmetic",
+              "description": "Operations involving fractions including addition, subtraction, multiplication, and division.",
+              "source_segment_ids": [
+                "line-6",
+                "line-7"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Fractional Operations",
+                  "description": "Add, subtract, multiply, and divide fractions.",
+                  "source_segment_ids": [
+                    "line-6",
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Add fractions",
+                    "Subtract fractions",
+                    "Multiply fractions",
+                    "Divide fractions"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Number Conversions",
+              "description": "Converting between different numerical representations including fractions, decimals, and percentages.",
+              "source_segment_ids": [
+                "line-9",
+                "line-10"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Fraction/Decimal/Percent Conversion",
+                  "description": "Convert between fractions, decimals, and percentages.",
+                  "source_segment_ids": [
+                    "line-9",
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert fractions to decimals",
+                    "Convert decimals to percentages",
+                    "Convert percentages to fractions",
+                    "Convert fractions to percentages"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Algebraic Expressions and Equations",
+              "description": "Evaluating numerical expressions using order of operations and solving linear equations.",
+              "source_segment_ids": [
+                "line-12",
+                "line-13",
+                "line-14"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Order of Operations",
+                  "description": "Evaluate numerical expressions using the order of operations.",
+                  "source_segment_ids": [
+                    "line-12",
+                    "line-13"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Identify the correct order of operations",
+                    "Evaluate expressions with multiple operations"
+                  ]
+                },
+                {
+                  "title": "Equation Solving",
+                  "description": "Solve one-step and two-step equations.",
+                  "source_segment_ids": [
+                    "line-14"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Solve one-step equations",
+                    "Solve two-step equations"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Measurement Units",
+              "description": "Conversion between common measurement units.",
+              "source_segment_ids": [
+                "line-16",
+                "line-17"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Unit Conversion",
+                  "description": "Convert between common measurement units.",
+                  "source_segment_ids": [
+                    "line-16",
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Identify common measurement units",
+                    "Convert between different units of measurement"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gpt-oss:20b",
+    "thinking": "low",
+    "schema_valid": true,
+    "elapsed_seconds": 25.614,
+    "load_seconds": 3.585,
+    "input_tokens": 879,
+    "generated_tokens": 1387,
+    "generation_seconds": 21.403,
+    "tokens_per_second": 64.8,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"units\": [\n    {\n      \"title\": \"Grade 7 Mathematics\",\n      \"description\": \"An overview of key mathematical concepts for Grade 7 students.\",\n      \"source_segment_ids\": [\"line-1\"],\n      \"derivation\": \"explicit\",\n      \"topics\": [\n        {\n          \"title\": \"Operations with Integers\",\n          \"description\": \"Develop fluency in adding, subtracting, multiplying, and dividing integers.\",\n          \"source_segment_ids\": [\"line-3\", \"line-4\"],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract integers accurately\",\n              \"description\": \"Students will be able to perform addition and subtraction of integers with correct sign handling.\",\n              \"source_segment_ids\": [\"line-3\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Solve integer addition problems with positive and negative operands.\",\n                \"Solve integer subtraction problems with positive and negative operands.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide integers accurately\",\n              \"description\": \"Students will be able to perform multiplication and division of integers with correct sign handling.\",\n              \"source_segment_ids\": [\"line-4\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Solve integer multiplication problems with positive and negative operands.\",\n                \"Solve integer division problems with positive and negative operands.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Operations with Fractions\",\n          \"description\": \"Learn to add, subtract, multiply, and divide fractions.\",\n          \"source_segment_ids\": [\"line-6\", \"line-7\"],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Add and subtract fractions\",\n              \"description\": \"Students will be able to add and subtract fractions with like and unlike denominators.\",\n              \"source_segment_ids\": [\"line-6\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Add fractions with common denominators.\",\n                \"Add fractions with different denominators by finding a common denominator.\",\n                \"Subtract fractions with common denominators.\",\n                \"Subtract fractions with different denominators by finding a common denominator.\"\n              ]\n            },\n            {\n              \"title\": \"Multiply and divide fractions\",\n              \"description\": \"Students will be able to multiply and divide fractions using reciprocal multiplication.\",\n              \"source_segment_ids\": [\"line-7\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Multiply two fractions by multiplying numerators and denominators.\",\n                \"Divide a fraction by another fraction by multiplying by its reciprocal.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Conversions Between Fractions, Decimals, and Percentages\",\n          \"description\": \"Students should be able to convert between fractions, decimals, and percentages.\",\n          \"source_segment_ids\": [\"line-9\", \"line-10\"],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Convert fractions to decimals and percentages\",\n              \"description\": \"Students will convert a fraction to its decimal and percentage equivalents.\",\n              \"source_segment_ids\": [\"line-9\", \"line-10\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert a fraction to a decimal by division.\",\n                \"Convert a fraction to a percentage by multiplying the decimal by 100.\"\n              ]\n            },\n            {\n              \"title\": \"Convert decimals and percentages to fractions\",\n              \"description\": \"Students will convert a decimal or percentage to its fractional form.\",\n              \"source_segment_ids\": [\"line-9\", \"line-10\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert a decimal to a fraction by expressing it as a ratio of integers.\",\n                \"Convert a percentage to a fraction by dividing by 100.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Order of Operations and Equations\",\n          \"description\": \"Evaluate numerical expressions using the order of operations and solve one-step and two-step equations.\",\n          \"source_segment_ids\": [\"line-12\", \"line-13\", \"line-14\"],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Apply the order of operations to evaluate expressions\",\n              \"description\": \"Students will evaluate numerical expressions correctly using PEMDAS/BODMAS.\",\n              \"source_segment_ids\": [\"line-12\", \"line-13\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Identify the correct order of operations in a given expression.\",\n                \"Evaluate expressions step-by-step following the order of operations.\"\n              ]\n            },\n            {\n              \"title\": \"Solve one-step equations\",\n              \"description\": \"Students will solve simple equations that require a single operation to isolate the variable.\",\n              \"source_segment_ids\": [\"line-14\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Isolate the variable using addition or subtraction.\",\n                \"Isolate the variable using multiplication or division.\"\n              ]\n            },\n            {\n              \"title\": \"Solve two-step equations\",\n              \"description\": \"Students will solve equations that require two operations to isolate the variable.\",\n              \"source_segment_ids\": [\"line-14\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Perform the first operation to simplify the equation.\",\n                \"Perform the second operation to isolate the variable.\"\n              ]\n            }\n          ]\n        },\n        {\n          \"title\": \"Conversions Between Common Measurement Units\",\n          \"description\": \"Students will learn to convert between common measurement units.\",\n          \"source_segment_ids\": [\"line-16\", \"line-17\"],\n          \"derivation\": \"explicit\",\n          \"objectives\": [\n            {\n              \"title\": \"Convert between common measurement units\",\n              \"description\": \"Students will convert between units of length, mass, and volume using appropriate conversion factors.\",\n              \"source_segment_ids\": [\"line-16\", \"line-17\"],\n              \"derivation\": \"explicit\",\n              \"success_criteria\": [\n                \"Convert a length measurement from centimeters to meters.\",\n                \"Convert a mass measurement from grams to kilograms.\",\n                \"Convert a volume measurement from milliliters to liters.\"\n              ]\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+    "metrics": {
+      "unit_count": 1,
+      "topic_count": 5,
+      "objective_count": 10,
+      "success_criteria_count": 23,
+      "explicit_elements": 16,
+      "inferred_elements": 0,
+      "reference_count": 26,
+      "invalid_references": [],
+      "reference_validity": 1.0,
+      "referenced_segment_count": 12,
+      "source_segment_coverage": 1.0,
+      "unreferenced_segments": []
+    },
+    "output": {
+      "units": [
+        {
+          "title": "Grade 7 Mathematics",
+          "description": "An overview of key mathematical concepts for Grade 7 students.",
+          "source_segment_ids": [
+            "line-1"
+          ],
+          "derivation": "explicit",
+          "topics": [
+            {
+              "title": "Operations with Integers",
+              "description": "Develop fluency in adding, subtracting, multiplying, and dividing integers.",
+              "source_segment_ids": [
+                "line-3",
+                "line-4"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract integers accurately",
+                  "description": "Students will be able to perform addition and subtraction of integers with correct sign handling.",
+                  "source_segment_ids": [
+                    "line-3"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Solve integer addition problems with positive and negative operands.",
+                    "Solve integer subtraction problems with positive and negative operands."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide integers accurately",
+                  "description": "Students will be able to perform multiplication and division of integers with correct sign handling.",
+                  "source_segment_ids": [
+                    "line-4"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Solve integer multiplication problems with positive and negative operands.",
+                    "Solve integer division problems with positive and negative operands."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Operations with Fractions",
+              "description": "Learn to add, subtract, multiply, and divide fractions.",
+              "source_segment_ids": [
+                "line-6",
+                "line-7"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Add and subtract fractions",
+                  "description": "Students will be able to add and subtract fractions with like and unlike denominators.",
+                  "source_segment_ids": [
+                    "line-6"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Add fractions with common denominators.",
+                    "Add fractions with different denominators by finding a common denominator.",
+                    "Subtract fractions with common denominators.",
+                    "Subtract fractions with different denominators by finding a common denominator."
+                  ]
+                },
+                {
+                  "title": "Multiply and divide fractions",
+                  "description": "Students will be able to multiply and divide fractions using reciprocal multiplication.",
+                  "source_segment_ids": [
+                    "line-7"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Multiply two fractions by multiplying numerators and denominators.",
+                    "Divide a fraction by another fraction by multiplying by its reciprocal."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Conversions Between Fractions, Decimals, and Percentages",
+              "description": "Students should be able to convert between fractions, decimals, and percentages.",
+              "source_segment_ids": [
+                "line-9",
+                "line-10"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert fractions to decimals and percentages",
+                  "description": "Students will convert a fraction to its decimal and percentage equivalents.",
+                  "source_segment_ids": [
+                    "line-9",
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert a fraction to a decimal by division.",
+                    "Convert a fraction to a percentage by multiplying the decimal by 100."
+                  ]
+                },
+                {
+                  "title": "Convert decimals and percentages to fractions",
+                  "description": "Students will convert a decimal or percentage to its fractional form.",
+                  "source_segment_ids": [
+                    "line-9",
+                    "line-10"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert a decimal to a fraction by expressing it as a ratio of integers.",
+                    "Convert a percentage to a fraction by dividing by 100."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Order of Operations and Equations",
+              "description": "Evaluate numerical expressions using the order of operations and solve one-step and two-step equations.",
+              "source_segment_ids": [
+                "line-12",
+                "line-13",
+                "line-14"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Apply the order of operations to evaluate expressions",
+                  "description": "Students will evaluate numerical expressions correctly using PEMDAS/BODMAS.",
+                  "source_segment_ids": [
+                    "line-12",
+                    "line-13"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Identify the correct order of operations in a given expression.",
+                    "Evaluate expressions step-by-step following the order of operations."
+                  ]
+                },
+                {
+                  "title": "Solve one-step equations",
+                  "description": "Students will solve simple equations that require a single operation to isolate the variable.",
+                  "source_segment_ids": [
+                    "line-14"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Isolate the variable using addition or subtraction.",
+                    "Isolate the variable using multiplication or division."
+                  ]
+                },
+                {
+                  "title": "Solve two-step equations",
+                  "description": "Students will solve equations that require two operations to isolate the variable.",
+                  "source_segment_ids": [
+                    "line-14"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Perform the first operation to simplify the equation.",
+                    "Perform the second operation to isolate the variable."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Conversions Between Common Measurement Units",
+              "description": "Students will learn to convert between common measurement units.",
+              "source_segment_ids": [
+                "line-16",
+                "line-17"
+              ],
+              "derivation": "explicit",
+              "objectives": [
+                {
+                  "title": "Convert between common measurement units",
+                  "description": "Students will convert between units of length, mass, and volume using appropriate conversion factors.",
+                  "source_segment_ids": [
+                    "line-16",
+                    "line-17"
+                  ],
+                  "derivation": "explicit",
+                  "success_criteria": [
+                    "Convert a length measurement from centimeters to meters.",
+                    "Convert a mass measurement from grams to kilograms.",
+                    "Convert a volume measurement from milliliters to liters."
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
