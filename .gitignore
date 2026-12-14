@@ -234,6 +234,7 @@ secrets/
 data/raw/
 data/interim/
 data/processed/
+**/data/evaluation/
 
 # Trained model artifacts
 model_artifacts/

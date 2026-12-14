@@ -1,9 +1,15 @@
 """Deterministic document extraction with source provenance."""
 
+import json
+import logging
 from dataclasses import dataclass
 from io import BytesIO
 
 from pypdf import PdfReader
+
+from app.extraction.pdf_layout import extract_pdf_layout
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentExtractionError(ValueError):
@@ -19,7 +25,7 @@ class ExtractionResult:
 
 
 def extract_pdf(content: bytes) -> ExtractionResult:
-    """Extract text while preserving original page numbers."""
+    """Extract PDF text and tables with page-level provenance."""
     segments = []
 
     try:
@@ -28,18 +34,59 @@ def extract_pdf(content: bytes) -> ExtractionResult:
         if reader.is_encrypted:
             raise DocumentExtractionError("Encrypted PDFs are not supported")
 
+        try:
+            layouts = {layout.page_number: layout for layout in extract_pdf_layout(content)}
+        except Exception:
+            logger.warning(
+                "PDF layout extraction failed; using plain text",
+                exc_info=True,
+            )
+            layouts = {}
+
         for page_number, page in enumerate(reader.pages, start=1):
-            text = (page.extract_text() or "").strip()
+            layout = layouts.get(page_number)
+
+            segment = {
+                "segment_id": f"page-{page_number}",
+                "reference_type": "page",
+                "page_number": page_number,
+            }
+
+            if layout and layout.tables:
+                tables = [
+                    {
+                        "bounding_box": list(table.bounding_box),
+                        "rows": table.rows,
+                    }
+                    for table in layout.tables
+                ]
+
+                text_parts = []
+
+                if layout.outside_table_text:
+                    text_parts.append(layout.outside_table_text)
+
+                for number, table in enumerate(tables, start=1):
+                    text_parts.append(
+                        f"Table {number}:\n"
+                        + json.dumps(
+                            table["rows"],
+                            ensure_ascii=False,
+                        )
+                    )
+
+                text = "\n\n".join(text_parts)
+
+                segment["extraction_method"] = "hybrid"
+                segment["tables"] = tables
+
+            else:
+                text = (page.extract_text() or "").strip()
+                segment["extraction_method"] = "plain_text"
 
             if text:
-                segments.append(
-                    {
-                        "segment_id": f"page-{page_number}",
-                        "reference_type": "page",
-                        "page_number": page_number,
-                        "text": text,
-                    }
-                )
+                segment["text"] = text
+                segments.append(segment)
 
     except DocumentExtractionError:
         raise

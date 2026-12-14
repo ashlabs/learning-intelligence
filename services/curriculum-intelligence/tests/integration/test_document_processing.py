@@ -1,8 +1,10 @@
 """Integration tests for curriculum document processing."""
 
+from io import BytesIO
 from uuid import uuid4
 
 import pytest
+from reportlab.pdfgen import canvas
 
 from app.models.curriculum_processing_job import ProcessingStatus
 from app.models.curriculum_source import ExtractionStatus
@@ -307,3 +309,78 @@ def test_retry_failed_extraction(database_session, storage, account_id, curricul
     assert job.status == ProcessingStatus.FAILED
     assert retry.status == ProcessingStatus.SUCCEEDED
     assert source.extraction_status == ExtractionStatus.EXTRACTED
+
+
+def test_hybrid_pdf_extraction_persistence(
+    database_session,
+    storage,
+    account_id,
+    curriculum,
+):
+    """Verify persistence of structured PDF extraction results."""
+    buffer = BytesIO()
+    document = canvas.Canvas(buffer, pagesize=(612, 792))
+
+    document.drawString(72, 720, "Mathematics curriculum")
+
+    document.rect(72, 600, 468, 100)
+    document.line(306, 600, 306, 700)
+    document.line(72, 650, 540, 650)
+
+    document.drawString(84, 675, "Number Operations")
+    document.drawString(318, 675, "Expressions")
+    document.drawString(84, 625, "Integer Addition")
+    document.drawString(318, 625, "Evaluate Expressions")
+
+    document.save()
+
+    source, _ = upload_source(
+        session=database_session,
+        storage=storage,
+        account_id=account_id,
+        curriculum_id=curriculum.curriculum_id,
+        expected_revision=0,
+        filename="curriculum.pdf",
+        content=buffer.getvalue(),
+        max_file_size_bytes=MAX_FILE_SIZE,
+    )
+
+    job = schedule_extraction(
+        database_session,
+        account_id,
+        curriculum.curriculum_id,
+        source.source_id,
+        expected_revision=1,
+    )
+
+    result = process_next_extraction(
+        database_session,
+        storage,
+    )
+
+    assert result == ExtractionProcessingResult.SUCCEEDED
+
+    database_session.refresh(source)
+    database_session.refresh(job)
+    database_session.refresh(curriculum)
+
+    assert source.extraction_status == ExtractionStatus.EXTRACTED
+    assert job.status == ProcessingStatus.SUCCEEDED
+    assert curriculum.draft_revision == 2
+
+    assert len(source.extraction_segments) == 1
+
+    segment = source.extraction_segments[0]
+
+    assert segment["segment_id"] == "page-1"
+    assert segment["page_number"] == 1
+    assert segment["extraction_method"] == "hybrid"
+
+    assert segment["tables"][0]["rows"] == [
+        ["Number Operations", "Expressions"],
+        ["Integer Addition", "Evaluate Expressions"],
+    ]
+
+    assert "Mathematics curriculum" in source.extracted_text
+    assert source.extracted_text.count("Integer Addition") == 1
+    assert job.diagnostics["segment_count"] == 1

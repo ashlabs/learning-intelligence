@@ -28,3 +28,8 @@ httpx2==2.18.1
 
 pypdf==7.3.1
 python-multipart==0.0.34
+charset-normalizer==3.5.3
+pdfminer.six==20260107
+pdfplumber==0.11.11
+pillow==13.0.0
+pypdfium2==5.15.2
