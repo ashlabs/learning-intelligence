@@ -1,6 +1,6 @@
 """HTTP API integration tests for curriculum management."""
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +9,10 @@ from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import ActiveAccount
 from app.main import create_app
+from app.services.curriculum_source import upload_source
+from app.services.document_processing import process_next_extraction
+from app.services.processing_job import schedule_extraction
+from app.storage.documents import LocalDocumentStorage
 from scripts.seed_canonical_skills import seed_canonical_skills
 
 BASE_URL = "/api/v1/curricula"
@@ -189,3 +193,205 @@ def test_canonical_skills_require_authentication(client):
     response = client.get(SKILLS_URL)
 
     assert response.status_code == 401
+
+
+@pytest.fixture
+def extracted_curriculum(client, account, curriculum, database_session, tmp_path):
+    session = database_session
+    curriculum_id = UUID(curriculum["curriculum_id"])
+    storage = LocalDocumentStorage(str(tmp_path))
+
+    source, _ = upload_source(
+        session=session,
+        storage=storage,
+        account_id=account.account_id,
+        curriculum_id=curriculum_id,
+        expected_revision=0,
+        filename="syllabus.txt",
+        content=b"Addition and subtraction of integers",
+        max_file_size_bytes=1024,
+    )
+
+    schedule_extraction(
+        session,
+        account.account_id,
+        curriculum_id,
+        source.source_id,
+        1,
+    )
+
+    process_next_extraction(session, storage)
+
+    response = client.get(f"{BASE_URL}/{curriculum_id}")
+    assert response.status_code == 200
+    assert response.json()["draft_revision"] == 2
+
+    return response.json()
+
+
+def test_schedule_structure_generation(client, extracted_curriculum):
+    url = f"{BASE_URL}/{extracted_curriculum['curriculum_id']}"
+
+    assert client.get(f"{url}/generation-status").json() is None
+
+    response = client.post(
+        f"{url}/generate-structure",
+        json={"expected_revision": 2},
+    )
+
+    assert response.status_code == 202
+
+    job = response.json()
+
+    assert job["status"] == "pending"
+    assert job["operation_type"] == "structure_generation"
+    assert job["input_revision"] == 2
+
+    response = client.get(f"{url}/generation-status")
+
+    assert response.status_code == 200
+    assert response.json() == job
+
+
+def test_structure_review(client, curriculum):
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}/structure"
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert response.json()["units"] == []
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": 0,
+            "units": [
+                {
+                    "title": "Integers",
+                    "topics": [
+                        {
+                            "title": "Addition",
+                            "objectives": [
+                                {
+                                    "title": "Add integers",
+                                    "description": "Calculate integer sums",
+                                    "success_criteria": ["Add signed integers"],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+
+    structure = response.json()
+
+    assert structure["draft_revision"] == 1
+    assert structure["units"][0]["unit_id"] is not None
+    assert client.get(url).json() == structure
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": 0,
+            "units": [],
+        },
+    )
+
+    assert response.status_code == 409
+    assert client.get(url).json() == structure
+
+
+def test_generation_without_sources(client, curriculum):
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/generate-structure",
+        json={"expected_revision": 0},
+    )
+
+    assert response.status_code == 409
+
+
+def test_generation_requires_overwrite(client, extracted_curriculum):
+    url = f"{BASE_URL}/{extracted_curriculum['curriculum_id']}"
+
+    response = client.put(
+        f"{url}/structure",
+        json={
+            "expected_revision": 2,
+            "units": [{"title": "Integers"}],
+        },
+    )
+
+    assert response.status_code == 200
+
+    response = client.post(
+        f"{url}/generate-structure",
+        json={"expected_revision": 3},
+    )
+
+    assert response.status_code == 409
+
+    response = client.post(
+        f"{url}/generate-structure",
+        json={
+            "expected_revision": 3,
+            "overwrite_existing": True,
+        },
+    )
+
+    assert response.status_code == 202
+
+
+@pytest.mark.parametrize(
+    "method,endpoint,payload",
+    [
+        ("GET", "structure", None),
+        ("GET", "generation-status", None),
+        ("POST", "generate-structure", {"expected_revision": 0}),
+        ("PUT", "structure", {"expected_revision": 0, "units": []}),
+    ],
+)
+def test_unauthorized_structure_access(client, application, curriculum, method, endpoint, payload):
+    another_account = ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    application.dependency_overrides[get_active_account] = lambda: another_account
+
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}/{endpoint}"
+
+    response = client.request(method, url, json=payload)
+
+    assert response.status_code == 404
+
+
+def test_invalid_structure_source_reference(client, curriculum):
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}/structure"
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": 0,
+            "units": [
+                {
+                    "title": "Integers",
+                    "source_references": [
+                        {
+                            "source_id": str(uuid4()),
+                            "segment_id": "invalid-segment",
+                            "derivation": "manual",
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 422
+    assert client.get(url).json()["units"] == []

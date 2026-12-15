@@ -14,7 +14,6 @@ from app.schemas.curriculum_hierarchy import CurriculumHierarchy
 from app.schemas.curriculum_inventory import InventoryUnit
 from app.schemas.fragment_classification import FragmentClassificationResult
 
-
 FIXTURE_DIRECTORY = Path(__file__).parent / "fixtures" / "curriculum_generation"
 
 pytestmark = pytest.mark.skipif(

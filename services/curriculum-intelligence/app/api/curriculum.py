@@ -16,6 +16,12 @@ from app.schemas.curriculum import (
     CurriculumResponse,
     CurriculumUpdate,
 )
+from app.schemas.curriculum_structure import (
+    CurriculumStructureResponse,
+    CurriculumStructureUpdate,
+    StructureGenerationRequest,
+)
+from app.schemas.processing_job import ProcessingJobResponse
 from app.services.curriculum import (
     CurriculumNotFoundError,
     CurriculumRevisionError,
@@ -25,6 +31,16 @@ from app.services.curriculum import (
     get_curriculum,
     list_curricula,
     update_curriculum,
+)
+from app.services.curriculum_structure import (
+    StructureValidationError,
+    get_curriculum_structure,
+    update_curriculum_structure,
+)
+from app.services.processing_job import (
+    ProcessingConflictError,
+    get_latest_structure_generation,
+    schedule_structure_generation,
 )
 
 router = APIRouter(
@@ -164,3 +180,103 @@ def delete(
             status_code=409,
             detail=str(error),
         ) from None
+
+
+@router.post(
+    "/{curriculum_id}/generate-structure",
+    response_model=ProcessingJobResponse,
+    status_code=202,
+)
+def generate_structure(
+    curriculum_id: UUID,
+    request: StructureGenerationRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Schedule asynchronous curriculum structure generation."""
+    try:
+        return schedule_structure_generation(
+            session,
+            account.account_id,
+            curriculum_id,
+            request.expected_revision,
+            request.overwrite_existing,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/generation-status",
+    response_model=ProcessingJobResponse | None,
+)
+def retrieve_generation_status(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve the latest structure generation job."""
+    try:
+        return get_latest_structure_generation(
+            session,
+            account.account_id,
+            curriculum_id,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/structure",
+    response_model=CurriculumStructureResponse,
+)
+def retrieve_structure(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve the current curriculum hierarchy."""
+    try:
+        return get_curriculum_structure(
+            session,
+            account.account_id,
+            curriculum_id,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+
+@router.put(
+    "/{curriculum_id}/structure",
+    response_model=CurriculumStructureResponse,
+)
+def save_structure(
+    curriculum_id: UUID,
+    request: CurriculumStructureUpdate,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Save a reviewed curriculum hierarchy."""
+    try:
+        return update_curriculum_structure(
+            session,
+            account.account_id,
+            curriculum_id,
+            request,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+    except StructureValidationError as error:
+        raise HTTPException(422, detail=str(error)) from None

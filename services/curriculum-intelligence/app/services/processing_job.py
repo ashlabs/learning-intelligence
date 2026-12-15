@@ -14,6 +14,7 @@ from app.models.curriculum_source import (
     CurriculumSource,
     ExtractionStatus,
 )
+from app.models.unit import Unit
 from app.services.curriculum import (
     get_curriculum,
     validate_draft,
@@ -93,3 +94,132 @@ def schedule_extraction(
     except Exception:
         session.rollback()
         raise
+
+
+def schedule_structure_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+    expected_revision: int,
+    overwrite_existing: bool = False,
+) -> CurriculumProcessingJob:
+    """Schedule generation of a reviewable curriculum structure."""
+
+    try:
+        curriculum = get_curriculum(
+            session,
+            account_id,
+            curriculum_id,
+            lock=True,
+        )
+
+        validate_draft(curriculum)
+        validate_revision(curriculum, expected_revision)
+
+        active_job = session.scalar(
+            select(CurriculumProcessingJob).where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type != ProcessingOperation.TEXT_EXTRACTION,
+                CurriculumProcessingJob.status.in_(
+                    [
+                        ProcessingStatus.PENDING,
+                        ProcessingStatus.RUNNING,
+                    ]
+                ),
+            )
+        )
+
+        if active_job is not None:
+            if (
+                active_job.operation_type == ProcessingOperation.STRUCTURE_GENERATION
+                and active_job.input_revision == expected_revision
+                and active_job.diagnostics.get("overwrite_existing", False) == overwrite_existing
+            ):
+                session.commit()
+                return active_job
+
+            raise ProcessingConflictError("Another generation job is already active")
+
+        sources = session.scalars(
+            select(CurriculumSource).where(CurriculumSource.curriculum_id == curriculum_id)
+        ).all()
+
+        if not sources:
+            raise ProcessingConflictError("No curriculum sources available")
+
+        if any(
+            source.extraction_status != ExtractionStatus.EXTRACTED or not source.extraction_segments
+            for source in sources
+        ):
+            raise ProcessingConflictError("All curriculum sources must be successfully extracted")
+
+        active_extraction = session.scalar(
+            select(CurriculumProcessingJob.job_id)
+            .where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type == ProcessingOperation.TEXT_EXTRACTION,
+                CurriculumProcessingJob.status.in_(
+                    [
+                        ProcessingStatus.PENDING,
+                        ProcessingStatus.RUNNING,
+                    ]
+                ),
+            )
+            .limit(1)
+        )
+
+        if active_extraction is not None:
+            raise ProcessingConflictError("Document extraction is still active")
+
+        existing_unit = session.scalar(
+            select(Unit.unit_id).where(Unit.curriculum_id == curriculum_id).limit(1)
+        )
+
+        if existing_unit is not None and not overwrite_existing:
+            raise ProcessingConflictError(
+                "Curriculum structure already exists; explicit overwrite confirmation is required"
+            )
+
+        job = CurriculumProcessingJob(
+            curriculum_id=curriculum_id,
+            source_id=None,
+            operation_type=ProcessingOperation.STRUCTURE_GENERATION,
+            status=ProcessingStatus.PENDING,
+            input_revision=curriculum.draft_revision,
+            diagnostics={
+                "overwrite_existing": overwrite_existing,
+                "source_count": len(sources),
+            },
+        )
+
+        session.add(job)
+        session.commit()
+
+        return job
+
+    except Exception:
+        session.rollback()
+        raise
+
+
+def get_latest_structure_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+) -> CurriculumProcessingJob | None:
+    """Retrieve the latest structure generation job."""
+
+    get_curriculum(session, account_id, curriculum_id)
+
+    return session.scalar(
+        select(CurriculumProcessingJob)
+        .where(
+            CurriculumProcessingJob.curriculum_id == curriculum_id,
+            CurriculumProcessingJob.operation_type == ProcessingOperation.STRUCTURE_GENERATION,
+        )
+        .order_by(
+            CurriculumProcessingJob.created_at.desc(),
+            CurriculumProcessingJob.job_id.desc(),
+        )
+        .limit(1)
+    )
