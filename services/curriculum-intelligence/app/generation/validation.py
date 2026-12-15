@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 
+from app.extraction.fragment_normalization import NormalizedFragment
 from app.schemas.curriculum_expansion import ExpandedUnit
 from app.schemas.curriculum_inventory import CurriculumInventory
 
@@ -89,6 +90,158 @@ def validate_inventory(
                 )
 
     validate_concept_groups(inventory)
+
+
+def validate_fragment_coverage(
+    inventory: CurriculumInventory,
+    fragments: list[NormalizedFragment],
+    rejected_heading_ids: set[str] | None = None,
+) -> None:
+    """Validate fragment accountability and evidence coverage."""
+
+    fragment_lookup = {fragment.fragment_id: fragment for fragment in fragments}
+
+    expected_ids = set(fragment_lookup)
+
+    if len(expected_ids) != len(fragments):
+        raise CurriculumValidationError("Duplicate input fragment identifiers")
+
+    disposition_ids = [disposition.fragment_id for disposition in inventory.fragment_dispositions]
+
+    validate_references(disposition_ids, expected_ids)
+
+    missing = expected_ids - set(disposition_ids)
+
+    if missing:
+        raise CurriculumValidationError(f"Unaccounted source fragments: {sorted(missing)}")
+
+    classifications = {
+        disposition.fragment_id: disposition.classification
+        for disposition in inventory.fragment_dispositions
+    }
+
+    covered_concepts = set()
+    covered_headings = set()
+    covered_restrictions = set()
+
+    def validate_evidence(
+        references: list[str],
+        segment_ids: set[str],
+        allowed_classifications: set[str],
+    ) -> None:
+        """Validate fragment references and their source locations."""
+
+        validate_references(references, expected_ids)
+
+        for reference in references:
+            if fragment_lookup[reference].source_segment_id not in segment_ids:
+                raise CurriculumValidationError(
+                    f"Inconsistent fragment source location: {reference}"
+                )
+
+            if classifications[reference] not in allowed_classifications:
+                raise CurriculumValidationError(f"Invalid evidence classification: {reference}")
+
+    for unit in inventory.units:
+        validate_evidence(
+            unit.source_fragment_ids,
+            set(unit.source_segment_ids),
+            {
+                "structural_heading",
+                "educational_concept",
+                "educational_context",
+                "scope_restriction",
+            },
+        )
+
+        covered_headings.update(unit.source_fragment_ids)
+
+        for topic in unit.topics:
+            validate_evidence(
+                topic.source_fragment_ids,
+                set(topic.source_segment_ids),
+                {
+                    "structural_heading",
+                    "educational_concept",
+                    "educational_context",
+                    "scope_restriction",
+                },
+            )
+
+            covered_headings.update(topic.source_fragment_ids)
+
+            for concept in topic.concepts:
+                if not concept.source_fragment_ids:
+                    raise CurriculumValidationError(
+                        f"Concept missing fragment evidence: {concept.text}"
+                    )
+
+                validate_evidence(
+                    concept.source_fragment_ids,
+                    {concept.source_segment_id},
+                    {"educational_concept", "structural_heading"},
+                )
+
+                covered_concepts.update(concept.source_fragment_ids)
+
+                covered_headings.update(
+                    identifier
+                    for identifier in concept.source_fragment_ids
+                    if classifications[identifier] == "structural_heading"
+                )
+
+                for restriction in concept.scope_restrictions:
+                    validate_evidence(
+                        restriction.source_fragment_ids,
+                        set(topic.source_segment_ids),
+                        {"scope_restriction", "educational_concept", "structural_heading"},
+                    )
+
+                    covered_restrictions.update(restriction.source_fragment_ids)
+
+                restriction_texts = {restriction.text for restriction in concept.scope_restrictions}
+
+                if set(concept.scope_constraints) != restriction_texts:
+                    raise CurriculumValidationError(
+                        f"Inconsistent scope restrictions: {concept.text}"
+                    )
+
+    rejected_heading_ids = rejected_heading_ids or set()
+
+    for identifier in rejected_heading_ids:
+        if classifications.get(identifier) != "structural_heading":
+            raise CurriculumValidationError(f"Invalid rejected heading: {identifier}")
+
+    conflicting_headings = rejected_heading_ids & (
+        covered_headings | covered_concepts | covered_restrictions
+    )
+
+    if conflicting_headings:
+        raise CurriculumValidationError(
+            f"Rejected headings used as evidence: {sorted(conflicting_headings)}"
+        )
+
+    covered_headings.update(rejected_heading_ids)
+
+    required_coverage = {
+        "educational_concept": covered_concepts,
+        "structural_heading": covered_headings,
+        "scope_restriction": covered_restrictions,
+    }
+
+    for classification, covered_ids in required_coverage.items():
+        required_ids = {
+            fragment_id
+            for fragment_id, category in classifications.items()
+            if category == classification
+        }
+
+        missing = required_ids - covered_ids
+
+        if missing:
+            raise CurriculumValidationError(
+                f"Uncovered {classification} fragments: {sorted(missing)}"
+            )
 
 
 def validate_expansion(

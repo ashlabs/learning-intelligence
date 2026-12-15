@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 from app.core.config import CurriculumGenerationSettings
@@ -21,6 +23,12 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output-directory", type=Path, required=True)
     parser.add_argument("--model", required=True)
+
+    parser.add_argument(
+        "--inventory-prompt-version",
+        choices=["2.0", "3.0", "4.0"],
+        default=INVENTORY_PROMPT_VERSION,
+    )
 
     arguments = parser.parse_args()
 
@@ -52,7 +60,7 @@ def main():
         "configuration.json",
         {
             **settings.model_dump(),
-            "inventory_prompt_version": INVENTORY_PROMPT_VERSION,
+            "inventory_prompt_version": arguments.inventory_prompt_version,
             "expansion_prompt_version": EXPANSION_PROMPT_VERSION,
         },
     )
@@ -60,6 +68,7 @@ def main():
     generator = CurriculumGenerator(
         provider=create_llm_provider(settings),
         settings=settings,
+        inventory_prompt_version=arguments.inventory_prompt_version,
     )
 
     print(f"Generating with {settings.model}", flush=True)
@@ -70,6 +79,11 @@ def main():
         save_json(
             "generation_attempts.json",
             generator.diagnostics,
+        )
+        save_json("fragments.json", [asdict(item) for item in generator.raw_fragments])
+        save_json(
+            "normalized_fragments.json",
+            [asdict(item) for item in generator.normalized_fragments],
         )
 
     metrics = evaluate_structure(
@@ -84,8 +98,12 @@ def main():
             "inventory_concept_coverage": 1.0,
             "model_call_count": len(result.model_calls),
             "elapsed_seconds": result.elapsed_seconds,
-            "input_tokens": sum(call.input_tokens or 0 for call in result.model_calls),
-            "output_tokens": sum(call.output_tokens or 0 for call in result.model_calls),
+            "input_tokens": sum(
+                attempt.get("input_tokens") or 0 for attempt in generator.diagnostics
+            ),
+            "output_tokens": sum(
+                attempt.get("output_tokens") or 0 for attempt in generator.diagnostics
+            ),
             "total_attempt_count": len(generator.diagnostics),
             "corrective_retry_count": sum(
                 attempt["attempt"] > 1 for attempt in generator.diagnostics
@@ -96,6 +114,42 @@ def main():
         }
     )
 
+    if arguments.inventory_prompt_version == "3.0":
+        dispositions = result.fragment_dispositions
+        expected_ids = {item.fragment_id for item in generator.normalized_fragments}
+        classified_ids = {item["fragment_id"] for item in dispositions}
+        concepts = [
+            concept
+            for unit in result.inventory
+            for topic in unit["topics"]
+            for concept in topic["concepts"]
+        ]
+        educational_ids = {
+            item["fragment_id"]
+            for item in dispositions
+            if item["classification"] == "educational_concept"
+        }
+        covered_ids = {
+            identifier for concept in concepts for identifier in concept["source_fragment_ids"]
+        }
+        metrics.update(
+            {
+                "raw_fragment_count": len(generator.raw_fragments),
+                "normalized_fragment_count": len(expected_ids),
+                "classified_fragment_count": len(classified_ids),
+                "fragment_accountability": len(expected_ids & classified_ids) / len(expected_ids),
+                "fragment_classifications": dict(
+                    Counter(item["classification"] for item in dispositions)
+                ),
+                "educational_fragment_count": len(educational_ids),
+                "educational_fragment_coverage": (
+                    len(educational_ids & covered_ids) / len(educational_ids)
+                    if educational_ids
+                    else None
+                ),
+            }
+        )
+    save_json("fragment_dispositions.json", result.fragment_dispositions)
     save_json("inventory.json", result.inventory)
     save_json(
         "expansions.json",

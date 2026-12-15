@@ -98,6 +98,7 @@ def create_generator(inventory_data, expansion_data):
     return CurriculumGenerator(
         provider=provider,
         settings=CurriculumGenerationSettings(max_corrective_retries=0),
+        inventory_prompt_version="2.0",
     )
 
 
