@@ -22,6 +22,7 @@ def generate_with_validation(
     max_corrective_retries: int,
     diagnostics: list[dict],
     stage: str,
+    reconciler: Callable | None = None,
 ) -> GenerationResult:
     """Generate, validate, and correct structured model output."""
 
@@ -51,6 +52,17 @@ def generate_with_validation(
                     "output": result.output.model_dump(),
                 }
             )
+
+            if reconciler is not None:
+                reconciled_output, corrections = reconciler(result.output)
+
+                diagnostic["reconciliation_corrections"] = corrections
+                diagnostic["reconciled_output"] = reconciled_output.model_dump()
+
+                result = replace(
+                    result,
+                    output=reconciled_output,
+                )
 
             validator(result.output)
 
