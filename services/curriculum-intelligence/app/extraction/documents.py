@@ -79,6 +79,7 @@ def extract_pdf(content: bytes) -> ExtractionResult:
 
                 segment["extraction_method"] = "hybrid"
                 segment["tables"] = tables
+                segment["outside_table_text"] = layout.outside_table_text
 
             else:
                 text = (page.extract_text() or "").strip()
