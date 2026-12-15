@@ -1,5 +1,7 @@
 """Typed configuration for the Curriculum Intelligence Service."""
 
+from typing import Literal
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
@@ -140,3 +142,23 @@ class DocumentStorageSettings(BaseSettings):
         default=20 * 1024 * 1024,
         gt=0,
     )
+
+
+class CurriculumGenerationSettings(BaseSettings):
+    """Configuration for curriculum structure generation."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CURRICULUM_GENERATION_",
+        extra="ignore",
+    )
+
+    provider: Literal["ollama"] = "ollama"
+    base_url: str = "http://localhost:11434"
+    model: str = "gemma4:12b-mlx"
+    timeout_seconds: float = Field(default=600, gt=0)
+    context_window: int = Field(default=16384, gt=0)
+    max_output_tokens: int = Field(default=8192, gt=0)
+    temperature: float = Field(default=0.0, ge=0, le=2)
+    seed: int = 42
+    thinking: bool = False
+    max_corrective_retries: int = Field(default=2, ge=0, le=5)
