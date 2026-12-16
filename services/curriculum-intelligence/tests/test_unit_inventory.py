@@ -1,10 +1,13 @@
 """Tests for unit-level inventory validation."""
 
+from dataclasses import replace
+
 import pytest
 
 from app.extraction.fragment_normalization import NormalizedFragment
 from app.generation.unit_inventory import (
     reconcile_unit_inventory,
+    reconcile_unit_inventory_with_evidence,
     validate_unit_inventory,
 )
 from app.generation.validation import CurriculumValidationError
@@ -345,3 +348,147 @@ def test_reconciliation_is_idempotent(example):
     assert first_corrections
     assert second_corrections == []
     assert repeated == corrected
+
+
+@pytest.fixture
+def separate_segment_evidence(example):
+    inventory, group, fragments, dispositions = example
+
+    fragments[0] = replace(fragments[0], source_segment_id="line-3")
+
+    fragments[1] = replace(fragments[1], source_segment_id="line-6")
+
+    fragments.append(
+        replace(
+            fragments[0],
+            fragment_id="h2",
+            source_segment_id="line-5",
+            text="Integers",
+            raw_fragment_ids=("h2",),
+        )
+    )
+
+    dispositions.append(
+        FragmentDisposition(
+            fragment_id="h2",
+            classification="structural_heading",
+            rationale="Explicit topic heading",
+        )
+    )
+
+    group.content_fragment_ids.append("h2")
+
+    inventory.source_segment_ids = ["line-3"]
+
+    topic = inventory.topics[0]
+    topic.title = "Integers"
+    topic.derivation = "explicit"
+    topic.source_segment_ids = ["line-5"]
+    topic.source_fragment_ids = []
+    topic.concepts[0].source_segment_id = "line-6"
+
+    return inventory, group, fragments, dispositions
+
+
+def test_reconcile_separate_segment_references(separate_segment_evidence):
+    inventory, group, fragments, dispositions = separate_segment_evidence
+
+    with pytest.raises(CurriculumValidationError):
+        validate_unit_inventory(*separate_segment_evidence)
+
+    corrected, corrections = reconcile_unit_inventory_with_evidence(*separate_segment_evidence)
+
+    assert corrected.source_segment_ids == ["line-3", "line-5", "line-6"]
+
+    assert corrected.topics[0].source_segment_ids == ["line-5", "line-6"]
+
+    assert corrected.topics[0].source_fragment_ids == ["h2"]
+    assert inventory.source_segment_ids == ["line-3"]
+    assert corrections
+
+    validate_unit_inventory(corrected, group, fragments, dispositions)
+
+    repeated, repeated_corrections = reconcile_unit_inventory_with_evidence(
+        corrected, group, fragments, dispositions
+    )
+
+    assert repeated == corrected
+    assert repeated_corrections == []
+
+
+def test_unknown_segment_not_reconciled(separate_segment_evidence):
+    inventory, group, fragments, dispositions = separate_segment_evidence
+
+    inventory.topics[0].source_segment_ids.append("unknown-segment")
+
+    corrected, _ = reconcile_unit_inventory_with_evidence(*separate_segment_evidence)
+
+    assert "unknown-segment" in corrected.topics[0].source_segment_ids
+    assert "unknown-segment" not in corrected.source_segment_ids
+
+    with pytest.raises(CurriculumValidationError):
+        validate_unit_inventory(corrected, group, fragments, dispositions)
+
+
+def test_ambiguous_heading_not_reconciled(separate_segment_evidence):
+    _, group, fragments, dispositions = separate_segment_evidence
+
+    fragments.append(
+        replace(
+            fragments[-1],
+            fragment_id="h3",
+            text="Other heading",
+            raw_fragment_ids=("h3",),
+        )
+    )
+
+    dispositions.append(
+        FragmentDisposition(
+            fragment_id="h3",
+            classification="structural_heading",
+            rationale="Another heading in the same segment",
+        )
+    )
+
+    group.content_fragment_ids.append("h3")
+
+    corrected, _ = reconcile_unit_inventory_with_evidence(*separate_segment_evidence)
+
+    assert corrected.topics[0].source_fragment_ids == []
+
+    with pytest.raises(CurriculumValidationError):
+        validate_unit_inventory(corrected, group, fragments, dispositions)
+
+
+def test_restore_missing_concept_fragment(separate_segment_evidence):
+    inventory, group, fragments, dispositions = separate_segment_evidence
+
+    inventory.topics[0].concepts[0].source_fragment_ids = []
+
+    corrected, corrections = reconcile_unit_inventory_with_evidence(*separate_segment_evidence)
+
+    assert corrected.topics[0].concepts[0].source_fragment_ids == ["c1"]
+
+    assert any(
+        correction["type"] == "concept_fragment_evidence_restored" for correction in corrections
+    )
+
+    validate_unit_inventory(corrected, group, fragments, dispositions)
+
+
+def test_unmatched_concept_not_reconciled(separate_segment_evidence):
+    inventory, group, fragments, dispositions = separate_segment_evidence
+
+    concept = inventory.topics[0].concepts[0]
+    concept.text = "Unsupported educational concept"
+    concept.source_fragment_ids = []
+
+    corrected, _ = reconcile_unit_inventory_with_evidence(*separate_segment_evidence)
+
+    assert corrected.topics[0].concepts[0].source_fragment_ids == []
+
+    with pytest.raises(
+        CurriculumValidationError,
+        match="Concept missing fragment evidence",
+    ):
+        validate_unit_inventory(corrected, group, fragments, dispositions)

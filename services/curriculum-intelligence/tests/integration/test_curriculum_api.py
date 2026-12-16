@@ -395,3 +395,198 @@ def test_invalid_structure_source_reference(client, curriculum):
 
     assert response.status_code == 422
     assert client.get(url).json()["units"] == []
+
+
+@pytest.fixture
+def prerequisite_curriculum(client, extracted_curriculum):
+    curriculum_id = extracted_curriculum["curriculum_id"]
+
+    response = client.put(
+        f"{BASE_URL}/{curriculum_id}/structure",
+        json={
+            "expected_revision": 2,
+            "units": [
+                {
+                    "title": "Mathematics",
+                    "topics": [
+                        {
+                            "title": "Integers",
+                            "objectives": [
+                                {
+                                    "title": title,
+                                    "description": title,
+                                    "success_criteria": ["Demonstrate proficiency"],
+                                }
+                                for title in [
+                                    "Add integers",
+                                    "Solve equations",
+                                ]
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_schedule_prerequisite_generation(client, prerequisite_curriculum):
+    curriculum = prerequisite_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    assert client.get(f"{url}/prerequisite-generation-status").json() is None
+
+    response = client.post(
+        f"{url}/generate-prerequisites",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 202
+
+    job = response.json()
+
+    assert job["operation_type"] == "prerequisite_generation"
+    assert job["status"] == "pending"
+
+    assert client.get(f"{url}/prerequisite-generation-status").json() == job
+
+
+def test_prerequisite_review(client, prerequisite_curriculum):
+    curriculum = prerequisite_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}/prerequisites"
+
+    objectives = curriculum["units"][0]["topics"][0]["objectives"]
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert response.json()["prerequisites"] == []
+
+    content = {
+        "objective_id": objectives[1]["objective_id"],
+        "prerequisite_objective_id": objectives[0]["objective_id"],
+        "dependency_type": "required",
+        "rationale": "Integer arithmetic supports equation solving.",
+    }
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "prerequisites": [content],
+        },
+    )
+
+    assert response.status_code == 200
+
+    graph = response.json()
+
+    assert graph["prerequisites"][0]["provenance_type"] == "manual"
+    assert client.get(url).json() == graph
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "prerequisites": [],
+        },
+    )
+
+    assert response.status_code == 409
+
+    # Attempt a self-dependency at the current revision.
+    content["prerequisite_objective_id"] = content["objective_id"]
+
+    response = client.put(
+        url,
+        json={
+            "expected_revision": graph["draft_revision"],
+            "prerequisites": [content],
+        },
+    )
+
+    assert response.status_code == 422
+    assert client.get(url).json() == graph
+
+
+def test_prerequisite_generation_requires_objectives(client, extracted_curriculum):
+    url = f"{BASE_URL}/{extracted_curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/generate-prerequisites",
+        json={"expected_revision": extracted_curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 409
+
+
+def test_prerequisite_generation_requires_overwrite(client, prerequisite_curriculum):
+    curriculum = prerequisite_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    objectives = curriculum["units"][0]["topics"][0]["objectives"]
+
+    response = client.put(
+        f"{url}/prerequisites",
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "prerequisites": [
+                {
+                    "objective_id": objectives[1]["objective_id"],
+                    "prerequisite_objective_id": objectives[0]["objective_id"],
+                    "dependency_type": "required",
+                    "rationale": "Foundational arithmetic.",
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+
+    revision = response.json()["draft_revision"]
+
+    response = client.post(
+        f"{url}/generate-prerequisites",
+        json={"expected_revision": revision},
+    )
+
+    assert response.status_code == 409
+
+    response = client.post(
+        f"{url}/generate-prerequisites",
+        json={
+            "expected_revision": revision,
+            "overwrite_existing": True,
+        },
+    )
+
+    assert response.status_code == 202
+
+
+@pytest.mark.parametrize(
+    "method,endpoint,payload",
+    [
+        ("GET", "prerequisites", None),
+        ("GET", "prerequisite-generation-status", None),
+        ("POST", "generate-prerequisites", {"expected_revision": 0}),
+        ("PUT", "prerequisites", {"expected_revision": 0, "prerequisites": []}),
+    ],
+)
+def test_unauthorized_prerequisite_access(
+    client, application, curriculum, method, endpoint, payload
+):
+    another_account = ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    application.dependency_overrides[get_active_account] = lambda: another_account
+
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}/{endpoint}"
+
+    response = client.request(method, url, json=payload)
+
+    assert response.status_code == 404

@@ -11,7 +11,7 @@ from app.models.canonical_skill import CanonicalSkill
 from app.models.curriculum import Curriculum
 from app.models.curriculum_processing_job import ProcessingStatus
 from app.models.learning_objective import LearningObjective
-from app.models.prerequisite import DependencyType, Prerequisite
+from app.models.prerequisite import DependencyType, Prerequisite, PrerequisiteProvenanceType
 from app.models.skill_mapping import (
     AlignmentType,
     MappingMethod,
@@ -539,6 +539,7 @@ def dependent_objective(database_session, manual_structure, request):
             prerequisite_objective_id=first.objective_id,
             dependency_type=DependencyType.RECOMMENDED,
             rationale="Test prerequisite relationship",
+            provenance_type=PrerequisiteProvenanceType.INFERRED,
         )
     else:
         skill = CanonicalSkill(

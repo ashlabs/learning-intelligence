@@ -19,6 +19,7 @@ from app.models import (
     Topic,
     Unit,
 )
+from app.models.prerequisite import PrerequisiteProvenanceType
 
 
 def persist(session, entity):
@@ -168,6 +169,7 @@ def test_self_referencing_prerequisite(database_session, objective):
             prerequisite_objective_id=objective.objective_id,
             dependency_type="required",
             rationale="Invalid self dependency",
+            provenance_type=PrerequisiteProvenanceType.INFERRED,
         ),
         "ck_prerequisites_no_self_dependency",
     )

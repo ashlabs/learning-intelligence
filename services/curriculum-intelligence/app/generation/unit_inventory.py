@@ -6,6 +6,7 @@ from app.generation.hierarchy_validation import validate_hierarchy
 from app.generation.recovery import generate_with_validation
 from app.generation.validation import (
     CurriculumValidationError,
+    normalize_concept_text,
     validate_fragment_coverage,
     validate_inventory,
 )
@@ -77,6 +78,156 @@ def reconcile_unit_inventory(
                 )
 
                 concept.scope_constraints = expected_constraints
+
+    return reconciled, corrections
+
+
+def reconcile_unit_inventory_with_evidence(
+    inventory: InventoryUnit,
+    unit: CurriculumUnitGroup,
+    fragments: list[NormalizedFragment],
+    dispositions: list[FragmentDisposition],
+) -> tuple[InventoryUnit, list[dict]]:
+    """Reconcile redundant references using local source evidence."""
+
+    reconciled, corrections = reconcile_unit_inventory(inventory, unit)
+
+    fragment_lookup = {fragment.fragment_id: fragment for fragment in fragments}
+
+    valid_segments = {fragment.source_segment_id for fragment in fragments}
+
+    classifications = {item.fragment_id: item.classification for item in dispositions}
+
+    def normalize_evidence_text(text):
+        text = text.strip()
+
+        for prefix in ("- ", "* ", "• ", "▪ ", "◦ ", "‣ "):
+            if text.startswith(prefix):
+                text = text[len(prefix) :].strip()
+                break
+
+        return normalize_concept_text(text).rstrip(".")
+
+    for topic in reconciled.topics:
+        for concept in topic.concepts:
+            if concept.source_fragment_ids:
+                continue
+
+            candidates = [
+                fragment.fragment_id
+                for fragment in fragments
+                if (
+                    fragment.source_segment_id == concept.source_segment_id
+                    and classifications.get(fragment.fragment_id)
+                    in {"educational_concept", "structural_heading"}
+                    and normalize_evidence_text(fragment.text)
+                    == normalize_evidence_text(concept.text)
+                )
+            ]
+
+            if len(candidates) == 1:
+                concept.source_fragment_ids = candidates
+
+                corrections.append(
+                    {
+                        "type": "concept_fragment_evidence_restored",
+                        "concept": concept.text,
+                        "fragment_id": candidates[0],
+                    }
+                )
+
+    def segment_ids_for(fragment_ids):
+        return [
+            fragment_lookup[identifier].source_segment_id
+            for identifier in fragment_ids
+            if identifier in fragment_lookup
+        ]
+
+    def restore_segments(element, candidates):
+        missing = list(
+            dict.fromkeys(
+                identifier
+                for identifier in candidates
+                if identifier in valid_segments and identifier not in element.source_segment_ids
+            )
+        )
+
+        if missing:
+            element.source_segment_ids.extend(missing)
+
+            corrections.append(
+                {
+                    "type": "source_segment_references_restored",
+                    "element": element.title,
+                    "segment_ids": missing,
+                }
+            )
+
+    # Identify unambiguous subordinate heading evidence.
+    headings_by_segment = {}
+
+    for fragment in fragments:
+        if (
+            fragment.fragment_id in unit.content_fragment_ids
+            and classifications.get(fragment.fragment_id) == "structural_heading"
+        ):
+            headings_by_segment.setdefault(fragment.source_segment_id, []).append(
+                fragment.fragment_id
+            )
+
+    assigned_fragments = set(reconciled.source_fragment_ids)
+
+    for topic in reconciled.topics:
+        assigned_fragments.update(topic.source_fragment_ids)
+
+    for topic in reconciled.topics:
+        if topic.derivation != "explicit":
+            continue
+
+        for segment_id in topic.source_segment_ids:
+            candidates = headings_by_segment.get(segment_id, [])
+
+            claiming_topics = sum(
+                segment_id in other.source_segment_ids for other in reconciled.topics
+            )
+
+            if (
+                len(candidates) == 1
+                and claiming_topics == 1
+                and candidates[0] not in assigned_fragments
+            ):
+                identifier = candidates[0]
+
+                topic.source_fragment_ids.append(identifier)
+                assigned_fragments.add(identifier)
+
+                corrections.append(
+                    {
+                        "type": "topic_heading_evidence_restored",
+                        "topic": topic.title,
+                        "fragment_id": identifier,
+                    }
+                )
+
+    # Ensure topic references include their child concept evidence.
+    for topic in reconciled.topics:
+        candidates = segment_ids_for(topic.source_fragment_ids)
+
+        for concept in topic.concepts:
+            candidates.append(concept.source_segment_id)
+
+            for restriction in concept.scope_restrictions:
+                candidates.extend(segment_ids_for(restriction.source_fragment_ids))
+
+        restore_segments(topic, candidates)
+
+    # Ensure unit references include their child topic evidence.
+    candidates = segment_ids_for(reconciled.source_fragment_ids)
+
+    for topic in reconciled.topics:
+        candidates.extend(topic.source_segment_ids)
+
+    restore_segments(reconciled, candidates)
 
     return reconciled, corrections
 
@@ -194,9 +345,13 @@ class UnitInventoryGenerator:
                 max_corrective_retries=(self.settings.max_corrective_retries),
                 diagnostics=self.diagnostics,
                 stage=f"unit-inventory-{index}",
-                reconciler=lambda output, unit=unit: reconcile_unit_inventory(
-                    output,
-                    unit,
+                reconciler=lambda output, unit=unit, fragments=local_fragments, dispositions=local_dispositions: (
+                    reconcile_unit_inventory_with_evidence(
+                        output,
+                        unit,
+                        fragments,
+                        dispositions,
+                    )
                 ),
             )
 

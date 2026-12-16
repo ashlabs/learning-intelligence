@@ -2,7 +2,10 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import (
+    or_,
+    select,
+)
 from sqlalchemy.orm import Session
 
 from app.models.curriculum_processing_job import (
@@ -14,6 +17,9 @@ from app.models.curriculum_source import (
     CurriculumSource,
     ExtractionStatus,
 )
+from app.models.learning_objective import LearningObjective
+from app.models.prerequisite import Prerequisite
+from app.models.topic import Topic
 from app.models.unit import Unit
 from app.services.curriculum import (
     get_curriculum,
@@ -216,6 +222,146 @@ def get_latest_structure_generation(
         .where(
             CurriculumProcessingJob.curriculum_id == curriculum_id,
             CurriculumProcessingJob.operation_type == ProcessingOperation.STRUCTURE_GENERATION,
+        )
+        .order_by(
+            CurriculumProcessingJob.created_at.desc(),
+            CurriculumProcessingJob.job_id.desc(),
+        )
+        .limit(1)
+    )
+
+
+def schedule_prerequisite_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+    expected_revision: int,
+    overwrite_existing: bool = False,
+) -> CurriculumProcessingJob:
+    """Schedule generation of curriculum prerequisites."""
+
+    try:
+        curriculum = get_curriculum(
+            session,
+            account_id,
+            curriculum_id,
+            lock=True,
+        )
+
+        validate_draft(curriculum)
+        validate_revision(curriculum, expected_revision)
+
+        if curriculum.approved_at is not None:
+            raise ProcessingConflictError("Previously approved curriculum cannot be modified")
+
+        active_job = session.scalar(
+            select(CurriculumProcessingJob).where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type != ProcessingOperation.TEXT_EXTRACTION,
+                CurriculumProcessingJob.status.in_(
+                    [ProcessingStatus.PENDING, ProcessingStatus.RUNNING]
+                ),
+            )
+        )
+
+        if active_job is not None:
+            if (
+                active_job.operation_type == ProcessingOperation.PREREQUISITE_GENERATION
+                and active_job.input_revision == expected_revision
+                and active_job.diagnostics.get("overwrite_existing", False) == overwrite_existing
+            ):
+                session.commit()
+                return active_job
+
+            raise ProcessingConflictError("Another generation job is already active")
+
+        objective_ids = list(
+            session.scalars(
+                select(LearningObjective.objective_id)
+                .join(Topic, LearningObjective.topic_id == Topic.topic_id)
+                .join(Unit, Topic.unit_id == Unit.unit_id)
+                .where(Unit.curriculum_id == curriculum_id)
+            )
+        )
+
+        if not objective_ids:
+            raise ProcessingConflictError("Curriculum has no learning objectives")
+
+        sources = session.scalars(
+            select(CurriculumSource).where(CurriculumSource.curriculum_id == curriculum_id)
+        ).all()
+
+        if not sources or any(
+            source.extraction_status != ExtractionStatus.EXTRACTED or not source.extraction_segments
+            for source in sources
+        ):
+            raise ProcessingConflictError("All curriculum sources must be successfully extracted")
+
+        active_extraction = session.scalar(
+            select(CurriculumProcessingJob.job_id)
+            .where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type == ProcessingOperation.TEXT_EXTRACTION,
+                CurriculumProcessingJob.status.in_(
+                    [ProcessingStatus.PENDING, ProcessingStatus.RUNNING]
+                ),
+            )
+            .limit(1)
+        )
+
+        if active_extraction is not None:
+            raise ProcessingConflictError("Document extraction is still active")
+
+        existing = session.scalar(
+            select(Prerequisite.prerequisite_id)
+            .where(
+                or_(
+                    Prerequisite.objective_id.in_(objective_ids),
+                    Prerequisite.prerequisite_objective_id.in_(objective_ids),
+                )
+            )
+            .limit(1)
+        )
+
+        if existing is not None and not overwrite_existing:
+            raise ProcessingConflictError("Existing prerequisites require overwrite confirmation")
+
+        job = CurriculumProcessingJob(
+            curriculum_id=curriculum_id,
+            source_id=None,
+            operation_type=ProcessingOperation.PREREQUISITE_GENERATION,
+            status=ProcessingStatus.PENDING,
+            input_revision=curriculum.draft_revision,
+            diagnostics={
+                "overwrite_existing": overwrite_existing,
+                "objective_count": len(objective_ids),
+            },
+        )
+
+        session.add(job)
+        session.commit()
+
+        return job
+
+    except Exception:
+        session.rollback()
+        raise
+
+
+def get_latest_prerequisite_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+) -> CurriculumProcessingJob | None:
+    """Retrieve the latest prerequisite generation job."""
+
+    get_curriculum(session, account_id, curriculum_id)
+
+    return session.scalar(
+        select(CurriculumProcessingJob)
+        .where(
+            CurriculumProcessingJob.curriculum_id == curriculum_id,
+            CurriculumProcessingJob.operation_type == ProcessingOperation.PREREQUISITE_GENERATION,
         )
         .order_by(
             CurriculumProcessingJob.created_at.desc(),

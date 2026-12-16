@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
+from app.generation.validation import CurriculumValidationError
 from app.integrations.identity_profile import ActiveAccount
 from app.models.curriculum import CurriculumStatus
 from app.schemas.curriculum import (
@@ -20,6 +21,11 @@ from app.schemas.curriculum_structure import (
     CurriculumStructureResponse,
     CurriculumStructureUpdate,
     StructureGenerationRequest,
+)
+from app.schemas.prerequisite import (
+    PrerequisiteGenerationRequest,
+    PrerequisiteGraphResponse,
+    PrerequisiteGraphUpdate,
 )
 from app.schemas.processing_job import ProcessingJobResponse
 from app.services.curriculum import (
@@ -37,9 +43,15 @@ from app.services.curriculum_structure import (
     get_curriculum_structure,
     update_curriculum_structure,
 )
+from app.services.prerequisite import (
+    get_prerequisite_graph,
+    update_prerequisite_graph,
+)
 from app.services.processing_job import (
     ProcessingConflictError,
+    get_latest_prerequisite_generation,
     get_latest_structure_generation,
+    schedule_prerequisite_generation,
     schedule_structure_generation,
 )
 
@@ -279,4 +291,113 @@ def save_structure(
     ) as error:
         raise HTTPException(409, detail=str(error)) from None
     except StructureValidationError as error:
+        raise HTTPException(422, detail=str(error)) from None
+
+
+@router.post(
+    "/{curriculum_id}/generate-prerequisites",
+    response_model=ProcessingJobResponse,
+    status_code=202,
+)
+def generate_prerequisites(
+    curriculum_id: UUID,
+    request: PrerequisiteGenerationRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Schedule asynchronous prerequisite generation."""
+
+    try:
+        return schedule_prerequisite_generation(
+            session,
+            account.account_id,
+            curriculum_id,
+            request.expected_revision,
+            request.overwrite_existing,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/prerequisite-generation-status",
+    response_model=ProcessingJobResponse | None,
+)
+def retrieve_prerequisite_generation_status(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve the latest prerequisite generation job."""
+
+    try:
+        return get_latest_prerequisite_generation(
+            session,
+            account.account_id,
+            curriculum_id,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/prerequisites",
+    response_model=PrerequisiteGraphResponse,
+)
+def retrieve_prerequisites(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve the current prerequisite graph."""
+
+    try:
+        return get_prerequisite_graph(
+            session,
+            account.account_id,
+            curriculum_id,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except CurriculumValidationError:
+        raise HTTPException(
+            409,
+            detail="Persisted prerequisite graph is invalid",
+        ) from None
+
+
+@router.put(
+    "/{curriculum_id}/prerequisites",
+    response_model=PrerequisiteGraphResponse,
+)
+def save_prerequisites(
+    curriculum_id: UUID,
+    request: PrerequisiteGraphUpdate,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Save a reviewed prerequisite graph."""
+
+    try:
+        return update_prerequisite_graph(
+            session,
+            account.account_id,
+            curriculum_id,
+            request,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+    except CurriculumValidationError as error:
         raise HTTPException(422, detail=str(error)) from None

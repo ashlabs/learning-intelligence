@@ -11,8 +11,14 @@ from app.core.config import (
 )
 from app.database.connection import create_database_engine, create_session_factory
 from app.generation.curriculum import CurriculumGenerator
+from app.generation.prerequisite import PrerequisiteGenerator
 from app.llm.factory import create_llm_provider
 from app.services.document_processing import ExtractionProcessingResult, process_next_extraction
+from app.services.prerequisite_processing import (
+    PrerequisiteProcessingResult,
+    process_next_prerequisite_generation,
+    recover_interrupted_prerequisite_generation,
+)
 from app.services.structure_processing import (
     StructureProcessingResult,
     process_next_structure_generation,
@@ -37,13 +43,24 @@ def main() -> None:
     signal.signal(signal.SIGTERM, request_shutdown)
     storage = LocalDocumentStorage(DocumentStorageSettings().directory)
     settings = CurriculumGenerationSettings()
-    generator = CurriculumGenerator(provider=create_llm_provider(settings), settings=settings)
+    provider = create_llm_provider(settings)
+
+    generator = CurriculumGenerator(
+        provider=provider,
+        settings=settings,
+    )
+
+    prerequisite_generator = PrerequisiteGenerator(
+        provider=provider,
+        settings=settings,
+    )
     engine = create_database_engine(DatabaseSettings())
     session_factory = create_session_factory(engine)
     try:
         # Deployment invariant: only one processing worker runs at a time.
         with session_factory() as session:
             recover_interrupted_generation(session)
+            recover_interrupted_prerequisite_generation(session)
         logger.info("Curriculum processing worker started")
         while not shutdown_requested.is_set():
             try:
@@ -52,10 +69,15 @@ def main() -> None:
                 if shutdown_requested.is_set():
                     break
                 with session_factory() as session:
+                    prerequisite_generation = process_next_prerequisite_generation(
+                        session,
+                        prerequisite_generator,
+                    )
                     generation = process_next_structure_generation(session, generator)
                 if (
                     extraction == ExtractionProcessingResult.NO_JOBS
                     and generation == StructureProcessingResult.NO_JOBS
+                    and prerequisite_generation == PrerequisiteProcessingResult.NO_JOBS
                 ):
                     shutdown_requested.wait(1)
             except Exception:

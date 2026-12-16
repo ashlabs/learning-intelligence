@@ -17,6 +17,14 @@ class DependencyType(StrEnum):
     RECOMMENDED = "recommended"
 
 
+class PrerequisiteProvenanceType(StrEnum):
+    """Origin of a prerequisite relationship."""
+
+    EXPLICIT = "explicit"
+    INFERRED = "inferred"
+    MANUAL = "manual"
+
+
 class Prerequisite(TimestampMixin, Base):
     __tablename__ = "prerequisites"
     __table_args__ = (
@@ -35,6 +43,9 @@ class Prerequisite(TimestampMixin, Base):
     )
     dependency_type: Mapped[DependencyType] = mapped_column(
         enum_type(DependencyType, "dependency_type")
+    )
+    provenance_type: Mapped[PrerequisiteProvenanceType] = mapped_column(
+        enum_type(PrerequisiteProvenanceType, "prerequisite_provenance_type")
     )
     rationale: Mapped[str] = mapped_column(Text)
     source_references: Mapped[list[dict]] = mapped_column(

@@ -145,7 +145,7 @@ class DocumentStorageSettings(BaseSettings):
 
 
 class CurriculumGenerationSettings(BaseSettings):
-    """Configuration for curriculum structure generation."""
+    """Configuration for curriculum intelligence generation."""
 
     model_config = SettingsConfigDict(
         env_prefix="CURRICULUM_GENERATION_",
@@ -162,3 +162,5 @@ class CurriculumGenerationSettings(BaseSettings):
     seed: int = 42
     thinking: bool = False
     max_corrective_retries: int = Field(default=2, ge=0, le=5)
+    prerequisite_batch_size: int = Field(default=10, gt=0)
+    prerequisite_max_graph_retries: int = Field(default=2, ge=0, le=5)
