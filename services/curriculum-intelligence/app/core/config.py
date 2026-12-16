@@ -164,3 +164,4 @@ class CurriculumGenerationSettings(BaseSettings):
     max_corrective_retries: int = Field(default=2, ge=0, le=5)
     prerequisite_batch_size: int = Field(default=10, gt=0)
     prerequisite_max_graph_retries: int = Field(default=2, ge=0, le=5)
+    skill_mapping_batch_size: int = Field(default=10, gt=0)

@@ -4,11 +4,13 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import ActiveAccount
 from app.main import create_app
+from app.models.canonical_skill import CanonicalSkill
 from app.services.curriculum_source import upload_source
 from app.services.document_processing import process_next_extraction
 from app.services.processing_job import schedule_extraction
@@ -588,5 +590,149 @@ def test_unauthorized_prerequisite_access(
     url = f"{BASE_URL}/{curriculum['curriculum_id']}/{endpoint}"
 
     response = client.request(method, url, json=payload)
+
+    assert response.status_code == 404
+
+
+@pytest.fixture
+def skill_mapping_curriculum(client, curriculum, prerequisite_curriculum, database_session):
+    seed_canonical_skills(database_session)
+    database_session.commit()
+
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+    response = client.get(f"{url}/skill-mappings")
+
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_retrieve_skill_mappings(skill_mapping_curriculum):
+    objectives = skill_mapping_curriculum["objectives"]
+
+    assert len(objectives) == 2
+    assert all(objective["resolution_status"] == "pending" for objective in objectives)
+    assert all(not objective["mappings"] for objective in objectives)
+
+
+def test_schedule_skill_mapping_generation(client, skill_mapping_curriculum):
+    curriculum = skill_mapping_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/generate-skill-mappings",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 202
+    job = response.json()
+
+    response = client.get(f"{url}/skill-mapping-generation-status")
+
+    assert response.status_code == 200
+    assert response.json()["job_id"] == job["job_id"]
+
+
+def test_review_objective_skill_mapping(
+    client, account, skill_mapping_curriculum, database_session
+):
+    curriculum = skill_mapping_curriculum
+    objective = curriculum["objectives"][0]
+
+    skill = database_session.scalar(
+        select(CanonicalSkill).where(CanonicalSkill.skill_code == "MATH-003")
+    )
+
+    url = (
+        f"{BASE_URL}/{curriculum['curriculum_id']}"
+        f"/objectives/{objective['objective_id']}/skill-mappings"
+    )
+
+    payload = {
+        "expected_revision": curriculum["draft_revision"],
+        "resolution_status": "mapped",
+        "resolution_rationale": "Reviewed canonical skill alignment.",
+        "mappings": [
+            {
+                "skill_id": str(skill.skill_id),
+                "alignment_type": "direct",
+                "rationale": "Direct skill alignment.",
+                "review_status": "approved",
+            }
+        ],
+    }
+
+    response = client.put(url, json=payload)
+
+    assert response.status_code == 200
+
+    result = response.json()
+    reviewed = result["objectives"][0]
+
+    assert result["draft_revision"] == curriculum["draft_revision"] + 1
+    assert reviewed["resolution_status"] == "mapped"
+    assert reviewed["reviewed_by_account_id"] == str(account.account_id)
+    assert reviewed["mappings"][0]["mapping_method"] == "manual"
+    assert reviewed["mappings"][0]["review_status"] == "approved"
+
+    assert client.put(url, json=payload).status_code == 409
+
+
+def test_invalid_skill_mapping_review(client, skill_mapping_curriculum):
+    curriculum = skill_mapping_curriculum
+    objective = curriculum["objectives"][0]
+
+    response = client.put(
+        f"{BASE_URL}/{curriculum['curriculum_id']}"
+        f"/objectives/{objective['objective_id']}/skill-mappings",
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "resolution_status": "mapped",
+            "resolution_rationale": "Invalid mapped resolution.",
+            "mappings": [],
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("method", "endpoint"),
+    [
+        ("GET", "/skill-mappings"),
+        ("GET", "/skill-mapping-generation-status"),
+        ("POST", "/generate-skill-mappings"),
+        ("PUT", "/objectives/{objective_id}/skill-mappings"),
+    ],
+)
+def test_unauthorized_skill_mapping_access(
+    client, application, skill_mapping_curriculum, method, endpoint
+):
+    curriculum = skill_mapping_curriculum
+
+    another_account = ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    application.dependency_overrides[get_active_account] = lambda: another_account
+
+    endpoint = endpoint.format(objective_id=curriculum["objectives"][0]["objective_id"])
+
+    payload = {"expected_revision": curriculum["draft_revision"]}
+
+    if method == "PUT":
+        payload.update(
+            resolution_status="unsupported",
+            resolution_rationale="Unauthorized review.",
+            mappings=[],
+        )
+
+    kwargs = {"json": payload} if method in ("POST", "PUT") else {}
+
+    response = client.request(
+        method,
+        f"{BASE_URL}/{curriculum['curriculum_id']}{endpoint}",
+        **kwargs,
+    )
 
     assert response.status_code == 404

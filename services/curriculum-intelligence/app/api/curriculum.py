@@ -28,6 +28,11 @@ from app.schemas.prerequisite import (
     PrerequisiteGraphUpdate,
 )
 from app.schemas.processing_job import ProcessingJobResponse
+from app.schemas.skill_mapping import (
+    CurriculumSkillMappingResponse,
+    ObjectiveSkillMappingReview,
+    SkillMappingGenerationRequest,
+)
 from app.services.curriculum import (
     CurriculumNotFoundError,
     CurriculumRevisionError,
@@ -50,9 +55,16 @@ from app.services.prerequisite import (
 from app.services.processing_job import (
     ProcessingConflictError,
     get_latest_prerequisite_generation,
+    get_latest_skill_mapping_generation,
     get_latest_structure_generation,
     schedule_prerequisite_generation,
+    schedule_skill_mapping_generation,
     schedule_structure_generation,
+)
+from app.services.skill_mapping import (
+    SkillMappingObjectiveNotFoundError,
+    get_curriculum_skill_mappings,
+    review_objective_skill_mappings,
 )
 
 router = APIRouter(
@@ -392,6 +404,107 @@ def save_prerequisites(
             request,
         )
     except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+    except CurriculumValidationError as error:
+        raise HTTPException(422, detail=str(error)) from None
+
+
+@router.post(
+    "/{curriculum_id}/generate-skill-mappings",
+    response_model=ProcessingJobResponse,
+    status_code=202,
+)
+def generate_skill_mappings(
+    curriculum_id: UUID,
+    request: SkillMappingGenerationRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Schedule asynchronous skill mapping generation."""
+
+    try:
+        return schedule_skill_mapping_generation(
+            session,
+            account.account_id,
+            curriculum_id,
+            request.expected_revision,
+            request.overwrite_existing,
+        )
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+    except (
+        CurriculumStateError,
+        CurriculumRevisionError,
+        ProcessingConflictError,
+    ) as error:
+        raise HTTPException(409, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/skill-mapping-generation-status",
+    response_model=ProcessingJobResponse | None,
+)
+def retrieve_skill_mapping_generation_status(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve the latest skill mapping generation job."""
+
+    try:
+        return get_latest_skill_mapping_generation(session, account.account_id, curriculum_id)
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/skill-mappings",
+    response_model=CurriculumSkillMappingResponse,
+)
+def retrieve_skill_mappings(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve objective mapping and resolution status."""
+
+    try:
+        return get_curriculum_skill_mappings(session, account.account_id, curriculum_id)
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+
+@router.put(
+    "/{curriculum_id}/objectives/{objective_id}/skill-mappings",
+    response_model=CurriculumSkillMappingResponse,
+)
+def review_skill_mappings(
+    curriculum_id: UUID,
+    objective_id: UUID,
+    request: ObjectiveSkillMappingReview,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Review one objective's canonical skill mappings."""
+
+    try:
+        return review_objective_skill_mappings(
+            session,
+            account.account_id,
+            curriculum_id,
+            objective_id,
+            request,
+        )
+    except (
+        CurriculumNotFoundError,
+        SkillMappingObjectiveNotFoundError,
+    ) as error:
         raise HTTPException(404, detail=str(error)) from None
     except (
         CurriculumStateError,

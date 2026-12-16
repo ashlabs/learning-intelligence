@@ -12,12 +12,18 @@ from app.core.config import (
 from app.database.connection import create_database_engine, create_session_factory
 from app.generation.curriculum import CurriculumGenerator
 from app.generation.prerequisite import PrerequisiteGenerator
+from app.generation.skill_mapping import SkillMappingGenerator
 from app.llm.factory import create_llm_provider
 from app.services.document_processing import ExtractionProcessingResult, process_next_extraction
 from app.services.prerequisite_processing import (
     PrerequisiteProcessingResult,
     process_next_prerequisite_generation,
     recover_interrupted_prerequisite_generation,
+)
+from app.services.skill_mapping_processing import (
+    SkillMappingProcessingResult,
+    process_next_skill_mapping_generation,
+    recover_interrupted_skill_mapping_generation,
 )
 from app.services.structure_processing import (
     StructureProcessingResult,
@@ -54,6 +60,12 @@ def main() -> None:
         provider=provider,
         settings=settings,
     )
+
+    skill_mapping_generator = SkillMappingGenerator(
+        provider=provider,
+        settings=settings,
+    )
+
     engine = create_database_engine(DatabaseSettings())
     session_factory = create_session_factory(engine)
     try:
@@ -61,6 +73,7 @@ def main() -> None:
         with session_factory() as session:
             recover_interrupted_generation(session)
             recover_interrupted_prerequisite_generation(session)
+            recover_interrupted_skill_mapping_generation(session)
         logger.info("Curriculum processing worker started")
         while not shutdown_requested.is_set():
             try:
@@ -68,6 +81,10 @@ def main() -> None:
                     extraction = process_next_extraction(session, storage)
                 if shutdown_requested.is_set():
                     break
+                with session_factory() as session:
+                    skill_mapping_generation = process_next_skill_mapping_generation(
+                        session, skill_mapping_generator
+                    )
                 with session_factory() as session:
                     prerequisite_generation = process_next_prerequisite_generation(
                         session,
@@ -78,6 +95,7 @@ def main() -> None:
                     extraction == ExtractionProcessingResult.NO_JOBS
                     and generation == StructureProcessingResult.NO_JOBS
                     and prerequisite_generation == PrerequisiteProcessingResult.NO_JOBS
+                    and skill_mapping_generation == SkillMappingProcessingResult.NO_JOBS
                 ):
                     shutdown_requested.wait(1)
             except Exception:

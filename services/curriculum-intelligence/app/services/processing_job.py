@@ -8,6 +8,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from app.models.canonical_skill import (
+    CanonicalSkill,
+    CanonicalSkillStatus,
+)
 from app.models.curriculum_processing_job import (
     CurriculumProcessingJob,
     ProcessingOperation,
@@ -17,8 +21,13 @@ from app.models.curriculum_source import (
     CurriculumSource,
     ExtractionStatus,
 )
-from app.models.learning_objective import LearningObjective
+from app.models.learning_objective import LearningObjective, MappingResolutionStatus
 from app.models.prerequisite import Prerequisite
+from app.models.skill_mapping import (
+    MappingMethod,
+    MappingReviewStatus,
+    SkillMapping,
+)
 from app.models.topic import Topic
 from app.models.unit import Unit
 from app.services.curriculum import (
@@ -362,6 +371,132 @@ def get_latest_prerequisite_generation(
         .where(
             CurriculumProcessingJob.curriculum_id == curriculum_id,
             CurriculumProcessingJob.operation_type == ProcessingOperation.PREREQUISITE_GENERATION,
+        )
+        .order_by(
+            CurriculumProcessingJob.created_at.desc(),
+            CurriculumProcessingJob.job_id.desc(),
+        )
+        .limit(1)
+    )
+
+
+def schedule_skill_mapping_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+    expected_revision: int,
+    overwrite_existing: bool = False,
+) -> CurriculumProcessingJob:
+    """Schedule canonical skill mapping for pending objectives."""
+
+    try:
+        curriculum = get_curriculum(session, account_id, curriculum_id, lock=True)
+
+        validate_draft(curriculum)
+        validate_revision(curriculum, expected_revision)
+
+        if curriculum.approved_at is not None:
+            raise ProcessingConflictError("Previously approved curriculum cannot be modified")
+
+        active_job = session.scalar(
+            select(CurriculumProcessingJob).where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type != ProcessingOperation.TEXT_EXTRACTION,
+                CurriculumProcessingJob.status.in_(
+                    [ProcessingStatus.PENDING, ProcessingStatus.RUNNING]
+                ),
+            )
+        )
+
+        if active_job is not None:
+            if (
+                active_job.operation_type == ProcessingOperation.SKILL_MAPPING_GENERATION
+                and active_job.input_revision == expected_revision
+                and active_job.diagnostics.get("overwrite_existing", False) == overwrite_existing
+            ):
+                session.commit()
+                return active_job
+
+            raise ProcessingConflictError("Another generation job is already active")
+
+        objective_ids = list(
+            session.scalars(
+                select(LearningObjective.objective_id)
+                .join(Topic, LearningObjective.topic_id == Topic.topic_id)
+                .join(Unit, Topic.unit_id == Unit.unit_id)
+                .where(
+                    Unit.curriculum_id == curriculum_id,
+                    LearningObjective.mapping_resolution_status == MappingResolutionStatus.PENDING,
+                )
+            )
+        )
+
+        if not objective_ids:
+            raise ProcessingConflictError("Curriculum has no pending learning objectives")
+
+        active_skill = session.scalar(
+            select(CanonicalSkill.skill_id)
+            .where(CanonicalSkill.status == CanonicalSkillStatus.ACTIVE)
+            .limit(1)
+        )
+
+        if active_skill is None:
+            raise ProcessingConflictError("No active canonical skills available")
+
+        existing = session.scalars(
+            select(SkillMapping).where(SkillMapping.objective_id.in_(objective_ids))
+        ).all()
+
+        if any(
+            mapping.mapping_method != MappingMethod.AI_PROPOSED
+            or mapping.review_status != MappingReviewStatus.PROPOSED
+            or mapping.reviewed_at is not None
+            or mapping.reviewed_by_account_id is not None
+            for mapping in existing
+        ):
+            raise ProcessingConflictError("Existing reviewed or manual mappings cannot be replaced")
+
+        if existing and not overwrite_existing:
+            raise ProcessingConflictError(
+                "Existing mapping proposals require overwrite confirmation"
+            )
+
+        job = CurriculumProcessingJob(
+            curriculum_id=curriculum_id,
+            source_id=None,
+            operation_type=ProcessingOperation.SKILL_MAPPING_GENERATION,
+            status=ProcessingStatus.PENDING,
+            input_revision=curriculum.draft_revision,
+            diagnostics={
+                "overwrite_existing": overwrite_existing,
+                "objective_count": len(objective_ids),
+            },
+        )
+
+        session.add(job)
+        session.commit()
+
+        return job
+
+    except Exception:
+        session.rollback()
+        raise
+
+
+def get_latest_skill_mapping_generation(
+    session: Session,
+    account_id: UUID,
+    curriculum_id: UUID,
+) -> CurriculumProcessingJob | None:
+    """Retrieve the latest skill mapping generation job."""
+
+    get_curriculum(session, account_id, curriculum_id)
+
+    return session.scalar(
+        select(CurriculumProcessingJob)
+        .where(
+            CurriculumProcessingJob.curriculum_id == curriculum_id,
+            CurriculumProcessingJob.operation_type == ProcessingOperation.SKILL_MAPPING_GENERATION,
         )
         .order_by(
             CurriculumProcessingJob.created_at.desc(),
