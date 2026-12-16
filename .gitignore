@@ -234,6 +234,7 @@ secrets/
 data/raw/
 data/interim/
 data/processed/
+**/data/evaluation/
 
 # Trained model artifacts
 model_artifacts/
@@ -256,3 +257,6 @@ volumes/
 # Frontend dependencies and build outputs
 node_modules/
 .next/
+
+# Local curriculum evaluation replay fixtures
+services/curriculum-intelligence/tests/fixtures/curriculum_generation/

@@ -1,0 +1,137 @@
+[
+  {
+    "model": "qwen3.5:9b",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 12.821,
+    "load_seconds": 3.826,
+    "input_tokens": 129,
+    "generated_tokens": 253,
+    "generation_seconds": 6.691,
+    "tokens_per_second": 37.81,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"title\": \"Fractions\",\n  \"objectives\": [\n    {\n      \"title\": \"Add and subtract fractions\",\n      \"success_criteria\": [\n        \"Students can correctly add and subtract fractions with like denominators by combining numerators while keeping the denominator unchanged.\",\n        \"Students can correctly add and subtract fractions with unlike denominators by finding a common denominator, adjusting numerators accordingly, and simplifying the result.\"\n      ]\n    },\n    {\n      \"title\": \"Multiply and divide fractions\",\n      \"success_criteria\": [\n        \"Students can multiply two fractions by multiplying the numerators together and the denominators together.\",\n        \"Students can divide one fraction by another by multiplying the first fraction by the reciprocal of the second fraction.\"\n      ]\n    },\n    {\n      \"title\": \"Convert between fractions, decimals, and percentages\",\n      \"success_criteria\": [\n        \"Students can convert a given fraction to its decimal equivalent by dividing the numerator by the denominator.\",\n        \"Students can convert a given percentage to a fraction by writing it over 100 and simplifying the resulting ratio.\"\n      ]\n    }\n  ]\n}",
+    "objective_count": 3,
+    "success_criteria_counts": [
+      2,
+      2,
+      2
+    ],
+    "output": {
+      "title": "Fractions",
+      "objectives": [
+        {
+          "title": "Add and subtract fractions",
+          "success_criteria": [
+            "Students can correctly add and subtract fractions with like denominators by combining numerators while keeping the denominator unchanged.",
+            "Students can correctly add and subtract fractions with unlike denominators by finding a common denominator, adjusting numerators accordingly, and simplifying the result."
+          ]
+        },
+        {
+          "title": "Multiply and divide fractions",
+          "success_criteria": [
+            "Students can multiply two fractions by multiplying the numerators together and the denominators together.",
+            "Students can divide one fraction by another by multiplying the first fraction by the reciprocal of the second fraction."
+          ]
+        },
+        {
+          "title": "Convert between fractions, decimals, and percentages",
+          "success_criteria": [
+            "Students can convert a given fraction to its decimal equivalent by dividing the numerator by the denominator.",
+            "Students can convert a given percentage to a fraction by writing it over 100 and simplifying the resulting ratio."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gemma4:12b-mlx",
+    "thinking": false,
+    "schema_valid": true,
+    "elapsed_seconds": 6.88,
+    "load_seconds": 2.113,
+    "input_tokens": 125,
+    "generated_tokens": 186,
+    "generation_seconds": 4.081,
+    "tokens_per_second": 45.57,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"title\": \"Fractions Operations and Conversions\",\n  \"objectives\": [\n    {\n      \"title\": \"Add and subtract fractions\",\n      \"success_criteria\": [\n        \"Correctly calculate the sum and difference of two fractions.\",\n        \"Simplify the resulting fraction to its lowest terms.\"\n      ]\n    },\n    {\n      \"title\": \"Multiply and divide fractions\",\n      \"success_criteria\": [\n        \"Calculate the product of two fractions.\",\n        \"Determine the quotient of two fractions.\"\n      ]\n    },\n    {\n      \"title\": \"Convert between fractions, decimals and percentages\",\n      \"success_criteria\": [\n        \"Convert a given fraction into a decimal and a percentage.\",\n        \"Convert a given decimal or percentage into a fraction.\"\n      ]\n    }\n  ]\n}",
+    "objective_count": 3,
+    "success_criteria_counts": [
+      2,
+      2,
+      2
+    ],
+    "output": {
+      "title": "Fractions Operations and Conversions",
+      "objectives": [
+        {
+          "title": "Add and subtract fractions",
+          "success_criteria": [
+            "Correctly calculate the sum and difference of two fractions.",
+            "Simplify the resulting fraction to its lowest terms."
+          ]
+        },
+        {
+          "title": "Multiply and divide fractions",
+          "success_criteria": [
+            "Calculate the product of two fractions.",
+            "Determine the quotient of two fractions."
+          ]
+        },
+        {
+          "title": "Convert between fractions, decimals and percentages",
+          "success_criteria": [
+            "Convert a given fraction into a decimal and a percentage.",
+            "Convert a given decimal or percentage into a fraction."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "gpt-oss:20b",
+    "thinking": "low",
+    "schema_valid": true,
+    "elapsed_seconds": 8.193,
+    "load_seconds": 4.097,
+    "input_tokens": 176,
+    "generated_tokens": 227,
+    "generation_seconds": 3.501,
+    "tokens_per_second": 64.84,
+    "completion_reason": "stop",
+    "raw_output": "{\n  \"title\": \"Fractions\",\n  \"objectives\": [\n    {\n      \"title\": \"Add and subtract fractions\",\n      \"success_criteria\": [\n        \"Students can correctly add fractions with unlike denominators by finding a common denominator.\",\n        \"Students can correctly subtract fractions with unlike denominators by finding a common denominator.\"\n      ]\n    },\n    {\n      \"title\": \"Multiply and divide fractions\",\n      \"success_criteria\": [\n        \"Students can multiply two fractions by multiplying numerators and denominators.\",\n        \"Students can divide one fraction by another by multiplying by the reciprocal.\"\n      ]\n    },\n    {\n      \"title\": \"Convert between fractions, decimals and percentages\",\n      \"success_criteria\": [\n        \"Students can convert a fraction to a decimal by performing division of numerator by denominator.\",\n        \"Students can convert a decimal to a percentage by multiplying by 100 and adding the percent sign.\"\n      ]\n    }\n  ]\n}",
+    "objective_count": 3,
+    "success_criteria_counts": [
+      2,
+      2,
+      2
+    ],
+    "output": {
+      "title": "Fractions",
+      "objectives": [
+        {
+          "title": "Add and subtract fractions",
+          "success_criteria": [
+            "Students can correctly add fractions with unlike denominators by finding a common denominator.",
+            "Students can correctly subtract fractions with unlike denominators by finding a common denominator."
+          ]
+        },
+        {
+          "title": "Multiply and divide fractions",
+          "success_criteria": [
+            "Students can multiply two fractions by multiplying numerators and denominators.",
+            "Students can divide one fraction by another by multiplying by the reciprocal."
+          ]
+        },
+        {
+          "title": "Convert between fractions, decimals and percentages",
+          "success_criteria": [
+            "Students can convert a fraction to a decimal by performing division of numerator by denominator.",
+            "Students can convert a decimal to a percentage by multiplying by 100 and adding the percent sign."
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,201 @@
+[
+  {
+    "text": "# Grade 7 Mathematics",
+    "end_line": 1,
+    "segment_id": "line-1",
+    "start_line": 1,
+    "heading_path": [
+      "Grade 7 Mathematics"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "## Unit 1: Number Systems",
+    "end_line": 3,
+    "segment_id": "line-3",
+    "start_line": 3,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "### Integers",
+    "end_line": 5,
+    "segment_id": "line-5",
+    "start_line": 5,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Integers"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Add and subtract integers.",
+    "end_line": 6,
+    "segment_id": "line-6",
+    "start_line": 6,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Integers"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Multiply and divide integers.",
+    "end_line": 7,
+    "segment_id": "line-7",
+    "start_line": 7,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Integers"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "### Fractions",
+    "end_line": 9,
+    "segment_id": "line-9",
+    "start_line": 9,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Fractions"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Add and subtract fractions.",
+    "end_line": 10,
+    "segment_id": "line-10",
+    "start_line": 10,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Fractions"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Multiply and divide fractions.",
+    "end_line": 11,
+    "segment_id": "line-11",
+    "start_line": 11,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Fractions"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Convert between fractions, decimals and percentages.",
+    "end_line": 12,
+    "segment_id": "line-12",
+    "start_line": 12,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 1: Number Systems",
+      "Fractions"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "## Unit 2: Expressions and Equations",
+    "end_line": 14,
+    "segment_id": "line-14",
+    "start_line": 14,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 2: Expressions and Equations"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "### Order of Operations",
+    "end_line": 16,
+    "segment_id": "line-16",
+    "start_line": 16,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 2: Expressions and Equations",
+      "Order of Operations"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Evaluate numerical expressions.",
+    "end_line": 17,
+    "segment_id": "line-17",
+    "start_line": 17,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 2: Expressions and Equations",
+      "Order of Operations"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "### Equations",
+    "end_line": 19,
+    "segment_id": "line-19",
+    "start_line": 19,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 2: Expressions and Equations",
+      "Equations"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Solve one-step and two-step equations.",
+    "end_line": 20,
+    "segment_id": "line-20",
+    "start_line": 20,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 2: Expressions and Equations",
+      "Equations"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "## Unit 3: Measurement",
+    "end_line": 22,
+    "segment_id": "line-22",
+    "start_line": 22,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 3: Measurement"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "### Unit Conversion",
+    "end_line": 24,
+    "segment_id": "line-24",
+    "start_line": 24,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 3: Measurement",
+      "Unit Conversion"
+    ],
+    "reference_type": "line"
+  },
+  {
+    "text": "- Convert between common measurement units.",
+    "end_line": 25,
+    "segment_id": "line-25",
+    "start_line": 25,
+    "heading_path": [
+      "Grade 7 Mathematics",
+      "Unit 3: Measurement",
+      "Unit Conversion"
+    ],
+    "reference_type": "line"
+  }
+]
