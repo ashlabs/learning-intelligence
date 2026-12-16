@@ -1,5 +1,6 @@
 """Curriculum management API endpoints."""
 
+from contextlib import contextmanager
 from typing import Annotated
 from uuid import UUID
 
@@ -15,7 +16,13 @@ from app.schemas.curriculum import (
     CurriculumCreate,
     CurriculumListResponse,
     CurriculumResponse,
+    CurriculumRevisionRequest,
     CurriculumUpdate,
+)
+from app.schemas.curriculum_publication import (
+    CurriculumApprovalRequest,
+    CurriculumReadinessResponse,
+    PublishedCurriculumResponse,
 )
 from app.schemas.curriculum_structure import (
     CurriculumStructureResponse,
@@ -42,6 +49,15 @@ from app.services.curriculum import (
     get_curriculum,
     list_curricula,
     update_curriculum,
+)
+from app.services.curriculum_publication import (
+    CurriculumReadinessError,
+    approve_curriculum,
+    archive_curriculum,
+    get_curriculum_readiness,
+    get_published_curriculum,
+    return_curriculum_to_draft,
+    submit_curriculum_for_review,
 )
 from app.services.curriculum_structure import (
     StructureValidationError,
@@ -514,3 +530,116 @@ def review_skill_mappings(
         raise HTTPException(409, detail=str(error)) from None
     except CurriculumValidationError as error:
         raise HTTPException(422, detail=str(error)) from None
+
+
+@contextmanager
+def _publication_errors():
+    """Translate publication service errors into HTTP responses."""
+    try:
+        yield
+
+    except CurriculumNotFoundError as error:
+        raise HTTPException(404, detail=str(error)) from None
+
+    except CurriculumReadinessError as error:
+        raise HTTPException(
+            409,
+            detail={
+                "message": str(error),
+                "issues": [issue.model_dump(mode="json") for issue in error.issues],
+            },
+        ) from None
+
+    except (CurriculumStateError, CurriculumRevisionError) as error:
+        raise HTTPException(409, detail=str(error)) from None
+
+    except CurriculumValidationError as error:
+        raise HTTPException(422, detail=str(error)) from None
+
+
+@router.get(
+    "/{curriculum_id}/readiness",
+    response_model=CurriculumReadinessResponse,
+)
+def retrieve_readiness(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve curriculum approval readiness."""
+    with _publication_errors():
+        return get_curriculum_readiness(session, account.account_id, curriculum_id)
+
+
+@router.post(
+    "/{curriculum_id}/submit-for-review",
+    response_model=CurriculumResponse,
+)
+def submit_for_review(
+    curriculum_id: UUID,
+    request: CurriculumRevisionRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Submit a ready curriculum for final review."""
+    with _publication_errors():
+        return submit_curriculum_for_review(session, account.account_id, curriculum_id, request)
+
+
+@router.post(
+    "/{curriculum_id}/return-to-draft",
+    response_model=CurriculumResponse,
+)
+def return_to_draft(
+    curriculum_id: UUID,
+    request: CurriculumRevisionRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Return an unapproved curriculum to its editable state."""
+    with _publication_errors():
+        return return_curriculum_to_draft(session, account.account_id, curriculum_id, request)
+
+
+@router.post(
+    "/{curriculum_id}/approve",
+    response_model=CurriculumResponse,
+)
+def approve(
+    curriculum_id: UUID,
+    request: CurriculumApprovalRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Approve and publish a reviewed curriculum."""
+    with _publication_errors():
+        return approve_curriculum(session, account.account_id, curriculum_id, request)
+
+
+@router.post(
+    "/{curriculum_id}/archive",
+    response_model=CurriculumResponse,
+)
+def archive(
+    curriculum_id: UUID,
+    request: CurriculumRevisionRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Archive a previously approved curriculum."""
+    with _publication_errors():
+        return archive_curriculum(session, account.account_id, curriculum_id, request)
+
+
+@router.get(
+    "/{curriculum_id}/published",
+    response_model=PublishedCurriculumResponse,
+)
+def retrieve_published(
+    curriculum_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+):
+    """Retrieve a published curriculum."""
+    with _publication_errors():
+        return get_published_curriculum(session, account.account_id, curriculum_id)

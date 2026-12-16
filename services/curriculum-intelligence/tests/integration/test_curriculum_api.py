@@ -10,7 +10,7 @@ from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import ActiveAccount
 from app.main import create_app
-from app.models.canonical_skill import CanonicalSkill
+from app.models.canonical_skill import CanonicalSkill, CanonicalSkillStatus
 from app.services.curriculum_source import upload_source
 from app.services.document_processing import process_next_extraction
 from app.services.processing_job import schedule_extraction
@@ -736,3 +736,449 @@ def test_unauthorized_skill_mapping_access(
     )
 
     assert response.status_code == 404
+
+
+@pytest.fixture
+def publication_ready_curriculum(client, skill_mapping_curriculum, database_session):
+    curriculum = skill_mapping_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    skill = database_session.scalar(
+        select(CanonicalSkill).where(CanonicalSkill.skill_code == "MATH-003")
+    )
+
+    other_skill = database_session.scalar(
+        select(CanonicalSkill).where(CanonicalSkill.skill_code == "MATH-005")
+    )
+
+    objective = curriculum["objectives"][0]
+
+    response = client.put(
+        f"{url}/objectives/{objective['objective_id']}/skill-mappings",
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "resolution_status": "mapped",
+            "resolution_rationale": "Reviewed alignment.",
+            "mappings": [
+                {
+                    "skill_id": str(skill.skill_id),
+                    "alignment_type": "direct",
+                    "rationale": "Approved alignment.",
+                    "review_status": "approved",
+                },
+                {
+                    "skill_id": str(other_skill.skill_id),
+                    "alignment_type": "partial",
+                    "rationale": "Insufficient alignment.",
+                    "review_status": "rejected",
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    curriculum = response.json()
+
+    objective = curriculum["objectives"][1]
+
+    response = client.put(
+        f"{url}/objectives/{objective['objective_id']}/skill-mappings",
+        json={
+            "expected_revision": curriculum["draft_revision"],
+            "resolution_status": "unsupported",
+            "resolution_rationale": "No applicable canonical skill.",
+            "mappings": [],
+        },
+    )
+
+    assert response.status_code == 200
+
+    return response.json()
+
+
+def test_empty_curriculum_not_ready(client, curriculum):
+    response = client.get(f"{BASE_URL}/{curriculum['curriculum_id']}/readiness")
+
+    assert response.status_code == 200
+    assert response.json()["ready"] is False
+    assert "INCOMPLETE_STRUCTURE" in {issue["code"] for issue in response.json()["issues"]}
+
+
+def test_unreviewed_curriculum_not_ready(client, skill_mapping_curriculum):
+    curriculum = skill_mapping_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.get(f"{url}/readiness")
+
+    assert response.status_code == 200
+    assert response.json()["ready"] is False
+
+    codes = {issue["code"] for issue in response.json()["issues"]}
+
+    assert "UNRESOLVED_OBJECTIVES" in codes
+    assert "UNREVIEWED_OBJECTIVES" in codes
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 409
+
+
+def test_curriculum_publication_lifecycle(client, account, publication_ready_curriculum):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+    revision = curriculum["draft_revision"]
+
+    response = client.get(f"{url}/readiness")
+
+    assert response.status_code == 200
+    assert response.json()["ready"] is True
+    assert response.json()["issues"] == []
+
+    assert client.get(f"{url}/published").status_code == 409
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": revision},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_review"
+
+    revision += 1
+    assert response.json()["draft_revision"] == revision
+
+    response = client.post(
+        f"{url}/approve",
+        json={
+            "expected_revision": revision,
+            "prerequisites_reviewed": True,
+        },
+    )
+
+    assert response.status_code == 200
+
+    approved = response.json()
+
+    assert approved["status"] == "approved"
+    assert approved["approved_at"] is not None
+    assert approved["approved_by_account_id"] == str(account.account_id)
+    assert approved["draft_revision"] == revision
+
+    response = client.get(f"{url}/published")
+
+    assert response.status_code == 200
+
+    published = response.json()
+
+    assert published["curriculum"] == approved
+    assert published["structure"] == client.get(f"{url}/structure").json()
+    assert published["prerequisites"] == client.get(f"{url}/prerequisites").json()
+
+    mappings = published["skill_mappings"]["objectives"][0]["mappings"]
+
+    assert len(mappings) == 1
+    assert mappings[0]["review_status"] == "approved"
+    assert mappings[0]["skill_code"] == "MATH-003"
+
+    response = client.post(
+        f"{url}/archive",
+        json={"expected_revision": revision},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "archived"
+    assert response.json()["draft_revision"] == revision
+
+    response = client.get(f"{url}/published")
+
+    assert response.status_code == 200
+    assert response.json()["curriculum"]["status"] == "archived"
+
+
+def test_publication_review_cycle(client, publication_ready_curriculum):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+    revision = curriculum["draft_revision"]
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": revision},
+    )
+
+    assert response.status_code == 200
+    first_review_revision = response.json()["draft_revision"]
+
+    response = client.post(
+        f"{url}/return-to-draft",
+        json={"expected_revision": first_review_revision},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "draft"
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": response.json()["draft_revision"]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["draft_revision"] > first_review_revision
+
+    response = client.post(
+        f"{url}/approve",
+        json={
+            "expected_revision": first_review_revision,
+            "prerequisites_reviewed": True,
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_publication_requires_confirmation(client, publication_ready_curriculum):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 200
+    revision = response.json()["draft_revision"]
+
+    assert (
+        client.post(
+            f"{url}/approve",
+            json={"expected_revision": revision},
+        ).status_code
+        == 422
+    )
+
+    assert (
+        client.post(
+            f"{url}/approve",
+            json={
+                "expected_revision": revision,
+                "prerequisites_reviewed": False,
+            },
+        ).status_code
+        == 422
+    )
+
+    assert client.get(url).json()["status"] == "in_review"
+
+
+def test_publication_rejects_retired_skill(client, publication_ready_curriculum, database_session):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 200
+    revision = response.json()["draft_revision"]
+
+    skill = database_session.scalar(
+        select(CanonicalSkill).where(CanonicalSkill.skill_code == "MATH-003")
+    )
+
+    skill.status = CanonicalSkillStatus.RETIRED
+    database_session.commit()
+
+    response = client.post(
+        f"{url}/approve",
+        json={
+            "expected_revision": revision,
+            "prerequisites_reviewed": True,
+        },
+    )
+
+    assert response.status_code == 409
+    assert "INACTIVE_CANONICAL_SKILLS" in {
+        issue["code"] for issue in response.json()["detail"]["issues"]
+    }
+
+    assert client.get(url).json()["status"] == "in_review"
+
+
+def test_publication_blocked_by_active_job(client, skill_mapping_curriculum):
+    curriculum = skill_mapping_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/generate-skill-mappings",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 202
+
+    response = client.get(f"{url}/readiness")
+
+    assert response.status_code == 200
+    assert response.json()["ready"] is False
+    assert "ACTIVE_PROCESSING_JOB" in {issue["code"] for issue in response.json()["issues"]}
+
+
+@pytest.mark.parametrize(
+    ("method", "endpoint"),
+    [
+        ("GET", "readiness"),
+        ("GET", "published"),
+        ("POST", "submit-for-review"),
+        ("POST", "return-to-draft"),
+        ("POST", "approve"),
+        ("POST", "archive"),
+    ],
+)
+def test_unauthorized_publication_access(client, application, curriculum, method, endpoint):
+    another_account = ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    application.dependency_overrides[get_active_account] = lambda: another_account
+
+    payload = {"expected_revision": curriculum["draft_revision"]}
+
+    if endpoint == "approve":
+        payload["prerequisites_reviewed"] = True
+
+    kwargs = {"json": payload} if method == "POST" else {}
+
+    response = client.request(
+        method,
+        f"{BASE_URL}/{curriculum['curriculum_id']}/{endpoint}",
+        **kwargs,
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "target_status",
+    ["in_review", "approved", "archived"],
+)
+def test_publication_immutability(client, publication_ready_curriculum, target_status):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+    objective_id = curriculum["objectives"][0]["objective_id"]
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+
+    assert response.status_code == 200
+    revision = response.json()["draft_revision"]
+
+    if target_status in {"approved", "archived"}:
+        response = client.post(
+            f"{url}/approve",
+            json={
+                "expected_revision": revision,
+                "prerequisites_reviewed": True,
+            },
+        )
+
+        assert response.status_code == 200
+
+    if target_status == "archived":
+        response = client.post(
+            f"{url}/archive",
+            json={"expected_revision": revision},
+        )
+
+        assert response.status_code == 200
+
+    assert response.json()["status"] == target_status
+
+    original = {
+        suffix: client.get(f"{url}{suffix}").json()
+        for suffix in ("", "/structure", "/prerequisites", "/skill-mappings")
+    }
+
+    mutations = [
+        ("PATCH", "", {"title": "Modified curriculum"}),
+        ("PUT", "/structure", {"units": []}),
+        ("PUT", "/prerequisites", {"prerequisites": []}),
+        ("POST", "/generate-structure", {}),
+        ("POST", "/generate-prerequisites", {}),
+        ("POST", "/generate-skill-mappings", {}),
+        (
+            "PUT",
+            f"/objectives/{objective_id}/skill-mappings",
+            {
+                "resolution_status": "unsupported",
+                "resolution_rationale": "Attempted modification.",
+                "mappings": [],
+            },
+        ),
+    ]
+
+    for method, endpoint, payload in mutations:
+        response = client.request(
+            method,
+            f"{url}{endpoint}",
+            json={
+                "expected_revision": revision,
+                **payload,
+            },
+        )
+
+        assert response.status_code == 409, f"{method} {endpoint}: {response.text}"
+
+    response = client.delete(url, params={"expected_revision": revision})
+
+    assert response.status_code == 409
+
+    if target_status in {"approved", "archived"}:
+        response = client.post(
+            f"{url}/return-to-draft",
+            json={"expected_revision": revision},
+        )
+
+        assert response.status_code == 409
+
+    for suffix, expected in original.items():
+        assert client.get(f"{url}{suffix}").json() == expected
+
+    sources_url = f"{url}/sources"
+
+    response = client.get(sources_url)
+    assert response.status_code == 200
+
+    sources = response.json()
+    assert sources
+
+    source_id = sources[0]["source_id"]
+
+    response = client.post(
+        sources_url,
+        files={"file": ("blocked.txt", b"New syllabus content", "text/plain")},
+        data={"expected_revision": revision},
+    )
+
+    assert response.status_code == 409
+
+    response = client.post(
+        f"{sources_url}/{source_id}/extract",
+        json={"expected_revision": revision},
+    )
+
+    assert response.status_code == 409
+
+    response = client.delete(
+        f"{sources_url}/{source_id}",
+        params={"expected_revision": revision},
+    )
+
+    assert response.status_code == 409
+
+    assert client.get(sources_url).json() == sources
+    assert client.get(url).json() == original[""]
