@@ -189,9 +189,44 @@ services:
 
     restart: unless-stopped
     stop_grace_period: 60s
+
+  learner-intelligence-db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: learner_intelligence
+      POSTGRES_USER: learner_intelligence_admin
+      POSTGRES_PASSWORD: ${LEARNER_INTELLIGENCE_DB_ADMIN_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - learner-intelligence-db-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U learner_intelligence_admin -d learner_intelligence
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  learner-intelligence:
+    build:
+      context: ./services/learner-intelligence
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:8003:8000"
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   identity-profile-data:
   keycloak-data:
   rabbitmq-data:
   curriculum-intelligence-db-data:
   curriculum-documents:
+  learner-intelligence-db-data:
