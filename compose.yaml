@@ -228,6 +228,76 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  learner-intelligence-outbox:
+    build:
+      context: ./services/learner-intelligence
+
+    command: ["python", "-m", "app.workers.outbox_worker"]
+
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_NAME: learner_intelligence
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
+
+  learner-intelligence-deletion:
+    build:
+      context: ./services/learner-intelligence
+
+    command: ["python", "-m", "app.workers.deletion_worker"]
+
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_NAME: learner_intelligence
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
+
 volumes:
   identity-profile-data:
   keycloak-data:

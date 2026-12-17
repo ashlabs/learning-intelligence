@@ -25,6 +25,8 @@ for name in (
 ):
     parser.add_argument(name, type=UUID)
 
+parser.add_argument("--outbox-validation", action="store_true")
+
 args = parser.parse_args()
 
 user_token = (Path.home() / ".li-access-token").read_text().strip()
@@ -149,6 +151,23 @@ def submit(data, headers=write_headers, expected=200):
 
     assert response.status_code == expected, response.text
     return response.json()
+
+
+if args.outbox_validation:
+    objective, mapping = next(
+        (objective, mapping)
+        for objective, mapping in eligible_mappings(grade, "direct")
+        if mapping.skill_code != skill_code
+    )
+
+    result = submit(payload(grade, objective, mapping, 6))
+
+    assert result["attributed_skill_count"] == 1
+
+    print("Synthetic interaction committed:", result["interaction_id"])
+    print("Skill:", mapping.skill_code)
+
+    raise SystemExit(0)
 
 
 first = payload(grade, direct_objective, direct_mapping, 1)

@@ -83,41 +83,6 @@ class AuthenticationSettings(BaseSettings):
     delegated_user_client_id: str = "learning-intelligence-web"
 
 
-class MessagingSettings(BaseSettings):
-    """RabbitMQ connection and messaging configuration."""
-
-    model_config = SettingsConfigDict(
-        env_prefix="RABBITMQ_",
-        extra="ignore",
-    )
-
-    host: str = "127.0.0.1"
-    port: int = 5672
-
-    user: str = "learning_intelligence"
-    password: SecretStr
-
-    virtual_host: str = "learning-intelligence"
-    exchange: str = "learning-intelligence.events"
-
-    heartbeat: int = 60
-    blocked_connection_timeout: int = 30
-    connection_attempts: int = 3
-    retry_delay: int = 5
-
-
-class OutboxWorkerSettings(BaseSettings):
-    """Configuration for continuous outbox processing."""
-
-    model_config = SettingsConfigDict(
-        env_prefix="OUTBOX_",
-        extra="ignore",
-    )
-
-    polling_interval: float = Field(default=1.0, gt=0)
-    retry_interval: float = Field(default=5.0, gt=0)
-
-
 class IdentityProfileSettings(BaseSettings):
     """Identity and Profile service configuration."""
 
@@ -140,3 +105,36 @@ class CurriculumIntelligenceSettings(BaseSettings):
 
     base_url: str = "http://127.0.0.1:8002"
     timeout: float = Field(default=5.0, gt=0)
+
+
+class MessagingSettings(BaseSettings):
+    """RabbitMQ connection and messaging configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="RABBITMQ_",
+        extra="ignore",
+    )
+
+    host: str = "127.0.0.1"
+    port: int = 5672
+    user: str = "learning_intelligence"
+    password: SecretStr
+    virtual_host: str = "learning-intelligence"
+    exchange: str = "learning-intelligence.events"
+
+    heartbeat: int = 60
+    blocked_connection_timeout: int = 30
+    connection_attempts: int = 3
+    retry_delay: int = 5
+
+
+class OutboxWorkerSettings(BaseSettings):
+    """Configuration for continuous outbox processing."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="OUTBOX_",
+        extra="ignore",
+    )
+
+    polling_interval: float = Field(default=1.0, gt=0)
+    retry_interval: float = Field(default=5.0, gt=0)

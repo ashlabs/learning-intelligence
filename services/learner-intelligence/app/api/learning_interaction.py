@@ -20,6 +20,7 @@ from app.services.interaction_submission import (
 )
 from app.services.learning_interaction import (
     InteractionConflictError,
+    InteractionDeletionError,
     record_verified_interaction,
 )
 
@@ -69,6 +70,12 @@ def submit_learning_interaction(
         raise HTTPException(
             status_code=409,
             detail="Assessment attempt already exists with different evidence",
+        ) from None
+
+    except InteractionDeletionError:
+        raise HTTPException(
+            status_code=409,
+            detail="Learner or learning context has been deleted",
         ) from None
 
     except ValueError:

@@ -21,11 +21,15 @@ from app.models.learning_interaction import (
     AssistanceStatus,
     LearningInteraction,
 )
+from app.models.outbox_event import OutboxEvent
 from app.models.skill_evidence import AlignmentType
+from app.schemas.deletion_event import DeletionRequestEvent
 from app.schemas.learning_interaction import LearningInteractionRequest
+from app.services.data_deletion import process_deletion_request
 from app.services.learner_skill_state import lock_learner, rebuild_skill_state
 from app.services.learning_interaction import (
     InteractionConflictError,
+    InteractionDeletionError,
     SkillAttribution,
     VerifiedInteraction,
     record_verified_interaction,
@@ -341,3 +345,219 @@ def test_interaction_submission_api(
     assert state.total_evidence_count == 1
     assert state.current_correct_streak == 1
     assert state.revision == 1
+
+
+def get_learner_outbox_events(session, learner_id):
+    events = session.scalars(select(OutboxEvent)).all()
+
+    return [event for event in events if event.payload["data"]["learner_id"] == str(learner_id)]
+
+
+def test_outbox_events_are_idempotent(
+    database_session,
+    submission,
+    attribution,
+):
+    with database_session.begin():
+        record_verified_interaction(database_session, submission, [attribution])
+
+        record_verified_interaction(database_session, submission, [attribution])
+
+        record_verified_interaction(
+            database_session,
+            next_submission(submission, 1),
+            [attribution],
+        )
+
+    with database_session.begin():
+        state = get_state(database_session, submission.learner_id)
+
+        events = get_learner_outbox_events(database_session, submission.learner_id)
+
+        assert len(events) == 2
+
+        assert sorted(event.payload["data"]["revision"] for event in events) == [1, 2]
+
+        for event in events:
+            assert event.event_type == "LearnerSkillStateUpdated"
+            assert event.payload["source"] == "learner-intelligence"
+            assert event.payload["schema_version"] == 1
+            assert event.payload["data"]["state_id"] == str(state.state_id)
+            assert event.published_at is None
+            assert event.retry_count == 0
+
+
+def test_interaction_rollback_removes_outbox_event(
+    database_session,
+    submission,
+    attribution,
+):
+    with (
+        pytest.raises(RuntimeError, match="Simulated failure"),
+        database_session.begin(),
+    ):
+        record_verified_interaction(database_session, submission, [attribution])
+
+        raise RuntimeError("Simulated failure")
+
+    with database_session.begin():
+        assert get_state(database_session, submission.learner_id) is None
+
+        assert get_learner_outbox_events(database_session, submission.learner_id) == []
+
+        count = database_session.scalar(
+            select(func.count())
+            .select_from(LearningInteraction)
+            .where(LearningInteraction.learner_id == submission.learner_id)
+        )
+
+        assert count == 0
+
+
+def deletion_request(learner_id, context_id=None):
+    return DeletionRequestEvent.model_validate(
+        {
+            "event_id": uuid4(),
+            "event_type": (
+                "LearningContextDeletionRequested" if context_id else "LearnerDeletionRequested"
+            ),
+            "schema_version": 1,
+            "source": "identity-profile",
+            "occurred_at": datetime.now(UTC),
+            "data": {
+                "learner_id": learner_id,
+                "context_id": context_id,
+            },
+        }
+    )
+
+
+def test_context_deletion_reconstructs_skill_state(
+    database_session,
+    submission,
+    attribution,
+):
+    surviving = replace(
+        next_submission(submission, 2),
+        context_id=uuid4(),
+        curriculum_association_id=uuid4(),
+    )
+
+    with database_session.begin():
+        for attempt in (
+            submission,
+            next_submission(submission, 1),
+            surviving,
+        ):
+            record_verified_interaction(database_session, attempt, [attribution])
+
+    event = deletion_request(
+        submission.learner_id,
+        submission.context_id,
+    )
+
+    with database_session.begin():
+        assert process_deletion_request(database_session, event)
+        assert not process_deletion_request(database_session, event)
+
+    with database_session.begin():
+        state = get_state(database_session, submission.learner_id)
+
+        assert state.total_evidence_count == 1
+        assert state.current_correct_streak == 1
+        assert state.criterion_attained_at is None
+
+        events = get_learner_outbox_events(database_session, submission.learner_id)
+
+        completions = [
+            event for event in events if event.event_type == "LearningContextDataDeletionCompleted"
+        ]
+
+        assert len(completions) == 1
+
+    with (
+        pytest.raises(InteractionDeletionError),
+        database_session.begin(),
+    ):
+        record_verified_interaction(database_session, submission, [attribution])
+
+
+def test_learner_deletion_removes_owned_data(
+    database_session,
+    submission,
+    attribution,
+):
+    other = replace(
+        submission,
+        learner_id=uuid4(),
+        assessment_attempt_id=uuid4(),
+    )
+
+    with database_session.begin():
+        record_verified_interaction(database_session, submission, [attribution])
+
+        record_verified_interaction(database_session, other, [attribution])
+
+    event = deletion_request(submission.learner_id)
+
+    with database_session.begin():
+        assert process_deletion_request(database_session, event)
+        assert not process_deletion_request(database_session, event)
+
+    with database_session.begin():
+        assert get_state(database_session, submission.learner_id) is None
+
+        assert get_state(database_session, other.learner_id).total_evidence_count == 1
+
+        count = database_session.scalar(
+            select(func.count())
+            .select_from(LearningInteraction)
+            .where(LearningInteraction.learner_id == submission.learner_id)
+        )
+
+        assert count == 0
+
+        completions = [
+            event
+            for event in get_learner_outbox_events(database_session, submission.learner_id)
+            if event.event_type == "LearnerDataDeletionCompleted"
+        ]
+
+        assert len(completions) == 1
+
+    with (
+        pytest.raises(InteractionDeletionError),
+        database_session.begin(),
+    ):
+        record_verified_interaction(database_session, submission, [attribution])
+
+
+def test_deletion_rollback(
+    database_session,
+    submission,
+    attribution,
+):
+    with database_session.begin():
+        record_verified_interaction(database_session, submission, [attribution])
+
+    event = deletion_request(submission.learner_id)
+
+    with (
+        pytest.raises(RuntimeError, match="Simulated failure"),
+        database_session.begin(),
+    ):
+        process_deletion_request(database_session, event)
+        raise RuntimeError("Simulated failure")
+
+    with database_session.begin():
+        state = get_state(database_session, submission.learner_id)
+
+        assert state.total_evidence_count == 1
+
+        events = get_learner_outbox_events(database_session, submission.learner_id)
+
+        assert len(events) == 1
+        assert events[0].event_type == "LearnerSkillStateUpdated"
+
+    with database_session.begin():
+        assert process_deletion_request(database_session, event)

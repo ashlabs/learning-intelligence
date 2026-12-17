@@ -6,7 +6,7 @@ from datetime import datetime
 from hashlib import blake2b
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from app.models.learning_interaction import (
@@ -14,12 +14,19 @@ from app.models.learning_interaction import (
     AssistanceStatus,
     LearningInteraction,
 )
+from app.models.processed_deletion_event import ProcessedDeletionEvent
 from app.models.skill_evidence import AlignmentType, SkillEvidence
+from app.schemas.events import EventType
 from app.services.learner_skill_state import lock_learner, rebuild_skill_state
+from app.services.outbox import record_event
 
 
 class InteractionConflictError(ValueError):
     """An assessment attempt already exists with different evidence."""
+
+
+class InteractionDeletionError(ValueError):
+    """The learner or learning context has been permanently deleted."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +94,20 @@ def record_verified_interaction(
         raise ValueError("Duplicate canonical skill code")
 
     lock_learner(session, submission.learner_id)
+    deleted = session.scalar(
+        select(ProcessedDeletionEvent.event_id)
+        .where(
+            ProcessedDeletionEvent.learner_id == submission.learner_id,
+            or_(
+                ProcessedDeletionEvent.context_id.is_(None),
+                ProcessedDeletionEvent.context_id == submission.context_id,
+            ),
+        )
+        .limit(1)
+    )
+
+    if deleted is not None:
+        raise InteractionDeletionError("Learner or learning context has been deleted")
     lock_attempt(session, submission.assessment_attempt_id)
 
     payload = asdict(submission)
@@ -137,11 +158,28 @@ def record_verified_interaction(
     session.flush()
 
     for attribution in evidence_items:
-        rebuild_skill_state(
+        state = rebuild_skill_state(
             session,
             submission.learner_id,
             attribution.skill_id,
             attribution.skill_code,
+        )
+
+        if state is None:
+            raise RuntimeError("Skill state missing after evidence persistence")
+
+        session.flush()
+
+        record_event(
+            session,
+            EventType.LEARNER_SKILL_STATE_UPDATED,
+            {
+                "learner_id": state.learner_id,
+                "state_id": state.state_id,
+                "skill_id": state.skill_id,
+                "skill_code": state.skill_code,
+                "revision": state.revision,
+            },
         )
 
     return interaction
