@@ -441,6 +441,13 @@
           "containerId": "0bdab879-307f-4b92-87f7-037981cf3f59",
           "attributes": {}
         }
+      ],
+      "learner-intelligence-api": [
+        {
+          "name": "submit-verified-interactions",
+          "clientRole": true,
+          "composite": false
+        }
       ]
     }
   },
@@ -514,6 +521,14 @@
         "roles": [
           "manage-account",
           "view-groups"
+        ]
+      }
+    ],
+    "learner-intelligence-api": [
+      {
+        "client": "assessment-service",
+        "roles": [
+          "submit-verified-interactions"
         ]
       }
     ]
@@ -1005,6 +1020,43 @@
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
       "fullScopeAllowed": false
+    },
+    {
+      "clientId": "assessment-service",
+      "name": "Assessment Service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "roles",
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "learner-intelligence-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "learner-intelligence-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clientScopes": [
@@ -2764,5 +2816,17 @@
   },
   "clientPolicies": {
     "policies": []
-  }
+  },
+  "users": [
+    {
+      "username": "service-account-assessment-service",
+      "enabled": true,
+      "serviceAccountClientId": "assessment-service",
+      "clientRoles": {
+        "learner-intelligence-api": [
+          "submit-verified-interactions"
+        ]
+      }
+    }
+  ]
 }

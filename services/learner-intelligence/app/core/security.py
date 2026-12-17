@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
 from jwt.exceptions import InvalidTokenError, PyJWKClientError
@@ -34,31 +34,25 @@ def get_jwks_client(jwks_url: str) -> PyJWKClient:
     return PyJWKClient(jwks_url, timeout=5)
 
 
-def get_authenticated_identity(
-    credentials: Annotated[
-        HTTPAuthorizationCredentials | None,
-        Depends(bearer_scheme),
-    ],
-) -> AuthenticatedIdentity:
-    """Validate an access token and return the authenticated identity."""
+def validate_access_token(token: str | None) -> dict:
+    """Validate a signed access token and return its claims."""
+
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or missing access token",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    if credentials is None:
+    if not token:
         raise unauthorized
 
     settings = get_authentication_settings()
 
     try:
-        signing_key = get_jwks_client(settings.jwks_url).get_signing_key_from_jwt(
-            credentials.credentials
-        )
+        signing_key = get_jwks_client(settings.jwks_url).get_signing_key_from_jwt(token)
 
         claims = jwt.decode(
-            credentials.credentials,
+            token,
             signing_key.key,
             algorithms=["RS256"],
             audience=settings.audience,
@@ -74,7 +68,81 @@ def get_authenticated_identity(
     except InvalidTokenError, PyJWKClientError:
         raise unauthorized from None
 
+    return claims
+
+
+def get_authenticated_identity(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> AuthenticatedIdentity:
+    claims = validate_access_token(credentials.credentials if credentials else None)
+
     return AuthenticatedIdentity(
         subject=claims["sub"],
         issuer=claims["iss"],
     )
+
+
+def get_authenticated_assessment_service(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> AuthenticatedIdentity:
+    """Authorize the trusted Assessment service."""
+
+    claims = validate_access_token(credentials.credentials if credentials else None)
+
+    settings = get_authentication_settings()
+
+    resource_access = claims.get("resource_access")
+
+    client_access = (
+        resource_access.get(settings.audience) if isinstance(resource_access, dict) else None
+    )
+
+    roles = client_access.get("roles") if isinstance(client_access, dict) else None
+
+    if (
+        claims.get("azp") != settings.assessment_client_id
+        or not isinstance(roles, list)
+        or settings.assessment_submission_role not in roles
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Assessment service authorization required",
+        )
+
+    return AuthenticatedIdentity(
+        subject=claims["sub"],
+        issuer=claims["iss"],
+    )
+
+
+def get_delegated_user_token(
+    authorization: Annotated[
+        str | None,
+        Header(alias="X-Learner-Authorization"),
+    ] = None,
+) -> str:
+    """Validate the delegated end-user access token."""
+
+    scheme, _, token = (authorization or "").partition(" ")
+
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Delegated user access token required",
+        )
+
+    claims = validate_access_token(token)
+
+    if claims.get("azp") != get_authentication_settings().delegated_user_client_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid delegated user identity",
+        )
+
+    return token

@@ -78,6 +78,9 @@ class AuthenticationSettings(BaseSettings):
     jwks_url: str = (
         "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/certs"
     )
+    assessment_client_id: str = "assessment-service"
+    assessment_submission_role: str = "submit-verified-interactions"
+    delegated_user_client_id: str = "learning-intelligence-web"
 
 
 class MessagingSettings(BaseSettings):
