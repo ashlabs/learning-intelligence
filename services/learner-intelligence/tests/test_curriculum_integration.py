@@ -5,9 +5,11 @@ import pytest
 
 from app.core.config import CurriculumIntelligenceSettings
 from app.integrations.curriculum_intelligence import (
+    AssociatedCurriculum,
     CurriculumIntegrationError,
     resolve_associated_curriculum,
 )
+from app.services.curriculum_progress import project_curriculum_progress
 
 
 @pytest.fixture
@@ -183,3 +185,64 @@ def test_curriculum_service_unavailable(monkeypatch, curriculum_contract):
         resolve_associated_curriculum(**arguments)
 
     assert error.value.status_code == 503
+
+
+def test_curriculum_progress_coverage(curriculum_contract):
+    _, payload = curriculum_contract
+
+    objectives = payload["published"]["skill_mappings"]["objectives"]
+    direct_mapping = objectives[0]["mappings"][0]
+
+    objectives.extend(
+        [
+            {
+                "objective_id": str(uuid4()),
+                "resolution_status": "mapped",
+                "mappings": [
+                    {
+                        **direct_mapping,
+                        "mapping_id": str(uuid4()),
+                        "alignment_type": "partial",
+                    }
+                ],
+            },
+            {
+                "objective_id": str(uuid4()),
+                "resolution_status": "unsupported",
+                "mappings": [],
+            },
+            {
+                "objective_id": str(uuid4()),
+                "resolution_status": "mapped",
+                "mappings": [
+                    {
+                        **direct_mapping,
+                        "mapping_id": str(uuid4()),
+                        "review_status": "pending",
+                    }
+                ],
+            },
+        ]
+    )
+
+    curriculum = AssociatedCurriculum.model_validate(payload)
+    result = project_curriculum_progress(curriculum, [])
+
+    direct, partial, unsupported, unapproved = result.objectives
+
+    assert result.curriculum_revision == 15
+
+    assert direct.coverage_status == "direct"
+    assert len(direct.direct_skill_progress) == 1
+    assert direct.direct_skill_progress[0].state is None
+    assert direct.partial_skill_progress == []
+
+    assert partial.coverage_status == "partial"
+    assert len(partial.partial_skill_progress) == 1
+    assert partial.direct_skill_progress == []
+
+    assert unsupported.coverage_status == "unavailable"
+    assert unsupported.direct_skill_progress == []
+    assert unsupported.partial_skill_progress == []
+
+    assert unapproved.coverage_status == "unavailable"

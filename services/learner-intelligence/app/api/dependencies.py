@@ -20,8 +20,10 @@ from app.integrations.identity_profile import (
     IdentityProfileUnavailableError,
     LearnerContextAccessDeniedError,
     LearnerContextNotFoundError,
+    LearnerReference,
     VerifiedLearnerContext,
     resolve_active_account,
+    resolve_learner,
     resolve_learner_context,
 )
 
@@ -119,4 +121,52 @@ def get_verified_learner_context(
         raise HTTPException(
             status_code=503,
             detail="Learner context authorization unavailable",
+        ) from None
+
+
+def get_verified_learner(
+    learner_id: UUID,
+    account: Annotated[ActiveAccount, Depends(get_active_account)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> LearnerReference:
+    """Authorize access to learner-level intelligence."""
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing access token",
+        )
+
+    try:
+        return resolve_learner(
+            credentials.credentials,
+            IdentityProfileSettings(),
+            learner_id,
+        )
+
+    except AccountAuthenticationError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid access token",
+        ) from None
+
+    except LearnerContextNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Learner not found",
+        ) from None
+
+    except LearnerContextAccessDeniedError:
+        raise HTTPException(
+            status_code=403,
+            detail="Learner access denied",
+        ) from None
+
+    except IdentityProfileUnavailableError:
+        raise HTTPException(
+            status_code=503,
+            detail="Learner authorization unavailable",
         ) from None

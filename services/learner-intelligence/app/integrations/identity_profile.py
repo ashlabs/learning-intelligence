@@ -101,6 +101,59 @@ class LearnerContextAccessDeniedError(Exception):
     """Identity and Profile denied access."""
 
 
+def _retrieve_authorized_resource(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    url: str,
+) -> dict:
+    try:
+        response = httpx2.get(
+            url,
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=settings.timeout,
+            follow_redirects=False,
+            trust_env=False,
+        )
+    except httpx2.RequestError:
+        raise IdentityProfileUnavailableError() from None
+
+    match response.status_code:
+        case 200:
+            try:
+                return response.json()
+            except ValueError:
+                raise IdentityProfileUnavailableError() from None
+        case 401:
+            raise AccountAuthenticationError()
+        case 403:
+            raise LearnerContextAccessDeniedError()
+        case 404:
+            raise LearnerContextNotFoundError()
+        case _:
+            raise IdentityProfileUnavailableError()
+
+
+def resolve_learner(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    learner_id: UUID,
+) -> LearnerReference:
+    """Verify current access to a learner."""
+    url = f"{settings.base_url.rstrip('/')}/api/v1/learners/{learner_id}"
+
+    try:
+        learner = LearnerReference.model_validate(
+            _retrieve_authorized_resource(access_token, settings, url)
+        )
+    except ValidationError:
+        raise IdentityProfileUnavailableError() from None
+
+    if learner.learner_id != learner_id:
+        raise IdentityProfileUnavailableError("Learner identity mismatch")
+
+    return learner
+
+
 def resolve_learner_context(
     access_token: str,
     settings: IdentityProfileSettings,
@@ -108,49 +161,18 @@ def resolve_learner_context(
     context_id: UUID,
 ) -> VerifiedLearnerContext:
     """Verify current access to both learner and learning context."""
-    base_url = settings.base_url.rstrip("/")
-    learner_url = f"{base_url}/api/v1/learners/{learner_id}"
+    learner = resolve_learner(access_token, settings, learner_id)
 
-    def retrieve(url: str) -> dict:
-        try:
-            response = httpx2.get(
-                url,
-                headers={"Authorization": f"Bearer {access_token}"},
-                timeout=settings.timeout,
-                follow_redirects=False,
-                trust_env=False,
-            )
-        except httpx2.RequestError:
-            raise IdentityProfileUnavailableError() from None
-
-        match response.status_code:
-            case 200:
-                try:
-                    return response.json()
-                except ValueError:
-                    raise IdentityProfileUnavailableError() from None
-            case 401:
-                raise AccountAuthenticationError()
-            case 403:
-                raise LearnerContextAccessDeniedError()
-            case 404:
-                raise LearnerContextNotFoundError()
-            case _:
-                raise IdentityProfileUnavailableError()
+    url = f"{settings.base_url.rstrip('/')}/api/v1/learners/{learner_id}/contexts/{context_id}"
 
     try:
-        learner = LearnerReference.model_validate(retrieve(learner_url))
         context = LearningContextReference.model_validate(
-            retrieve(f"{learner_url}/contexts/{context_id}")
+            _retrieve_authorized_resource(access_token, settings, url)
         )
     except ValidationError:
         raise IdentityProfileUnavailableError() from None
 
-    if (
-        learner.learner_id != learner_id
-        or context.learner_id != learner_id
-        or context.context_id != context_id
-    ):
+    if context.learner_id != learner_id or context.context_id != context_id:
         raise IdentityProfileUnavailableError("Learner context identity mismatch")
 
     return VerifiedLearnerContext(

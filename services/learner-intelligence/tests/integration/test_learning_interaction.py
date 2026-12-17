@@ -3,8 +3,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from app.api.dependencies import get_verified_learner
+from app.database.dependencies import get_database_session
+from app.integrations.identity_profile import LearnerReference
+from app.main import create_app
 from app.models.learner_skill_state import LearnerSkillState
 from app.models.learning_interaction import (
     ActivityType,
@@ -184,3 +189,79 @@ def test_failed_state_update_rolls_back_interaction(database_session, submission
 
         assert count == 1
         assert get_state(database_session, submission.learner_id).total_evidence_count == 1
+
+
+def test_skill_evidence_history(
+    database_session,
+    submission,
+    attribution,
+):
+    latest = replace(
+        next_submission(submission, 1),
+        objective_id=uuid4(),
+        is_correct=False,
+    )
+
+    partial = replace(
+        attribution,
+        mapping_id=uuid4(),
+        alignment_type=AlignmentType.PARTIAL,
+    )
+
+    unrelated = replace(
+        next_submission(submission, 2),
+        learner_id=uuid4(),
+    )
+
+    with database_session.begin():
+        record_verified_interaction(database_session, submission, [attribution])
+        record_verified_interaction(database_session, latest, [partial])
+        record_verified_interaction(database_session, unrelated, [attribution])
+
+    application = create_app()
+
+    application.dependency_overrides[get_database_session] = lambda: database_session
+
+    application.dependency_overrides[get_verified_learner] = lambda: LearnerReference(
+        learner_id=submission.learner_id,
+        status="active",
+    )
+
+    client = TestClient(application)
+
+    url = f"/api/v1/learners/{submission.learner_id}/skills/MATH-001/evidence"
+
+    response = client.get(url, params={"limit": 1})
+    assert response.status_code == 200
+
+    page = response.json()
+    assert page["has_more"] is True
+    assert len(page["items"]) == 1
+
+    evidence = page["items"][0]
+    assert evidence["assessment_attempt_id"] == str(latest.assessment_attempt_id)
+    assert evidence["alignment_type"] == "partial"
+    assert evidence["skill_is_correct"] is True
+    assert evidence["interaction_is_correct"] is False
+
+    response = client.get(
+        url,
+        params={"limit": 1, "offset": 1},
+    )
+
+    assert response.status_code == 200
+
+    page = response.json()
+    assert page["has_more"] is False
+    assert len(page["items"]) == 1
+    assert page["items"][0]["alignment_type"] == "direct"
+
+    response = client.get(
+        url,
+        params={"limit": 1, "offset": 2},
+    )
+
+    assert response.json()["items"] == []
+
+    assert client.get(url, params={"limit": 101}).status_code == 422
+    assert client.get(url, params={"offset": -1}).status_code == 422
