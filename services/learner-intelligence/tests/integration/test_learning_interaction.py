@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -7,6 +7,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.api.dependencies import get_verified_learner
+from app.core.security import (
+    AuthenticatedIdentity,
+    get_authenticated_assessment_service,
+    get_delegated_user_token,
+)
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import LearnerReference
 from app.main import create_app
@@ -17,6 +22,7 @@ from app.models.learning_interaction import (
     LearningInteraction,
 )
 from app.models.skill_evidence import AlignmentType
+from app.schemas.learning_interaction import LearningInteractionRequest
 from app.services.learner_skill_state import lock_learner, rebuild_skill_state
 from app.services.learning_interaction import (
     InteractionConflictError,
@@ -265,3 +271,73 @@ def test_skill_evidence_history(
 
     assert client.get(url, params={"limit": 101}).status_code == 422
     assert client.get(url, params={"offset": -1}).status_code == 422
+
+
+def test_interaction_submission_api(
+    database_session,
+    submission,
+    attribution,
+    monkeypatch,
+):
+    application = create_app()
+
+    application.dependency_overrides[get_database_session] = lambda: database_session
+
+    application.dependency_overrides[get_authenticated_assessment_service] = lambda: (
+        AuthenticatedIdentity(
+            subject="test-assessment-service",
+            issuer="test-issuer",
+        )
+    )
+
+    application.dependency_overrides[get_delegated_user_token] = lambda: "test-user-token"
+
+    def prepare(request, user_token):
+        assert user_token == "test-user-token"
+
+        verified = VerifiedInteraction(
+            **request.model_dump(exclude={"grading_verified", "skill_outcomes"})
+        )
+
+        return verified, (attribution,)
+
+    monkeypatch.setattr(
+        "app.api.learning_interaction.prepare_verified_interaction",
+        prepare,
+    )
+
+    payload = LearningInteractionRequest.model_validate(
+        {
+            **asdict(submission),
+            "grading_verified": True,
+            "skill_outcomes": [
+                {
+                    "skill_id": attribution.skill_id,
+                    "is_correct": attribution.is_correct,
+                }
+            ],
+        }
+    ).model_dump(mode="json")
+
+    client = TestClient(application)
+    url = "/api/v1/internal/learning-interactions"
+
+    response = client.post(url, json=payload)
+    assert response.status_code == 200
+
+    first = response.json()
+    assert first["attributed_skill_count"] == 1
+
+    response = client.post(url, json=payload)
+    assert response.status_code == 200
+    assert response.json() == first
+
+    conflicting = {**payload, "is_correct": False}
+
+    response = client.post(url, json=conflicting)
+    assert response.status_code == 409
+
+    state = get_state(database_session, submission.learner_id)
+    assert state.total_evidence_count == 1
+    assert state.current_correct_streak == 1
+    assert state.revision == 1
