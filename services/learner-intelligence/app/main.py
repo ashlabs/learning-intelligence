@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.identity import router as identity_router
 from app.core.config import DatabaseSettings
 from app.database.connection import (
     create_database_engine,
@@ -37,5 +38,6 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(health_router)
+    application.include_router(identity_router)
 
     return application

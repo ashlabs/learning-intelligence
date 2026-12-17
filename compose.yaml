@@ -216,6 +216,11 @@ services:
       LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
       LEARNER_INTELLIGENCE_DB_PORT: 5432
       LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+      LEARNER_INTELLIGENCE_AUTH_ISSUER: http://localhost:8080/realms/learning-intelligence
+      LEARNER_INTELLIGENCE_AUTH_AUDIENCE: learner-intelligence-api
+      LEARNER_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+      IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
+      CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
     ports:
       - "127.0.0.1:8003:8000"
     depends_on:

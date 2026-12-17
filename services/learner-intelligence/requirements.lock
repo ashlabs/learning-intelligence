@@ -23,3 +23,6 @@ typing_extensions==4.16.0
 uvicorn==0.56.0
 
 pika==1.5.1
+httpcore2==2.18.1
+httpx2==2.18.1
+truststore==0.10.5
