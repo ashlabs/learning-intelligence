@@ -3,12 +3,13 @@
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.api.dependencies import get_active_account
+from app.api.dependencies import get_active_account, get_verified_learner_context
 from app.database.dependencies import get_database_session
-from app.integrations.identity_profile import ActiveAccount
+from app.integrations.identity_profile import ActiveAccount, VerifiedLearnerContext
 from app.main import create_app
 from app.models.canonical_skill import CanonicalSkill, CanonicalSkillStatus
 from app.services.curriculum_source import upload_source
@@ -1182,3 +1183,210 @@ def test_publication_immutability(client, publication_ready_curriculum, target_s
 
     assert client.get(sources_url).json() == sources
     assert client.get(url).json() == original[""]
+
+
+@pytest.fixture
+def association_context(application, account):
+    context = VerifiedLearnerContext(
+        learner_id=uuid4(),
+        context_id=uuid4(),
+        learner_status="active",
+        context_status="active",
+    )
+
+    def authorize(learner_id: UUID, context_id: UUID):
+        if learner_id != context.learner_id or context_id != context.context_id:
+            raise HTTPException(
+                status_code=404,
+                detail="Learner context not found",
+            )
+
+        return context
+
+    application.dependency_overrides[get_verified_learner_context] = authorize
+
+    url = (
+        f"/api/v1/learners/{context.learner_id}"
+        f"/contexts/{context.context_id}/curriculum-associations"
+    )
+
+    return context, url
+
+
+@pytest.fixture
+def approved_curriculum_for_association(client, publication_ready_curriculum):
+    curriculum = publication_ready_curriculum
+    url = f"{BASE_URL}/{curriculum['curriculum_id']}"
+
+    response = client.post(
+        f"{url}/submit-for-review",
+        json={"expected_revision": curriculum["draft_revision"]},
+    )
+    assert response.status_code == 200
+
+    response = client.post(
+        f"{url}/approve",
+        json={
+            "expected_revision": response.json()["draft_revision"],
+            "prerequisites_reviewed": True,
+        },
+    )
+    assert response.status_code == 200
+
+    return response.json()
+
+
+def test_create_and_retrieve_curriculum_association(
+    client, association_context, approved_curriculum_for_association
+):
+    context, url = association_context
+    curriculum = approved_curriculum_for_association
+
+    response = client.post(url, json={"curriculum_id": curriculum["curriculum_id"]})
+
+    assert response.status_code == 201
+    association = response.json()
+    association_id = association["curriculum_association_id"]
+
+    assert association["status"] == "active"
+    assert association["learning_context_id"] == str(context.context_id)
+
+    assert client.get(url).json() == [association]
+    assert client.get(f"{url}/{association_id}").json() == association
+
+    response = client.get(f"{url}/{association_id}/published")
+
+    assert response.status_code == 200
+    result = response.json()
+
+    assert result["learner_id"] == str(context.learner_id)
+    assert result["association"] == association
+    assert result["published"]["curriculum"] == curriculum
+
+
+def test_duplicate_association_rejected(
+    client, association_context, approved_curriculum_for_association
+):
+    _, url = association_context
+    payload = {"curriculum_id": approved_curriculum_for_association["curriculum_id"]}
+
+    assert client.post(url, json=payload).status_code == 201
+    assert client.post(url, json=payload).status_code == 409
+
+
+def test_draft_curriculum_cannot_be_associated(client, association_context, curriculum):
+    _, url = association_context
+
+    response = client.post(url, json={"curriculum_id": curriculum["curriculum_id"]})
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize("status_field", ["learner_status", "context_status"])
+def test_inactive_context_rejects_association(
+    client,
+    application,
+    association_context,
+    approved_curriculum_for_association,
+    status_field,
+):
+    context, url = association_context
+    inactive = context.model_copy(update={status_field: "archived"})
+
+    application.dependency_overrides[get_verified_learner_context] = lambda: inactive
+
+    response = client.post(
+        url,
+        json={"curriculum_id": approved_curriculum_for_association["curriculum_id"]},
+    )
+
+    assert response.status_code == 409
+
+
+def test_nonowner_cannot_create_association(
+    client,
+    application,
+    association_context,
+    approved_curriculum_for_association,
+):
+    _, url = association_context
+
+    application.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=uuid4(), status="active"
+    )
+
+    response = client.post(
+        url,
+        json={"curriculum_id": approved_curriculum_for_association["curriculum_id"]},
+    )
+
+    assert response.status_code == 404
+
+
+def test_authorized_nonowner_can_retrieve_associated_curriculum(
+    client,
+    application,
+    association_context,
+    approved_curriculum_for_association,
+):
+    _, url = association_context
+    curriculum_id = approved_curriculum_for_association["curriculum_id"]
+
+    response = client.post(url, json={"curriculum_id": curriculum_id})
+    assert response.status_code == 201
+
+    association_id = response.json()["curriculum_association_id"]
+
+    another_account = ActiveAccount(account_id=uuid4(), status="active")
+    application.dependency_overrides[get_active_account] = lambda: another_account
+
+    assert client.get(f"{BASE_URL}/{curriculum_id}/published").status_code == 404
+
+    assert client.get(f"{url}/{association_id}/published").status_code == 200
+
+
+def test_association_cannot_be_accessed_from_another_context(
+    client,
+    application,
+    association_context,
+    approved_curriculum_for_association,
+):
+    context, url = association_context
+
+    response = client.post(
+        url,
+        json={"curriculum_id": approved_curriculum_for_association["curriculum_id"]},
+    )
+    assert response.status_code == 201
+
+    association_id = response.json()["curriculum_association_id"]
+
+    another_context = context.model_copy(update={"context_id": uuid4()})
+
+    application.dependency_overrides[get_verified_learner_context] = lambda: another_context
+
+    other_url = (
+        f"/api/v1/learners/{another_context.learner_id}"
+        f"/contexts/{another_context.context_id}/curriculum-associations"
+    )
+
+    assert client.get(other_url).json() == []
+    assert client.get(f"{other_url}/{association_id}").status_code == 404
+    assert client.get(f"{other_url}/{association_id}/published").status_code == 404
+
+
+def test_association_rejects_invalid_dates(
+    client, association_context, approved_curriculum_for_association
+):
+    _, url = association_context
+
+    response = client.post(
+        url,
+        json={
+            "curriculum_id": approved_curriculum_for_association["curriculum_id"],
+            "start_date": "2026-12-31",
+            "end_date": "2026-12-01",
+        },
+    )
+
+    assert response.status_code == 422
