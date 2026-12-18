@@ -1,0 +1,6 @@
+data/
+__pycache__/
+.venv/
+
+# Include versioned deployment models only.
+!/releases/*/model.joblib

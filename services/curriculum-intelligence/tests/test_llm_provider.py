@@ -4,11 +4,11 @@ from unittest.mock import Mock
 
 import httpx2
 import pytest
-from app.llm.ollama import OllamaProvider
 from pydantic import BaseModel
 
 from app.core.config import CurriculumGenerationSettings
 from app.llm.factory import create_llm_provider
+from app.llm.ollama import OllamaProvider
 from app.llm.provider import (
     GenerationRequest,
     LLMOutputError,

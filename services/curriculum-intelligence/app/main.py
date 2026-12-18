@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.api.canonical_skill import router as canonical_skill_router
 from app.api.curriculum import router as curriculum_router
+from app.api.curriculum_association import router as association_router
 from app.api.curriculum_source import router as curriculum_source_router
 from app.api.health import router as health_router
 from app.api.identity import router as identity_router
@@ -49,5 +50,6 @@ def create_app() -> FastAPI:
     application.include_router(canonical_skill_router)
     application.include_router(curriculum_router)
     application.include_router(curriculum_source_router)
+    application.include_router(association_router)
 
     return application

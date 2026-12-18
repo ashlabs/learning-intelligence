@@ -1,6 +1,7 @@
 """Shared API authorization dependencies."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
@@ -17,7 +18,11 @@ from app.integrations.identity_profile import (
     AccountNotInitializedError,
     ActiveAccount,
     IdentityProfileUnavailableError,
+    LearnerContextAccessDeniedError,
+    LearnerContextNotFoundError,
+    VerifiedLearnerContext,
     resolve_active_account,
+    resolve_learner_context,
 )
 
 
@@ -68,4 +73,50 @@ def get_active_account(
         raise HTTPException(
             status_code=503,
             detail="Account authorization unavailable",
+        ) from None
+
+
+def get_verified_learner_context(
+    learner_id: UUID,
+    context_id: UUID,
+    account: Annotated[ActiveAccount, Depends(get_active_account)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> VerifiedLearnerContext:
+    """Authorize the requested learner-context relationship."""
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing access token",
+        )
+
+    try:
+        return resolve_learner_context(
+            credentials.credentials,
+            IdentityProfileSettings(),
+            learner_id,
+            context_id,
+        )
+
+    except AccountAuthenticationError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid access token",
+        ) from None
+
+    except LearnerContextNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Learner context not found",
+        ) from None
+
+    except LearnerContextAccessDeniedError:
+        raise HTTPException(
+            status_code=403,
+            detail="Learner context access denied",
+        ) from None
+
+    except IdentityProfileUnavailableError:
+        raise HTTPException(
+            status_code=503,
+            detail="Learner context authorization unavailable",
         ) from None

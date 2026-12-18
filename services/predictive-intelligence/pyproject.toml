@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "learning-intelligence-predictive-intelligence"
+version = "0.1.0"
+description = "Predictive Intelligence Service for Learning Intelligence"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi==0.166.0",
+    "uvicorn==0.56.0",
+    "pydantic-settings==2.16.4",
+    "PyJWT[crypto]==2.15.1",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "scipy==1.18.1",
+    "scikit-learn==1.10.0",
+    "joblib==1.6.0",
+    "threadpoolctl==3.8.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "httpx2==2.18.1",
+    "ruff==0.17.6"
+]
+
+[tool.setuptools.packages.find]
+include = ["app", "app.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100

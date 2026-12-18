@@ -40,6 +40,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Keycloak password is required}
+      KC_HOSTNAME: http://localhost:8080
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -189,9 +190,141 @@ services:
 
     restart: unless-stopped
     stop_grace_period: 60s
+
+  learner-intelligence-db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: learner_intelligence
+      POSTGRES_USER: learner_intelligence_admin
+      POSTGRES_PASSWORD: ${LEARNER_INTELLIGENCE_DB_ADMIN_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - learner-intelligence-db-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U learner_intelligence_admin -d learner_intelligence
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  learner-intelligence:
+    build:
+      context: ./services/learner-intelligence
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+      LEARNER_INTELLIGENCE_AUTH_ISSUER: http://localhost:8080/realms/learning-intelligence
+      LEARNER_INTELLIGENCE_AUTH_AUDIENCE: learner-intelligence-api
+      LEARNER_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+      IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
+      CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
+      PREDICTIVE_INTELLIGENCE_SERVICE_BASE_URL: http://predictive-intelligence:8000
+      PREDICTIVE_INTELLIGENCE_SERVICE_TOKEN_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/token
+      PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_ID: learner-intelligence-service
+      PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_SECRET: ${PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_SECRET:-}
+      PREDICTIVE_INTELLIGENCE_SERVICE_TIMEOUT: 5
+    ports:
+      - "127.0.0.1:8003:8000"
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  learner-intelligence-outbox:
+    build:
+      context: ./services/learner-intelligence
+
+    command: ["python", "-m", "app.workers.outbox_worker"]
+
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_NAME: learner_intelligence
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
+
+  learner-intelligence-deletion:
+    build:
+      context: ./services/learner-intelligence
+
+    command: ["python", "-m", "app.workers.deletion_worker"]
+
+    environment:
+      LEARNER_INTELLIGENCE_DB_HOST: learner-intelligence-db
+      LEARNER_INTELLIGENCE_DB_PORT: 5432
+      LEARNER_INTELLIGENCE_DB_NAME: learner_intelligence
+      LEARNER_INTELLIGENCE_DB_APP_PASSWORD: ${LEARNER_INTELLIGENCE_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      learner-intelligence-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
+
+  predictive-intelligence:
+    build:
+      context: ./services/predictive-intelligence
+      additional_contexts:
+        model_release: ./ml/learning_pace/releases/1.0.0
+
+    environment:
+      PREDICTIVE_INTELLIGENCE_MODEL_DIRECTORY: /app/model
+      PREDICTIVE_INTELLIGENCE_AUTH_ISSUER: http://localhost:8080/realms/learning-intelligence
+      PREDICTIVE_INTELLIGENCE_AUTH_AUDIENCE: predictive-intelligence-api
+      PREDICTIVE_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+
+    ports:
+      - "127.0.0.1:8004:8000"
+
+    restart: unless-stopped
+
 volumes:
   identity-profile-data:
   keycloak-data:
   rabbitmq-data:
   curriculum-intelligence-db-data:
   curriculum-documents:
+  learner-intelligence-db-data:

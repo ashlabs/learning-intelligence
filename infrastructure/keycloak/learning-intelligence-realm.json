@@ -441,6 +441,18 @@
           "containerId": "0bdab879-307f-4b92-87f7-037981cf3f59",
           "attributes": {}
         }
+      ],
+      "learner-intelligence-api": [
+        {
+          "name": "submit-verified-interactions",
+          "clientRole": true,
+          "composite": false
+        }
+      ],
+      "predictive-intelligence-api": [
+        {
+          "name": "predict-learning-pace"
+        }
       ]
     }
   },
@@ -514,6 +526,22 @@
         "roles": [
           "manage-account",
           "view-groups"
+        ]
+      }
+    ],
+    "learner-intelligence-api": [
+      {
+        "client": "assessment-service",
+        "roles": [
+          "submit-verified-interactions"
+        ]
+      }
+    ],
+    "predictive-intelligence-api": [
+      {
+        "client": "learner-intelligence-service",
+        "roles": [
+          "predict-learning-pace"
         ]
       }
     ]
@@ -837,6 +865,19 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "learner-intelligence-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "learner-intelligence-api",
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -979,6 +1020,98 @@
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
       "fullScopeAllowed": false
+    },
+    {
+      "clientId": "learner-intelligence-api",
+      "name": "Learner Intelligence API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "assessment-service",
+      "name": "Assessment Service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "roles",
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "learner-intelligence-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "learner-intelligence-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "clientId": "predictive-intelligence-api",
+      "serviceAccountsEnabled": false
+    },
+    {
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "clientId": "learner-intelligence-service",
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "roles",
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "predictive-intelligence-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "predictive-intelligence-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clientScopes": [
@@ -2738,5 +2871,27 @@
   },
   "clientPolicies": {
     "policies": []
-  }
+  },
+  "users": [
+    {
+      "username": "service-account-assessment-service",
+      "enabled": true,
+      "serviceAccountClientId": "assessment-service",
+      "clientRoles": {
+        "learner-intelligence-api": [
+          "submit-verified-interactions"
+        ]
+      }
+    },
+    {
+      "username": "service-account-learner-intelligence-service",
+      "enabled": true,
+      "serviceAccountClientId": "learner-intelligence-service",
+      "clientRoles": {
+        "predictive-intelligence-api": [
+          "predict-learning-pace"
+        ]
+      }
+    }
+  ]
 }
