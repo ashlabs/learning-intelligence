@@ -1,0 +1,281 @@
+{
+  "model_version": "learning-pace-1.0.0",
+  "feature_schema_version": "1.0.0",
+  "model_file": "model.joblib",
+  "model_sha256": "690cb642d8c42ea1dde550c72e80730cd5b28fe04395733521d13a56406b1e47",
+  "model_family": "gradient_boosting",
+  "architecture": "two_stage_conditional_probability",
+  "prediction_horizons": [
+    3,
+    5
+  ],
+  "features": [
+    "skill_code",
+    "current_streak",
+    "eligible_opportunities",
+    "eligible_accuracy",
+    "eligible_fraction"
+  ],
+  "supported_skills": [
+    "MATH-001",
+    "MATH-002",
+    "MATH-003",
+    "MATH-004",
+    "MATH-005",
+    "MATH-006",
+    "MATH-007"
+  ],
+  "unsupported_skills": [
+    "MATH-008"
+  ],
+  "training_domain": {
+    "minimum_eligible_opportunities": 3,
+    "requires_eligible_latest_evidence": true,
+    "requires_no_prior_criterion_attainment": true
+  },
+  "provenance": {
+    "dataset": "skill_builder_data_corrected_collapsed.csv",
+    "raw_dataset_sha256": "162ef8d2d28bcbfea6591a282994062bd8d5eaa00636544292a0d268dca6e5da",
+    "partitioned_dataset_sha256": "25b5d348ff69c86e49b01b87cbf1f7fa8ecf18125a98e8c3bf5b5e73bcb8604d",
+    "random_seed": 42
+  },
+  "runtime": {
+    "python": "3.14.0",
+    "dependencies": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.10.0",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0"
+    }
+  },
+  "evaluation": {
+    "overall_gate_pass": true,
+    "held_out_learners": 261,
+    "overall_metrics": [
+      {
+        "candidate": "baseline",
+        "horizon": 3,
+        "examples": 1745,
+        "brier": 0.20762221125331187,
+        "roc_auc": 0.7342988029175599,
+        "log_loss": 0.603499712476563,
+        "mean_prediction": 0.5153128854481462,
+        "observed_rate": 0.5048710601719197
+      },
+      {
+        "candidate": "baseline",
+        "horizon": 5,
+        "examples": 1632,
+        "brier": 0.1864741583692323,
+        "roc_auc": 0.7265990415418947,
+        "log_loss": 0.5524648775939814,
+        "mean_prediction": 0.6737605452329988,
+        "observed_rate": 0.6856617647058824
+      },
+      {
+        "candidate": "boosting",
+        "horizon": 3,
+        "examples": 1745,
+        "brier": 0.19998211623028198,
+        "roc_auc": 0.7601611436919327,
+        "log_loss": 0.585816382797653,
+        "mean_prediction": 0.5195458042831713,
+        "observed_rate": 0.5048710601719197
+      },
+      {
+        "candidate": "boosting",
+        "horizon": 5,
+        "examples": 1632,
+        "brier": 0.1774195761864418,
+        "roc_auc": 0.7600004877649391,
+        "log_loss": 0.5301141353288713,
+        "mean_prediction": 0.6844576077350739,
+        "observed_rate": 0.6856617647058824
+      }
+    ],
+    "diagnostic_summary": [
+      {
+        "candidate": "baseline",
+        "horizon": 3,
+        "learner_macro_brier": 0.18090241868233994,
+        "calibration_error": 0.010441825276226512
+      },
+      {
+        "candidate": "boosting",
+        "horizon": 3,
+        "learner_macro_brier": 0.1702814230195061,
+        "calibration_error": 0.016586084181438324
+      },
+      {
+        "candidate": "baseline",
+        "horizon": 5,
+        "learner_macro_brier": 0.12982423694661174,
+        "calibration_error": 0.0149274445617199
+      },
+      {
+        "candidate": "boosting",
+        "horizon": 5,
+        "learner_macro_brier": 0.11826621323530147,
+        "calibration_error": 0.019587596243642015
+      }
+    ],
+    "skill_metrics": [
+      {
+        "skill": "MATH-001",
+        "horizon": 3,
+        "examples": 373,
+        "learners": 93,
+        "observed_rate": 0.5227882037533512,
+        "baseline_brier": 0.2104099730132506,
+        "boosting_brier": 0.1932717728152101,
+        "brier_delta": -0.017138200198040493,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-002",
+        "horizon": 3,
+        "examples": 316,
+        "learners": 66,
+        "observed_rate": 0.41455696202531644,
+        "baseline_brier": 0.2031663357825634,
+        "boosting_brier": 0.19749890791759844,
+        "brier_delta": -0.005667427864964963,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-003",
+        "horizon": 3,
+        "examples": 225,
+        "learners": 64,
+        "observed_rate": 0.4266666666666667,
+        "baseline_brier": 0.18737172598274346,
+        "boosting_brier": 0.18087028833502425,
+        "brier_delta": -0.00650143764771921,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-004",
+        "horizon": 3,
+        "examples": 284,
+        "learners": 79,
+        "observed_rate": 0.5704225352112676,
+        "baseline_brier": 0.2120845840265203,
+        "boosting_brier": 0.20704330344243446,
+        "brier_delta": -0.005041280584085844,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-005",
+        "horizon": 3,
+        "examples": 112,
+        "learners": 34,
+        "observed_rate": 0.6160714285714286,
+        "baseline_brier": 0.21991213640477228,
+        "boosting_brier": 0.21097333839802077,
+        "brier_delta": -0.008938798006751514,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-006",
+        "horizon": 3,
+        "examples": 287,
+        "learners": 75,
+        "observed_rate": 0.5609756097560976,
+        "baseline_brier": 0.21590527529088316,
+        "boosting_brier": 0.2135003116950185,
+        "brier_delta": -0.0024049635958646454,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-007",
+        "horizon": 3,
+        "examples": 148,
+        "learners": 35,
+        "observed_rate": 0.4527027027027027,
+        "baseline_brier": 0.20697056148871398,
+        "boosting_brier": 0.20316925844410177,
+        "brier_delta": -0.0038013030446122087,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-001",
+        "horizon": 5,
+        "examples": 358,
+        "learners": 91,
+        "observed_rate": 0.664804469273743,
+        "baseline_brier": 0.19759685863074786,
+        "boosting_brier": 0.18048170903092384,
+        "brier_delta": -0.01711514959982402,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-002",
+        "horizon": 5,
+        "examples": 292,
+        "learners": 60,
+        "observed_rate": 0.589041095890411,
+        "baseline_brier": 0.2063411528667296,
+        "boosting_brier": 0.20544064282086744,
+        "brier_delta": -0.0009005100458621684,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-003",
+        "horizon": 5,
+        "examples": 190,
+        "learners": 55,
+        "observed_rate": 0.6263157894736842,
+        "baseline_brier": 0.20137197676301638,
+        "boosting_brier": 0.18235567198193656,
+        "brier_delta": -0.019016304781079824,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-004",
+        "horizon": 5,
+        "examples": 274,
+        "learners": 75,
+        "observed_rate": 0.7773722627737226,
+        "baseline_brier": 0.15941362550194202,
+        "boosting_brier": 0.15252509923680818,
+        "brier_delta": -0.0068885262651338375,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-005",
+        "horizon": 5,
+        "examples": 108,
+        "learners": 34,
+        "observed_rate": 0.8148148148148148,
+        "baseline_brier": 0.14861421464012767,
+        "boosting_brier": 0.14872811664310262,
+        "brier_delta": 0.00011390200297495268,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-006",
+        "horizon": 5,
+        "examples": 273,
+        "learners": 68,
+        "observed_rate": 0.73992673992674,
+        "baseline_brier": 0.1730944696286817,
+        "boosting_brier": 0.16930977678583878,
+        "brier_delta": -0.0037846928428429127,
+        "passes_gate": true
+      },
+      {
+        "skill": "MATH-007",
+        "horizon": 5,
+        "examples": 137,
+        "learners": 31,
+        "observed_rate": 0.635036496350365,
+        "baseline_brier": 0.20503211729507473,
+        "boosting_brier": 0.19141582680340521,
+        "brier_delta": -0.013616290491669514,
+        "passes_gate": true
+      }
+    ]
+  }
+}
