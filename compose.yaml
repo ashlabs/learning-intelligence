@@ -321,6 +321,37 @@ services:
 
     restart: unless-stopped
 
+  assessment-db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: assessment
+      POSTGRES_USER: assessment_admin
+      POSTGRES_PASSWORD: ${ASSESSMENT_DB_ADMIN_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - assessment-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assessment_admin -d assessment"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  assessment:
+    build:
+      context: ./services/assessment
+    environment:
+      ASSESSMENT_DB_HOST: assessment-db
+      ASSESSMENT_DB_PORT: 5432
+      ASSESSMENT_DB_APP_PASSWORD: ${ASSESSMENT_DB_APP_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:8005:8000"
+    depends_on:
+      assessment-db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   identity-profile-data:
   keycloak-data:
@@ -328,3 +359,4 @@ volumes:
   curriculum-intelligence-db-data:
   curriculum-documents:
   learner-intelligence-db-data:
+  assessment-db-data:
