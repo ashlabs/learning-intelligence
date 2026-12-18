@@ -25,18 +25,18 @@ def test_skill_codes_are_unique():
 
 def test_approved_assistments_skill_identifiers():
     expected = {
-        "MATH-001": 47,
-        "MATH-002": 311,
-        "MATH-003": 277,
-        "MATH-004": 280,
-        "MATH-005": 278,
-        "MATH-006": 279,
-        "MATH-007": 285,
-        "MATH-008": 293,
+        "MATH-001": [47],
+        "MATH-002": [311],
+        "MATH-003": [277],
+        "MATH-004": [280],
+        "MATH-005": [279],
+        "MATH-006": [61, 67],
+        "MATH-007": [310],
+        "MATH-008": [34],
     }
 
     actual = {
-        skill["skill_code"]: skill["external_references"]["assistments_2009_2010"]["skill_id"]
+        skill["skill_code"]: skill["external_references"]["assistments_2009_2010"]["skill_ids"]
         for skill in build_skill_definitions()
     }
 

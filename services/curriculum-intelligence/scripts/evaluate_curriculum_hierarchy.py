@@ -5,12 +5,11 @@ import json
 from pathlib import Path
 from time import perf_counter
 
+from app.core.config import CurriculumGenerationSettings
+from app.extraction.fragment_normalization import NormalizedFragment
 from app.generation.curriculum_hierarchy import (
     CurriculumHierarchyIdentifier,
 )
-
-from app.core.config import CurriculumGenerationSettings
-from app.extraction.fragment_normalization import NormalizedFragment
 from app.llm.factory import create_llm_provider
 from app.prompts.curriculum_hierarchy import HIERARCHY_PROMPT_VERSION
 from app.schemas.curriculum_inventory import FragmentDisposition
