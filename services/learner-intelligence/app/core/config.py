@@ -138,3 +138,22 @@ class OutboxWorkerSettings(BaseSettings):
 
     polling_interval: float = Field(default=1.0, gt=0)
     retry_interval: float = Field(default=5.0, gt=0)
+
+
+class PredictiveIntelligenceSettings(BaseSettings):
+    """Predictive Intelligence service configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="PREDICTIVE_INTELLIGENCE_SERVICE_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://127.0.0.1:8004"
+    timeout: float = Field(default=5.0, gt=0)
+
+    token_url: str = (
+        "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/token"
+    )
+
+    client_id: str = "learner-intelligence-service"
+    client_secret: SecretStr | None = None

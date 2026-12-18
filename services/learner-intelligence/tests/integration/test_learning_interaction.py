@@ -34,6 +34,7 @@ from app.services.learning_interaction import (
     VerifiedInteraction,
     record_verified_interaction,
 )
+from app.services.learning_pace import load_prediction_snapshot
 
 
 @pytest.fixture
@@ -561,3 +562,43 @@ def test_deletion_rollback(
 
     with database_session.begin():
         assert process_deletion_request(database_session, event)
+
+
+def test_prediction_snapshot(database_session, submission, attribution):
+    first_item = uuid4()
+
+    observations = [
+        (first_item, True),
+        (first_item, True),
+        (uuid4(), False),
+        (uuid4(), True),
+    ]
+
+    with database_session.begin():
+        for index, (item_id, correct) in enumerate(observations):
+            current = replace(
+                submission,
+                assessment_attempt_id=uuid4(),
+                item_id=item_id,
+                is_correct=correct,
+                occurred_at=submission.occurred_at + timedelta(seconds=index),
+            )
+
+            record_verified_interaction(
+                database_session,
+                current,
+                [replace(attribution, is_correct=correct)],
+            )
+
+    snapshot = load_prediction_snapshot(
+        database_session,
+        submission.learner_id,
+        attribution.skill_code,
+    )
+
+    assert snapshot.reason is None
+    assert snapshot.state_id is not None
+    assert snapshot.state_revision == 4
+    assert snapshot.features.eligible_opportunities == 3
+    assert snapshot.features.eligible_accuracy == pytest.approx(2 / 3)
+    assert snapshot.features.eligible_fraction == pytest.approx(3 / 4)

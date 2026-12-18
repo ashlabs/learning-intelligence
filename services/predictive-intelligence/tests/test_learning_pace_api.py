@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,10 +10,7 @@ from fastapi.testclient import TestClient
 from app.core import security
 from app.main import create_app
 
-RELEASE = (
-    Path(__file__).resolve().parents[3]
-    / "ml/learning_pace/releases/1.0.0"
-)
+RELEASE = Path(__file__).resolve().parents[3] / "ml/learning_pace/releases/1.0.0"
 
 URL = "/api/v1/internal/learning-pace/predict"
 
@@ -36,9 +33,7 @@ def signed_token(monkeypatch):
     )
 
     jwks_client = SimpleNamespace(
-        get_signing_key_from_jwt=lambda _: SimpleNamespace(
-            key=private_key.public_key()
-        )
+        get_signing_key_from_jwt=lambda _: SimpleNamespace(key=private_key.public_key())
     )
 
     monkeypatch.setattr(
@@ -50,7 +45,7 @@ def signed_token(monkeypatch):
     settings = security.get_authentication_settings()
 
     def make_token(**overrides):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         claims = {
             "sub": "test-service-account",
@@ -130,10 +125,7 @@ def test_prediction(client, signed_token):
 
     assert result["status"] == "available"
     assert result["model_version"] == "learning-pace-1.0.0"
-    assert (
-        0 <= probabilities["within_3"]
-        <= probabilities["within_5"] <= 1
-    )
+    assert 0 <= probabilities["within_3"] <= probabilities["within_5"] <= 1
 
 
 def test_unsupported_skill(client, signed_token):

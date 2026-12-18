@@ -40,6 +40,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Keycloak password is required}
+      KC_HOSTNAME: http://localhost:8080
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -221,6 +222,11 @@ services:
       LEARNER_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
       IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
       CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
+      PREDICTIVE_INTELLIGENCE_SERVICE_BASE_URL: http://predictive-intelligence:8000
+      PREDICTIVE_INTELLIGENCE_SERVICE_TOKEN_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/token
+      PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_ID: learner-intelligence-service
+      PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_SECRET: ${PREDICTIVE_INTELLIGENCE_SERVICE_CLIENT_SECRET:-}
+      PREDICTIVE_INTELLIGENCE_SERVICE_TIMEOUT: 5
     ports:
       - "127.0.0.1:8003:8000"
     depends_on:

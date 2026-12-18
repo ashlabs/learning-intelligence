@@ -36,7 +36,16 @@ class SkillProgress:
     last_evidence_at: datetime | None
 
 
-def calculate_skill_progress(
+@dataclass(frozen=True, slots=True)
+class SkillProgressDetails:
+    """Derived progress and additional prediction-specific evidence."""
+
+    progress: SkillProgress
+    eligible_correct_count: int
+    latest_evidence_eligible: bool
+
+
+def calculate_skill_progress_details(
     observations: Iterable[EvidenceObservation],
 ) -> SkillProgress:
     """Reconstruct progress for one learner and canonical skill."""
@@ -53,6 +62,8 @@ def calculate_skill_progress(
     independent_correct_count = 0
     eligible_count = 0
     streak = 0
+    eligible_correct_count = 0
+    latest_evidence_eligible = False
     attained_at = None
     attained_opportunity = None
     seen_items: set[UUID] = set()
@@ -73,6 +84,7 @@ def calculate_skill_progress(
         seen_items.add(observation.item_id)
 
         eligible = independent and not repeated_item
+        latest_evidence_eligible = eligible
 
         if not eligible:
             streak = 0
@@ -81,6 +93,7 @@ def calculate_skill_progress(
         eligible_count += 1
 
         if observation.is_correct:
+            eligible_correct_count += 1
             streak += 1
         else:
             streak = 0
@@ -89,14 +102,25 @@ def calculate_skill_progress(
             attained_at = observation.occurred_at
             attained_opportunity = eligible_count
 
-    return SkillProgress(
-        total_evidence_count=len(ordered),
-        correct_evidence_count=correct_count,
-        independent_evidence_count=independent_count,
-        independent_correct_count=independent_correct_count,
-        eligible_opportunity_count=eligible_count,
-        current_correct_streak=streak,
-        criterion_attained_at=attained_at,
-        criterion_attained_opportunity=attained_opportunity,
-        last_evidence_at=ordered[-1].occurred_at if ordered else None,
+    return SkillProgressDetails(
+        progress=SkillProgress(
+            total_evidence_count=len(ordered),
+            correct_evidence_count=correct_count,
+            independent_evidence_count=independent_count,
+            independent_correct_count=independent_correct_count,
+            eligible_opportunity_count=eligible_count,
+            current_correct_streak=streak,
+            criterion_attained_at=attained_at,
+            criterion_attained_opportunity=attained_opportunity,
+            last_evidence_at=ordered[-1].occurred_at if ordered else None,
+        ),
+        eligible_correct_count=eligible_correct_count,
+        latest_evidence_eligible=latest_evidence_eligible,
     )
+
+
+def calculate_skill_progress(
+    observations: Iterable[EvidenceObservation],
+) -> SkillProgress:
+    """Reconstruct the persisted learner-skill progress."""
+    return calculate_skill_progress_details(observations).progress

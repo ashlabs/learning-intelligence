@@ -1,5 +1,6 @@
 """Live validation with deterministic synthetic assessment outcomes."""
 
+import subprocess
 from argparse import ArgumentParser
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -26,6 +27,8 @@ for name in (
     parser.add_argument(name, type=UUID)
 
 parser.add_argument("--outbox-validation", action="store_true")
+parser.add_argument("--prediction-validation", action="store_true")
+parser.add_argument("--prediction-skill", default="MATH-007")
 
 args = parser.parse_args()
 
@@ -152,6 +155,204 @@ def submit(data, headers=write_headers, expected=200):
     assert response.status_code == expected, response.text
     return response.json()
 
+
+if args.prediction_validation:
+    target_skill = args.prediction_skill
+
+    assert target_skill in {f"MATH-{i:03d}" for i in range(1, 8)}, (
+        "Select a supported predictive skill"
+    )
+
+    objective, mapping = next(
+        (objective, mapping)
+        for objective, mapping in eligible_mappings(grade, "direct")
+        if mapping.skill_code == target_skill
+    )
+
+    state_url = f"{api}/learners/{args.learner_id}/skills/{target_skill}"
+    prediction_url = f"{state_url}/prediction"
+
+    def get_prediction():
+        response = httpx2.get(
+            prediction_url,
+            headers=read_headers,
+            timeout=15,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def get_state():
+        response = httpx2.get(
+            state_url,
+            headers=read_headers,
+            timeout=15,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def write_attempt(
+        number,
+        correct,
+        item_number=None,
+        assistance="independent",
+    ):
+        data = payload(
+            grade,
+            objective,
+            mapping,
+            100 + number,
+            correct=correct,
+        )
+
+        data["assessment_attempt_id"] = deterministic_id(
+            f"prediction-{target_skill}-attempt",
+            number,
+        )
+
+        data["item_id"] = deterministic_id(
+            f"prediction-{target_skill}-item",
+            item_number if item_number is not None else number,
+        )
+
+        data["assistance_status"] = assistance
+
+        data["skill_outcomes"] = [
+            {
+                "skill_id": str(mapping.skill_id),
+                "is_correct": correct,
+            }
+        ]
+
+        result = submit(data)
+        assert result["attributed_skill_count"] == 1
+
+    def assert_available():
+        result = get_prediction()
+
+        assert result["status"] == "available", result
+        assert result["model_version"] == "learning-pace-1.0.0"
+
+        probabilities = result["probabilities"]
+
+        assert 0 <= probabilities["within_3"] <= probabilities["within_5"] <= 1
+
+        return result
+
+    print(f"\nPrediction validation skill: {target_skill}")
+
+    initial = get_prediction()
+
+    assert initial["reason"] == "no_evidence", (
+        "Use a fresh supported skill with no existing evidence"
+    )
+
+    print("Cold-start prediction abstention: PASS")
+
+    assert httpx2.get(prediction_url, timeout=15).status_code == 401
+
+    print("Unauthenticated access rejected: PASS")
+
+    write_attempt(1, True)
+
+    assert get_prediction()["reason"] == "insufficient_eligible_opportunities"
+
+    print("Insufficient evidence abstention: PASS")
+
+    write_attempt(2, False)
+    write_attempt(3, True)
+
+    first_prediction = assert_available()
+
+    assert get_state()["eligible_opportunity_count"] == 3
+
+    print("Prediction from persisted evidence: PASS")
+    print("First prediction:", first_prediction["probabilities"])
+
+    write_attempt(4, True)
+
+    updated_prediction = assert_available()
+
+    assert updated_prediction["state_revision"] == first_prediction["state_revision"] + 1
+
+    print("Updated evidence and revision correlation: PASS")
+    print("Updated prediction:", updated_prediction["probabilities"])
+
+    # Verify graceful fallback during a controlled local outage.
+    repo_root = Path(__file__).resolve().parents[3]
+
+    try:
+        subprocess.run(
+            ["docker", "compose", "stop", "predictive-intelligence"],
+            cwd=repo_root,
+            check=True,
+        )
+
+        fallback = get_prediction()
+
+        assert fallback["status"] == "unavailable"
+        assert fallback["reason"] == "inference_unavailable"
+        assert fallback["probabilities"] is None
+        assert fallback["state_revision"] == updated_prediction["state_revision"]
+        assert get_state()["eligible_opportunity_count"] == 4
+
+        print("Descriptive fallback during model outage: PASS")
+
+    finally:
+        subprocess.run(
+            [
+                "docker",
+                "compose",
+                "up",
+                "-d",
+                "--no-deps",
+                "--wait",
+                "predictive-intelligence",
+            ],
+            cwd=repo_root,
+            check=True,
+        )
+
+    recovered = assert_available()
+
+    assert recovered["probabilities"] == updated_prediction["probabilities"]
+
+    print("Model recovery: PASS")
+
+    write_attempt(5, True, item_number=4)
+
+    assert get_state()["eligible_opportunity_count"] == 4
+    assert get_prediction()["reason"] == "latest_evidence_ineligible"
+
+    print("Repeated-item exclusion: PASS")
+
+    write_attempt(6, True, assistance="assisted")
+
+    assert get_state()["eligible_opportunity_count"] == 4
+    assert get_prediction()["reason"] == "latest_evidence_ineligible"
+
+    print("Assisted-evidence exclusion: PASS")
+
+    for number in (7, 8, 9):
+        write_attempt(number, True)
+
+    assert get_state()["criterion_attained_opportunity"] == 7
+
+    attained = get_prediction()
+
+    assert attained["status"] == "not_applicable"
+    assert attained["reason"] == "criterion_already_attained"
+    assert attained["probabilities"] is None
+
+    print("First criterion attainment: PASS")
+
+    write_attempt(10, False)
+
+    assert get_prediction()["reason"] == "criterion_already_attained"
+
+    print("Historical criterion preservation: PASS")
+    print("\nEnd-to-end learning pace validation: PASS")
+
+    raise SystemExit(0)
 
 if args.outbox_validation:
     objective, mapping = next(
