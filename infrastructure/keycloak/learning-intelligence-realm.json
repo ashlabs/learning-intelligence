@@ -448,6 +448,11 @@
           "clientRole": true,
           "composite": false
         }
+      ],
+      "predictive-intelligence-api": [
+        {
+          "name": "predict-learning-pace"
+        }
       ]
     }
   },
@@ -529,6 +534,14 @@
         "client": "assessment-service",
         "roles": [
           "submit-verified-interactions"
+        ]
+      }
+    ],
+    "predictive-intelligence-api": [
+      {
+        "client": "learner-intelligence-service",
+        "roles": [
+          "predict-learning-pace"
         ]
       }
     ]
@@ -1050,6 +1063,48 @@
           "consentRequired": false,
           "config": {
             "included.client.audience": "learner-intelligence-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "clientId": "predictive-intelligence-api",
+      "serviceAccountsEnabled": false
+    },
+    {
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "clientId": "learner-intelligence-service",
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "roles",
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "predictive-intelligence-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "predictive-intelligence-api",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "lightweight.claim": "false",
@@ -2825,6 +2880,16 @@
       "clientRoles": {
         "learner-intelligence-api": [
           "submit-verified-interactions"
+        ]
+      }
+    },
+    {
+      "username": "service-account-learner-intelligence-service",
+      "enabled": true,
+      "serviceAccountClientId": "learner-intelligence-service",
+      "clientRoles": {
+        "predictive-intelligence-api": [
+          "predict-learning-pace"
         ]
       }
     }

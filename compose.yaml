@@ -298,6 +298,23 @@ services:
 
     stop_grace_period: 60s
 
+  predictive-intelligence:
+    build:
+      context: ./services/predictive-intelligence
+      additional_contexts:
+        model_release: ./ml/learning_pace/releases/1.0.0
+
+    environment:
+      PREDICTIVE_INTELLIGENCE_MODEL_DIRECTORY: /app/model
+      PREDICTIVE_INTELLIGENCE_AUTH_ISSUER: http://localhost:8080/realms/learning-intelligence
+      PREDICTIVE_INTELLIGENCE_AUTH_AUDIENCE: predictive-intelligence-api
+      PREDICTIVE_INTELLIGENCE_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+
+    ports:
+      - "127.0.0.1:8004:8000"
+
+    restart: unless-stopped
+
 volumes:
   identity-profile-data:
   keycloak-data:
