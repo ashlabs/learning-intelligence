@@ -345,6 +345,9 @@ services:
       ASSESSMENT_DB_HOST: assessment-db
       ASSESSMENT_DB_PORT: 5432
       ASSESSMENT_DB_APP_PASSWORD: ${ASSESSMENT_DB_APP_PASSWORD:?Required}
+      ASSESSMENT_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+      IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
+      CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
     ports:
       - "127.0.0.1:8005:8000"
     depends_on:

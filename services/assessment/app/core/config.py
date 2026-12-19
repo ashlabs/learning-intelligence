@@ -1,6 +1,6 @@
 """Typed configuration for the Assessment Service."""
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -63,3 +63,43 @@ class SchemaOwnerDatabaseSettings(BaseDatabaseSettings):
             port=self.port,
             database=self.name,
         )
+
+
+class AuthenticationSettings(BaseSettings):
+    """OIDC access token validation configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="ASSESSMENT_AUTH_",
+        extra="ignore",
+    )
+
+    issuer: str = "http://localhost:8080/realms/learning-intelligence"
+    audience: str = "assessment-api"
+    jwks_url: str = (
+        "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/certs"
+    )
+    web_client_id: str = "learning-intelligence-web"
+
+
+class IdentityProfileSettings(BaseSettings):
+    """Identity and Profile service configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="IDENTITY_PROFILE_SERVICE_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://127.0.0.1:8001"
+    timeout: float = Field(default=5.0, gt=0)
+
+
+class CurriculumIntelligenceSettings(BaseSettings):
+    """Curriculum Intelligence service configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CURRICULUM_INTELLIGENCE_SERVICE_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://127.0.0.1:8002"
+    timeout: float = Field(default=5.0, gt=0)

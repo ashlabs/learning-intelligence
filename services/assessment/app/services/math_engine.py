@@ -94,8 +94,8 @@ def _evaluate(
     raise MathExpressionError("Unsupported expression")
 
 
-def evaluate_expression(expression: str) -> Fraction:
-    """Evaluate a restricted mathematical expression exactly."""
+def parse_expression(expression: str) -> tuple[str, ast.AST]:
+    """Parse a bounded mathematical expression."""
     if not isinstance(expression, str) or len(expression) > MAX_EXPRESSION_LENGTH:
         raise MathExpressionError("Invalid expression length")
 
@@ -121,4 +121,10 @@ def evaluate_expression(expression: str) -> Fraction:
     if sum(1 for _ in ast.walk(tree)) > MAX_AST_NODES:
         raise MathExpressionError("Expression is too complex")
 
-    return _evaluate(tree.body, source)
+    return source, tree.body
+
+
+def evaluate_expression(expression: str) -> Fraction:
+    """Evaluate a restricted mathematical expression exactly."""
+    source, node = parse_expression(expression)
+    return _evaluate(node, source)
