@@ -1,0 +1,213 @@
+import { keycloak } from './auth'
+
+export interface Learner {
+  learner_id: string
+  display_name: string
+  timezone: string
+  preferred_language: string
+  status: 'active' | 'archived'
+  created_at: string
+  updated_at: string
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  if (!keycloak.authenticated) {
+    throw new Error('Authentication required')
+  }
+
+  await keycloak.updateToken(30)
+
+  if (!keycloak.token) {
+    throw new Error('Unable to obtain an access token')
+  }
+
+  const headers = new Headers(options.headers)
+  headers.set('Authorization', `Bearer ${keycloak.token}`)
+  headers.set('Accept', 'application/json')
+
+  const response = await fetch(path, {
+    ...options,
+    headers,
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    throw new Error(`API request failed (HTTP ${response.status})`)
+  }
+
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('Unexpected API response format')
+  }
+
+  return response.json() as Promise<T>
+}
+
+export async function loadLearners(): Promise<Learner[]> {
+  await apiRequest('/api/identity/v1/accounts/me', {
+    method: 'POST',
+  })
+
+  return apiRequest<Learner[]>('/api/identity/v1/learners')
+}
+
+export interface LearningContext {
+  context_id: string
+  learner_id: string
+  display_name: string
+  context_type: string
+  provider_name: string | null
+  description: string | null
+  status: 'active' | 'archived'
+}
+
+export interface CurriculumAssociation {
+  curriculum_association_id: string
+  curriculum_id: string
+  status: string
+}
+
+export interface LearningObjective {
+  objective_id: string
+  title: string
+  description: string
+  success_criteria: string[]
+}
+
+export interface CurriculumTopic {
+  topic_id: string
+  title: string
+  objectives: LearningObjective[]
+}
+
+export interface CurriculumUnit {
+  unit_id: string
+  title: string
+  topics: CurriculumTopic[]
+}
+
+export interface PublishedCurriculum {
+  curriculum: {
+    curriculum_id: string
+    title: string
+    subject: string
+    grade_level: string | null
+    draft_revision: number
+  }
+  structure: {
+    units: CurriculumUnit[]
+  }
+}
+
+export interface CurriculumEntry {
+  association: CurriculumAssociation
+  published: PublishedCurriculum | null
+  error: string | null
+}
+
+export function loadContexts(learnerId: string) {
+  return apiRequest<LearningContext[]>(
+    `/api/identity/v1/learners/${learnerId}/contexts`,
+  )
+}
+
+export async function loadAssociatedCurricula(
+  learnerId: string,
+  contextId: string,
+): Promise<CurriculumEntry[]> {
+  const path =
+    `/api/curriculum/v1/learners/${learnerId}/contexts/` +
+    `${contextId}/curriculum-associations`
+
+  const associations = await apiRequest<CurriculumAssociation[]>(path)
+
+  return Promise.all(
+    associations.map(async (association) => {
+      try {
+        const response = await apiRequest<{
+          published: PublishedCurriculum
+        }>(
+          `${path}/${association.curriculum_association_id}/published`,
+        )
+
+        return {
+          association,
+          published: response.published,
+          error: null,
+        }
+      } catch (error) {
+        return {
+          association,
+          published: null,
+          error: error instanceof Error ? error.message : 'Unavailable',
+        }
+      }
+    }),
+  )
+}
+
+export interface LearnerSkillProgress {
+  independent_evidence_count: number
+  independent_correct_count: number
+  current_correct_streak: number
+  criterion_attained_at: string | null
+  revision: number
+}
+
+export interface MappedSkillProgress {
+  mapping_id: string
+  skill_id: string
+  skill_code: string
+  state: LearnerSkillProgress | null
+}
+
+export interface ObjectiveProgress {
+  objective_id: string
+  resolution_status: string
+  coverage_status: 'direct' | 'partial' | 'mixed' | 'unavailable'
+  direct_skill_progress: MappedSkillProgress[]
+  partial_skill_progress: MappedSkillProgress[]
+}
+
+export interface CurriculumProgress {
+  curriculum_id: string
+  curriculum_revision: number
+  objectives: ObjectiveProgress[]
+}
+
+export function loadCurriculumProgress(
+  learnerId: string,
+  contextId: string,
+  associationId: string,
+) {
+  const query = new URLSearchParams({
+    context_id: contextId,
+  })
+
+  return apiRequest<CurriculumProgress>(
+    `/api/learner/v1/learners/${learnerId}/curriculum-associations/${associationId}/progress?${query}`,
+  )
+}
+
+export interface LearningPacePrediction {
+  skill_code: string
+  state_revision: number | null
+  status: 'available' | 'not_applicable' | 'unavailable'
+  reason: string | null
+  model_version: string | null
+  probabilities: {
+    within_3: number
+    within_5: number
+  } | null
+}
+
+export function loadLearningPace(
+  learnerId: string,
+  skillCode: string,
+) {
+  return apiRequest<LearningPacePrediction>(
+    `/api/learner/v1/learners/${learnerId}/skills/${skillCode}/prediction`,
+  )
+}

@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react'
+import { loadCurriculumProgress } from '../services/api'
+import type {
+  CurriculumProgress,
+  MappedSkillProgress,
+  PublishedCurriculum,
+} from '../services/api'
+import { LearningPace } from './LearningPace'
+
+interface Props {
+  learnerId: string
+  contextId: string
+  associationId: string
+  published: PublishedCurriculum
+}
+
+function SkillProgress({
+    learnerId,
+    mapping,
+    alignment,
+}: {
+    learnerId: string
+    mapping: MappedSkillProgress
+    alignment: 'Direct' | 'Partial'
+}) {
+  const state = mapping.state
+
+  return (
+    <div className="skill-progress">
+      <strong>{mapping.skill_code}</strong>
+      <span>{alignment} mapping</span>
+
+      {state === null ? (
+        <span>No recorded evidence</span>
+      ) : (
+        <>
+          <span>
+            Independent correct responses:{' '}
+            {state.independent_correct_count}/
+            {state.independent_evidence_count}
+          </span>
+          <span
+            className={
+              state.criterion_attained_at
+                ? 'criterion-attained'
+                : undefined
+            }
+          >
+            {state.criterion_attained_at
+              ? 'Skill criterion attained'
+              : 'Skill criterion not yet attained'}
+          </span>
+        </>
+      )}
+      <LearningPace
+  learnerId={learnerId}
+  skillCode={mapping.skill_code}
+  stateRevision={state?.revision ?? null}
+/>
+    </div>
+  )
+}
+
+export function CurriculumUnits({
+  learnerId,
+  contextId,
+  associationId,
+  published,
+}: Props) {
+  const [progress, setProgress] =
+    useState<CurriculumProgress | null>(null)
+
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const curriculumId = published.curriculum.curriculum_id
+  const revision = published.curriculum.draft_revision
+
+  useEffect(() => {
+    let cancelled = false
+
+    loadCurriculumProgress(learnerId, contextId, associationId)
+      .then((result) => {
+        if (cancelled) return
+
+        if (
+          result.curriculum_id !== curriculumId ||
+          result.curriculum_revision !== revision
+        ) {
+          setError('Curriculum revision mismatch. Refresh the page.')
+          return
+        }
+
+        setProgress(result)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Learner progress is currently unavailable.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [learnerId, contextId, associationId, curriculumId, revision])
+
+  return (
+    <>
+      {loading && <p>Loading learner progress…</p>}
+      {error && <p role="alert">{error}</p>}
+
+      {published.structure.units.map((unit) => (
+        <details className="curriculum-unit" key={unit.unit_id}>
+          <summary>{unit.title}</summary>
+
+          {unit.topics.map((topic) => (
+            <div className="curriculum-topic" key={topic.topic_id}>
+              <h4>{topic.title}</h4>
+
+              <ul>
+                {topic.objectives.map((objective) => {
+                  const result = progress?.objectives.find(
+                    (item) => item.objective_id === objective.objective_id,
+                  )
+
+                  return (
+                    <li key={objective.objective_id}>
+                      {objective.title}
+
+                      {result?.coverage_status === 'unavailable' && (
+                        <p className="progress-note">
+                          No approved canonical skill mapping
+                        </p>
+                      )}
+
+                      {result?.direct_skill_progress.map((mapping) => (
+                        <SkillProgress
+                          key={mapping.mapping_id}
+                          mapping={mapping}
+                          alignment="Direct"
+                          learnerId={learnerId}
+                        />
+                      ))}
+
+                      {result?.partial_skill_progress.map((mapping) => (
+                        <SkillProgress
+                          key={mapping.mapping_id}
+                          mapping={mapping}
+                          alignment="Partial"
+                          learnerId={learnerId}
+                        />
+                      ))}
+
+                      {progress && !result && (
+                        <p className="progress-note">
+                          Progress not available for this objective
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </details>
+      ))}
+    </>
+  )
+}
