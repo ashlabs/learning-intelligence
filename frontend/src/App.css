@@ -1,0 +1,297 @@
+.site-header {
+  min-height: 76px;
+  padding: 16px clamp(24px, 6vw, 88px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #dedfd8;
+  gap: 24px;
+}
+
+.wordmark {
+  color: #20352e;
+  font-weight: 750;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  text-decoration: none;
+}
+
+.wordmark span {
+  font-weight: 400;
+}
+
+.workspace {
+  width: min(960px, 100%);
+  margin-inline: auto;
+  padding: clamp(40px, 8vw, 96px) 24px;
+}
+
+.sign-in {
+  max-width: 550px;
+  padding-top: 60px;
+}
+
+h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.15;
+  letter-spacing: -1.5px;
+}
+
+p {
+  color: #616e65;
+  line-height: 1.6;
+}
+
+.sign-in p,
+.page-heading p {
+  margin-top: 16px;
+}
+
+.primary-button,
+.secondary-button {
+  border-radius: 6px;
+  padding: 12px 20px;
+  font-weight: 600;
+}
+
+.primary-button {
+  border: 1px solid #244c40;
+  background: #244c40;
+  color: #fff;
+  margin-top: 28px;
+}
+
+.primary-button:hover {
+  background: #183b30;
+}
+
+.secondary-button {
+  background: transparent;
+  color: #244c40;
+  border: 1px solid #c6cec6;
+}
+
+.learner-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 36px;
+  border-top: 1px solid #dedfd8;
+}
+
+.learner-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #dedfd8;
+}
+
+.learner-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  background: #deebe1;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+.learner-details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.learner-details h2 {
+  font-size: 18px;
+}
+
+.learner-details p,
+.learner-status {
+  font-size: 13px;
+}
+
+.learner-status {
+  text-transform: capitalize;
+  color: #616e65;
+}
+
+.empty-state {
+  margin-top: 32px;
+}
+
+.error-message {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-left: 3px solid #a33a32;
+  background: #f9ece9;
+  color: #8b342c;
+}
+
+.secondary-button:hover {
+  background: #eef2ed;
+}
+
+@media (max-width: 600px) {
+  .site-header {
+    padding: 16px 20px;
+    gap: 12px;
+  }
+
+  .wordmark {
+    font-size: 18px;
+  }
+
+  .workspace {
+    padding: 36px 20px;
+  }
+
+  .sign-in {
+    padding-top: 24px;
+  }
+
+  .learner-avatar {
+    flex-basis: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .learner-row {
+    gap: 12px;
+  }
+
+  .learner-details p {
+    font-size: 12px;
+  }
+}
+
+.browse-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #dedfd8;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.browse-row:hover {
+  background: #eef1e9;
+}
+
+.row-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.row-subtitle {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #616e65;
+}
+
+.text-button {
+  padding: 0;
+  margin-bottom: 24px;
+  border: 0;
+  background: transparent;
+  color: #397469;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.workspace-section {
+  margin-top: 36px;
+}
+
+.workspace-section > h2 {
+  margin-bottom: 16px;
+}
+
+.curriculum-panel {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid #dedfd8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.curriculum-panel h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.curriculum-unit {
+  margin-top: 16px;
+  border-top: 1px solid #dedfd8;
+}
+
+.curriculum-unit summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.curriculum-topic {
+  padding-left: 16px;
+}
+
+.curriculum-topic h4 {
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+
+.curriculum-topic li {
+  padding: 4px 0;
+  line-height: 1.6;
+  color: #616e65;
+}
+
+.skill-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 16px;
+  padding: 12px 16px;
+  background: #edf2ee;
+  border-left: 3px solid #9cb5a5;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.criterion-attained {
+  color: #286743;
+  font-weight: 600;
+}
+
+.progress-note {
+  color: #6b746e;
+  font-size: 0.875rem;
+}
+
+.learning-pace {
+  margin-top: 8px;
+}
+
+.pace-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #cddbd3;
+}
+
+.pace-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pace-estimate progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #52836d;
+}
