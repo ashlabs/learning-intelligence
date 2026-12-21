@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.assessment_item import router as assessment_item_router
+from app.api.assessment_presentation import router as presentation_router
 from app.api.health import router as health_router
 from app.api.question_generation import router as question_generation_router
 from app.core.config import DatabaseSettings
@@ -41,5 +42,6 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(assessment_item_router)
     application.include_router(question_generation_router)
+    application.include_router(presentation_router)
 
     return application

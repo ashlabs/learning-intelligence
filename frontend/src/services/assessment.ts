@@ -149,3 +149,107 @@ export function retireAssessmentItem(itemId: string) {
     { method: 'POST' },
   )
 }
+
+export interface PresentationScope {
+  learnerId: string
+  contextId: string
+  associationId: string
+}
+
+export interface AssessmentPresentation {
+  presentation_id: string
+  item_id: string
+  difficulty: AssessmentItem['difficulty']
+  question_type: QuestionType
+  status: 'active' | 'completed'
+  question_content: {
+    prompt: string
+    instructions: string[]
+    choices: { choice_id: string; text: string }[]
+    required_unit: string | null
+  }
+}
+
+export type LearnerAnswer =
+  | MathResponse
+  | { choice_id: string }
+
+export interface AssessmentAttempt {
+  assessment_attempt_id: string
+  grading_status: 'verified' | 'invalid' | 'unverifiable'
+  grading_reason: string
+  is_correct: boolean | null
+  assistance_status: 'independent' | 'assisted' | 'unknown'
+  evidence_status: 'pending' | 'submitted' | 'not_eligible'
+}
+
+export interface AssistanceEvent {
+  assistance_id: string
+  assistance_type: string
+  sequence_number: number
+  content: {
+    message: string
+    steps: string[]
+    reveals_solution: boolean
+  }
+}
+
+function presentationPath(scope: PresentationScope) {
+  return (
+    `/api/assessment/v1/learners/${scope.learnerId}` +
+    `/contexts/${scope.contextId}` +
+    `/curriculum-associations/${scope.associationId}` +
+    '/assessment-presentations'
+  )
+}
+
+function postRequest<T>(path: string, body: object) {
+  return apiRequest<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function startPractice(
+  scope: PresentationScope,
+  request: {
+    curriculum_revision: number
+    objective_id: string
+    skill_id: string
+    difficulty: AssessmentItem['difficulty']
+    activity_type: 'practice'
+    allow_repeat: boolean
+  },
+) {
+  return postRequest<AssessmentPresentation>(
+    presentationPath(scope),
+    request,
+  )
+}
+
+export function submitPracticeAnswer(
+  scope: PresentationScope,
+  presentationId: string,
+  attemptId: string,
+  answer: LearnerAnswer,
+) {
+  return postRequest<AssessmentAttempt>(
+    `${presentationPath(scope)}/${presentationId}/attempts`,
+    {
+      assessment_attempt_id: attemptId,
+      answer,
+    },
+  )
+}
+
+export function requestPracticeAssistance(
+  scope: PresentationScope,
+  presentationId: string,
+  assistanceId: string,
+) {
+  return postRequest<AssistanceEvent>(
+    `${presentationPath(scope)}/${presentationId}/assistance`,
+    { assistance_id: assistanceId },
+  )
+}

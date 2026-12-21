@@ -27,6 +27,10 @@ from app.schemas.assessment_item import (
     AssessmentItemDraft,
     AssessmentItemListResponse,
 )
+from app.services.answer_access import (
+    lock_answer_access,
+    record_answer_access,
+)
 from app.services.item_admission import (
     ItemNotFoundError,
     ItemScopeError,
@@ -161,6 +165,7 @@ def create(
     """Create an instructor-provided item draft."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         scope = _resolve_scope(request, account, access_token)
 
         item = create_item_draft(
@@ -170,6 +175,7 @@ def create(
             origin=ItemOrigin.INSTRUCTOR_PROVIDED,
             account_id=account.account_id,
         )
+        record_answer_access(session, account.account_id, (item.item_id,))
         session.commit()
 
         return item
@@ -190,6 +196,7 @@ def list_items(
     """List authored questions for an authorized curriculum."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         _authorize_curriculum_read(
             access_token,
             account.account_id,
@@ -223,6 +230,13 @@ def list_items(
             .offset(offset)
         ).all()
 
+        record_answer_access(
+            session,
+            account.account_id,
+            (item.item_id for item in items),
+        )
+        session.commit()
+
         return AssessmentItemListResponse(
             items=[AssessmentItemAuthorResponse.model_validate(item) for item in items],
             total=total or 0,
@@ -244,6 +258,7 @@ def retrieve(
     """Retrieve an instructor-owned question."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         item = _owned_item(session, item_id, account.account_id)
 
         _authorize_curriculum_read(
@@ -253,6 +268,8 @@ def retrieve(
             item.curriculum_revision,
         )
 
+        record_answer_access(session, account.account_id, (item.item_id,))
+        session.commit()
         return item
 
 
@@ -270,6 +287,7 @@ def revise(
     """Revise a draft or rejected item."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         existing = _owned_item(session, item_id, account.account_id)
         scope = _resolve_scope(existing, account, access_token)
 
@@ -280,6 +298,7 @@ def revise(
             scope,
         )
 
+        record_answer_access(session, account.account_id, (item.item_id,))
         session.commit()
         return item
 
@@ -297,11 +316,13 @@ def verify(
     """Independently verify a question against its approved scope."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         existing = _owned_item(session, item_id, account.account_id)
         scope = _resolve_scope(existing, account, access_token)
 
         item = verify_item_draft(session, item_id, scope)
 
+        record_answer_access(session, account.account_id, (item.item_id,))
         session.commit()
         return item
 
@@ -319,10 +340,12 @@ def retire(
     """Retire a previously validated question."""
 
     with _item_errors():
+        lock_answer_access(session, account.account_id)
         existing = _owned_item(session, item_id, account.account_id)
         scope = _resolve_scope(existing, account, access_token)
 
         item = retire_item(session, item_id, scope)
 
+        record_answer_access(session, account.account_id, (item.item_id,))
         session.commit()
         return item

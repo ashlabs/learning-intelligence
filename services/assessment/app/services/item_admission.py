@@ -21,6 +21,7 @@ from app.schemas.assessment_item import (
     SourceSegmentReference,
 )
 from app.schemas.math_item import MathItemCandidate
+from app.services.answer_access import initialize_answer_tracking
 from app.services.math_difficulty import (
     DifficultyError,
     classify_math_difficulty,
@@ -121,7 +122,7 @@ def _set_candidate(
     item.verification_metadata = None
 
 
-def _load_candidate(item: AssessmentItem) -> MathItemCandidate:
+def load_item_candidate(item: AssessmentItem) -> MathItemCandidate:
     payload = dict(item.answer_specification)
 
     if {"question_type", "problem"} & payload.keys():
@@ -175,6 +176,8 @@ def create_item_draft(
 
     session.add(item)
     session.flush()
+
+    initialize_answer_tracking(session, item)
 
     return item
 
@@ -238,7 +241,7 @@ def verify_item_draft(
         return _reject(session, item, "objective_policy_unavailable")
 
     try:
-        candidate = _load_candidate(item)
+        candidate = load_item_candidate(item)
     except ValidationError, ValueError:
         return _reject(session, item, "invalid_candidate")
 

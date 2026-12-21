@@ -439,3 +439,80 @@ button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.practice-launch {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+.practice-panel {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.practice-panel .text-button {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
+.practice-question {
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid #c6cec6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.practice-question h3 {
+  margin: 16px 0;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.practice-question form {
+  margin-top: 20px;
+}
+
+.practice-question fieldset {
+  border: 1px solid #c6cec6;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.practice-question input[type="radio"] {
+  width: auto;
+}
+
+.practice-feedback {
+  padding: 16px;
+  border-left: 3px solid #bd9455;
+  background: #f7f2e7;
+  border-radius: 4px;
+}
+
+.practice-feedback.correct {
+  border-left-color: #52836d;
+  background: #e8f2ea;
+}
+
+.practice-tutoring {
+  padding: 20px;
+  background: #edf2ee;
+  border-radius: 8px;
+}
+
+.tutoring-event {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #cddbd3;
+}
+
+.tutoring-event strong {
+  color: #244c40;
+  text-transform: capitalize;
+}
+
+.tutoring-event ol {
+  padding-left: 24px;
+}

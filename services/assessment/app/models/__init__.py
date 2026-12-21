@@ -1,6 +1,17 @@
 """Assessment Service persistence models."""
 
+from app.models.assessment_answer_access import AssessmentAnswerAccess
+from app.models.assessment_attempt import AssessmentAttempt
 from app.models.assessment_item import AssessmentItem
+from app.models.assessment_presentation import AssessmentPresentation
+from app.models.assistance_event import AssistanceEvent
 from app.models.generation_job import GenerationJob
 
-__all__ = ["AssessmentItem", "GenerationJob"]
+__all__ = [
+    "AssessmentAnswerAccess",
+    "AssessmentAttempt",
+    "AssessmentItem",
+    "AssessmentPresentation",
+    "AssistanceEvent",
+    "GenerationJob",
+]

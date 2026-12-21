@@ -1,6 +1,6 @@
 from copy import deepcopy
 from unittest.mock import Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -11,7 +11,14 @@ from app.api.dependencies import get_active_account, get_user_access_token
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import ActiveAccount
 from app.main import create_app
-from app.models.assessment_item import AssessmentItem
+from app.models.assessment_answer_access import AssessmentAnswerAccess
+from app.models.assessment_item import AssessmentItem, ItemOrigin, ItemStatus
+from app.schemas.assessment_item import AssessmentItemDraft
+from app.services.item_admission import (
+    ResolvedAssessmentScope,
+    create_item_draft,
+    verify_item_draft,
+)
 
 BASE_URL = "/api/v1/assessment-items"
 
@@ -404,3 +411,713 @@ def test_generation_dependency_failure(authoring_client):
     )
 
     assert response.status_code == 503
+
+
+@pytest.fixture
+def presentation_client(authoring_client):
+    client, draft, published, upstream = authoring_client
+
+    item_id = create_item(client, draft)
+
+    response = client.post(f"{BASE_URL}/{item_id}/verify")
+    assert response.json()["status"] == "validated"
+
+    learner_id = str(uuid4())
+    context_id = str(uuid4())
+    association_id = str(uuid4())
+
+    learner = {
+        "learner_id": learner_id,
+        "status": "active",
+    }
+
+    context = {
+        "context_id": context_id,
+        "learner_id": learner_id,
+        "status": "active",
+    }
+
+    association = {
+        "curriculum_association_id": association_id,
+        "curriculum_id": draft["curriculum_id"],
+        "learning_context_id": context_id,
+        "status": "active",
+    }
+
+    learner_path = f"/api/v1/learners/{learner_id}"
+    context_path = f"{learner_path}/contexts/{context_id}"
+    association_path = f"{context_path}/curriculum-associations/{association_id}"
+
+    responses = {
+        learner_path: learner,
+        context_path: context,
+        f"{association_path}/published": {
+            "learner_id": learner_id,
+            "association": association,
+            "published": published,
+        },
+        f"/api/v1/curricula/{draft['curriculum_id']}/published": published,
+    }
+
+    def retrieve(url, **_kwargs):
+        for path, data in responses.items():
+            if url.endswith(path):
+                return httpx2.Response(200, json=data)
+
+        return httpx2.Response(404)
+
+    upstream.side_effect = retrieve
+
+    return {
+        "client": client,
+        "path": f"{association_path}/assessment-presentations",
+        "item_id": item_id,
+        "draft": draft,
+        "learner": learner,
+        "context": context,
+        "association": association,
+        "published": published,
+        "responses": responses,
+        "payload": {
+            "curriculum_revision": draft["curriculum_revision"],
+            "objective_id": draft["objective_id"],
+            "skill_id": draft["skill_id"],
+            "difficulty": draft["difficulty"],
+        },
+    }
+
+
+def test_presentation_delivery(presentation_client):
+    data = presentation_client
+
+    response = data["client"].post(
+        data["path"],
+        json=data["payload"],
+    )
+
+    assert response.status_code == 201, response.text
+
+    presentation = response.json()
+
+    assert presentation["item_id"] == data["item_id"]
+    assert presentation["status"] == "active"
+    assert presentation["question_content"]["prompt"] == "Evaluate: 2+3"
+
+    assert (
+        not {
+            "answer_specification",
+            "verification_specification",
+            "verification_metadata",
+            "generation_metadata",
+            "requested_by_account_id",
+        }
+        & presentation.keys()
+    )
+
+    response = data["client"].get(f"{data['path']}/{presentation['presentation_id']}")
+
+    assert response.status_code == 200
+    assert response.json() == presentation
+
+
+def test_presentation_repetition_policy(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    first = client.post(data["path"], json=data["payload"])
+    assert first.status_code == 201
+
+    second = client.post(data["path"], json=data["payload"])
+    assert second.status_code == 409
+
+    repeated = client.post(
+        data["path"],
+        json={**data["payload"], "allow_repeat": True},
+    )
+
+    assert repeated.status_code == 201
+    assert repeated.json()["item_id"] == first.json()["item_id"]
+    assert repeated.json()["presentation_id"] != first.json()["presentation_id"]
+
+
+def test_presentation_requires_matching_difficulty(presentation_client):
+    data = presentation_client
+
+    response = data["client"].post(
+        data["path"],
+        json={**data["payload"], "difficulty": "advanced"},
+    )
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "resource",
+    ["learner", "context", "association"],
+)
+def test_presentation_requires_active_scope(presentation_client, resource):
+    data = presentation_client
+    data[resource]["status"] = "archived"
+
+    response = data["client"].post(
+        data["path"],
+        json=data["payload"],
+    )
+
+    assert response.status_code == 409
+
+
+def test_presentation_revision_mismatch(presentation_client):
+    data = presentation_client
+
+    response = data["client"].post(
+        data["path"],
+        json={**data["payload"], "curriculum_revision": 99},
+    )
+
+    assert response.status_code == 409
+
+
+def test_inconsistent_presentation_association(presentation_client):
+    data = presentation_client
+
+    data["association"]["learning_context_id"] = str(uuid4())
+
+    response = data["client"].post(
+        data["path"],
+        json=data["payload"],
+    )
+
+    assert response.status_code == 503
+
+
+def test_presentation_other_account_denied(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    response = client.post(data["path"], json=data["payload"])
+    assert response.status_code == 201
+
+    presentation_id = response.json()["presentation_id"]
+
+    client.app.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    assert client.get(f"{data['path']}/{presentation_id}").status_code == 404
+
+
+def test_retired_item_not_presented(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    response = client.post(f"{BASE_URL}/{data['item_id']}/retire")
+
+    assert response.status_code == 200
+
+    response = client.post(data["path"], json=data["payload"])
+
+    assert response.status_code == 409
+
+
+def test_presentation_prefers_unseen_question(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    first = client.post(data["path"], json=data["payload"])
+    assert first.status_code == 201
+
+    draft = deepcopy(data["draft"])
+    draft["candidate"]["problem"]["expression"] = "2+4"
+    draft["candidate"]["proposed_answer"]["value"] = "6"
+
+    item_id = create_item(client, draft)
+
+    response = client.post(f"{BASE_URL}/{item_id}/verify")
+    assert response.json()["status"] == "validated"
+
+    second = client.post(
+        data["path"],
+        json={**data["payload"], "allow_repeat": True},
+    )
+
+    assert second.status_code == 201
+    assert second.json()["item_id"] == item_id
+
+
+def test_cross_curriculum_duplicate_excluded(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    first = client.post(data["path"], json=data["payload"])
+    assert first.status_code == 201
+
+    curriculum_id = str(uuid4())
+    objective_id = str(uuid4())
+    association_id = str(uuid4())
+
+    published = deepcopy(data["published"])
+    published["curriculum"]["curriculum_id"] = curriculum_id
+    published["structure"]["curriculum_id"] = curriculum_id
+    published["skill_mappings"]["curriculum_id"] = curriculum_id
+
+    published["structure"]["units"][0]["topics"][0]["objectives"][0]["objective_id"] = objective_id
+
+    published["skill_mappings"]["objectives"][0]["objective_id"] = objective_id
+
+    draft = deepcopy(data["draft"])
+    draft["curriculum_id"] = curriculum_id
+    draft["objective_id"] = objective_id
+
+    data["responses"][f"/api/v1/curricula/{curriculum_id}/published"] = published
+
+    item_id = create_item(client, draft)
+
+    response = client.post(f"{BASE_URL}/{item_id}/verify")
+    assert response.json()["status"] == "validated"
+
+    association = {
+        **data["association"],
+        "curriculum_id": curriculum_id,
+        "curriculum_association_id": association_id,
+    }
+
+    path = data["path"].removesuffix("/assessment-presentations")
+    path = f"{path.rsplit('/', 1)[0]}/{association_id}"
+
+    data["responses"][f"{path}/published"] = {
+        "learner_id": data["learner"]["learner_id"],
+        "association": association,
+        "published": published,
+    }
+
+    response = client.post(
+        f"{path}/assessment-presentations",
+        json={**data["payload"], "objective_id": objective_id},
+    )
+
+    assert response.status_code == 409
+
+
+def attempt_path(data):
+    response = data["client"].post(
+        data["path"],
+        json=data["payload"],
+    )
+
+    assert response.status_code == 201
+
+    return f"{data['path']}/{response.json()['presentation_id']}/attempts"
+
+
+def attempt_request(value):
+    return {
+        "assessment_attempt_id": str(uuid4()),
+        "answer": {"value": value},
+    }
+
+
+def test_correct_attempt_and_idempotency(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    path = attempt_path(data)
+
+    payload = attempt_request("5")
+
+    first = client.post(path, json=payload)
+
+    assert first.status_code == 200, first.text
+    assert first.json()["grading_status"] == "verified"
+    assert first.json()["is_correct"] is True
+    assert first.json()["evidence_status"] == "pending"
+    assert first.json()["assistance_status"] == "unknown"
+
+    replay = client.post(path, json=payload)
+
+    assert replay.status_code == 200
+    assert replay.json() == first.json()
+
+    conflicting = client.post(
+        path,
+        json={**payload, "answer": {"value": "6"}},
+    )
+
+    assert conflicting.status_code == 409
+
+    presentation = client.get(path.removesuffix("/attempts"))
+
+    assert presentation.json()["status"] == "completed"
+
+    assert client.post(path, json=attempt_request("5")).status_code == 409
+
+
+def test_incorrect_then_correct_attempt(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    path = attempt_path(data)
+
+    first = client.post(path, json=attempt_request("6"))
+
+    assert first.status_code == 200
+    assert first.json()["grading_status"] == "verified"
+    assert first.json()["is_correct"] is False
+    assert first.json()["evidence_status"] == "pending"
+
+    presentation = client.get(path.removesuffix("/attempts"))
+
+    assert presentation.json()["status"] == "active"
+
+    second = client.post(path, json=attempt_request("5"))
+
+    assert second.status_code == 200
+    assert second.json()["is_correct"] is True
+    assert second.json()["assessment_attempt_id"] != first.json()["assessment_attempt_id"]
+
+
+def test_malformed_answer_not_evidence(presentation_client):
+    data = presentation_client
+    path = attempt_path(data)
+
+    response = data["client"].post(
+        path,
+        json=attempt_request("abc"),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["grading_status"] == "invalid"
+    assert response.json()["is_correct"] is None
+    assert response.json()["evidence_status"] == "not_eligible"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("is_correct", True),
+        ("grading_status", "verified"),
+        ("assistance_status", "independent"),
+    ],
+)
+def test_client_cannot_supply_grading(
+    presentation_client,
+    field,
+    value,
+):
+    data = presentation_client
+    path = attempt_path(data)
+
+    response = data["client"].post(
+        path,
+        json={**attempt_request("5"), field: value},
+    )
+
+    assert response.status_code == 422
+
+
+def test_other_account_cannot_submit_attempt(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    path = attempt_path(data)
+
+    client.app.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    assert (
+        client.post(
+            path,
+            json=attempt_request("5"),
+        ).status_code
+        == 404
+    )
+
+
+def test_progressive_assistance_delivery(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data).removesuffix("/attempts") + "/assistance"
+
+    stages = [
+        "guiding_question",
+        "conceptual_hint",
+        "procedural_hint",
+        "worked_explanation",
+    ]
+
+    for sequence, stage in enumerate(stages, start=1):
+        payload = {"assistance_id": str(uuid4())}
+
+        response = client.post(path, json=payload)
+
+        assert response.status_code == 200, response.text
+
+        event = response.json()
+
+        assert event["sequence_number"] == sequence
+        assert event["assistance_type"] == stage
+        assert event["content"]["reveals_solution"] is (sequence == 4)
+
+        replay = client.post(path, json=payload)
+
+        assert replay.json() == event
+
+    history = client.get(path)
+
+    assert history.status_code == 200
+    assert len(history.json()) == 4
+
+    assert (
+        client.post(
+            path,
+            json={"assistance_id": str(uuid4())},
+        ).status_code
+        == 409
+    )
+
+
+def test_assistance_changes_subsequent_attempts(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data)
+    assistance_path = path.removesuffix("/attempts") + "/assistance"
+
+    first_payload = attempt_request("6")
+
+    first = client.post(path, json=first_payload)
+
+    assert first.json()["assistance_status"] == "unknown"
+
+    hint_payload = {"assistance_id": str(uuid4())}
+
+    hint = client.post(assistance_path, json=hint_payload)
+
+    assert hint.status_code == 200
+
+    second = client.post(path, json=attempt_request("5"))
+
+    assert second.json()["is_correct"] is True
+    assert second.json()["assistance_status"] == "assisted"
+
+    replay = client.post(path, json=first_payload)
+
+    assert replay.json() == first.json()
+
+    assert (
+        client.post(
+            assistance_path,
+            json=hint_payload,
+        ).json()
+        == hint.json()
+    )
+
+    assert (
+        client.post(
+            assistance_path,
+            json={"assistance_id": str(uuid4())},
+        ).status_code
+        == 409
+    )
+
+
+def test_assistance_exposure_across_presentations(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data).removesuffix("/attempts")
+
+    hint = client.post(
+        f"{path}/assistance",
+        json={"assistance_id": str(uuid4())},
+    )
+
+    assert hint.status_code == 200
+
+    repeated = client.post(
+        data["path"],
+        json={**data["payload"], "allow_repeat": True},
+    )
+
+    assert repeated.status_code == 201
+
+    presentation_id = repeated.json()["presentation_id"]
+
+    result = client.post(
+        f"{data['path']}/{presentation_id}/attempts",
+        json=attempt_request("5"),
+    )
+
+    assert result.status_code == 200
+    assert result.json()["assistance_status"] == "assisted"
+
+
+def test_client_cannot_skip_assistance_stages(presentation_client):
+    data = presentation_client
+    path = attempt_path(data).removesuffix("/attempts")
+
+    response = data["client"].post(
+        f"{path}/assistance",
+        json={
+            "assistance_id": str(uuid4()),
+            "assistance_type": "worked_explanation",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_other_account_cannot_request_assistance(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data).removesuffix("/attempts")
+
+    client.app.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    assert (
+        client.post(
+            f"{path}/assistance",
+            json={"assistance_id": str(uuid4())},
+        ).status_code
+        == 404
+    )
+
+
+def create_unexposed_ai_item(data, database_session):
+    draft = deepcopy(data["draft"])
+
+    draft["difficulty"] = "standard"
+    draft["candidate"]["problem"]["expression"] = "-8+3"
+    draft["candidate"]["proposed_answer"]["value"] = "-5"
+
+    scope = ResolvedAssessmentScope(
+        curriculum_id=UUID(draft["curriculum_id"]),
+        curriculum_revision=draft["curriculum_revision"],
+        objective_id=UUID(draft["objective_id"]),
+        curriculum_status="approved",
+        subject="Mathematics",
+        skill_id=UUID(draft["skill_id"]),
+        alignment_type="direct",
+        classification_skill_code="MATH-003",
+    )
+
+    account_id = UUID(data["published"]["curriculum"]["created_by_account_id"])
+
+    item = create_item_draft(
+        database_session,
+        AssessmentItemDraft.model_validate(draft),
+        scope,
+        origin=ItemOrigin.AI_GENERATED,
+        account_id=account_id,
+    )
+
+    item = verify_item_draft(database_session, item.item_id, scope)
+
+    assert item.status == ItemStatus.VALIDATED
+
+    return item, account_id
+
+
+def submit_ai_attempt(data):
+    response = data["client"].post(
+        data["path"],
+        json={**data["payload"], "difficulty": "standard"},
+    )
+
+    assert response.status_code == 201, response.text
+
+    presentation_id = response.json()["presentation_id"]
+
+    result = data["client"].post(
+        f"{data['path']}/{presentation_id}/attempts",
+        json=attempt_request("-5"),
+    )
+
+    assert result.status_code == 200, result.text
+
+    return result.json()
+
+
+def test_unexposed_ai_answer_is_independent(
+    presentation_client,
+    database_session,
+):
+    data = presentation_client
+
+    item, account_id = create_unexposed_ai_item(data, database_session)
+
+    result = submit_ai_attempt(data)
+
+    assert result["is_correct"] is True
+    assert result["assistance_status"] == "independent"
+
+    access = database_session.get(
+        AssessmentAnswerAccess,
+        (item.item_id, account_id),
+        populate_existing=True,
+    )
+
+    assert access.exposed_at is not None
+
+
+def test_author_read_prevents_independence(
+    presentation_client,
+    database_session,
+):
+    data = presentation_client
+
+    item, _ = create_unexposed_ai_item(data, database_session)
+
+    response = data["client"].get(f"{BASE_URL}/{item.item_id}")
+
+    assert response.status_code == 200
+
+    result = submit_ai_attempt(data)
+
+    assert result["assistance_status"] == "unknown"
+
+
+def test_question_bank_list_prevents_independence(
+    presentation_client,
+    database_session,
+):
+    data = presentation_client
+
+    create_unexposed_ai_item(data, database_session)
+
+    response = data["client"].get(
+        BASE_URL,
+        params=list_params(data["draft"]),
+    )
+
+    assert response.status_code == 200
+
+    result = submit_ai_attempt(data)
+
+    assert result["assistance_status"] == "unknown"
+
+
+def test_missing_exposure_record_is_unknown(
+    presentation_client,
+    database_session,
+):
+    data = presentation_client
+
+    item, account_id = create_unexposed_ai_item(data, database_session)
+
+    access = database_session.get(
+        AssessmentAnswerAccess,
+        (item.item_id, account_id),
+    )
+
+    database_session.delete(access)
+    database_session.flush()
+
+    result = submit_ai_attempt(data)
+
+    assert result["assistance_status"] == "unknown"

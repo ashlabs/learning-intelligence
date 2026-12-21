@@ -151,6 +151,27 @@ def resolve_authoring_context(
         curriculum_id,
     )
 
+    return resolve_published_context(
+        published,
+        account_id=account_id,
+        curriculum_id=curriculum_id,
+        curriculum_revision=curriculum_revision,
+        objective_id=objective_id,
+        skill_id=skill_id,
+    )
+
+
+def resolve_published_context(
+    published: PublishedCurriculumReference,
+    *,
+    curriculum_id: UUID,
+    curriculum_revision: int,
+    objective_id: UUID,
+    skill_id: UUID | None,
+    account_id: UUID | None = None,
+) -> ResolvedAuthoringContext:
+    """Validate assessment scope against authoritative published content."""
+
     curriculum = published.curriculum
     structure = published.structure
     mappings = published.skill_mappings
@@ -167,7 +188,7 @@ def resolve_authoring_context(
             "Inconsistent published curriculum response",
         )
 
-    if curriculum.created_by_account_id != account_id:
+    if account_id is not None and curriculum.created_by_account_id != account_id:
         raise CurriculumIntegrationError(
             403,
             "Curriculum ownership required",
