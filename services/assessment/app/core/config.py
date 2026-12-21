@@ -103,3 +103,22 @@ class CurriculumIntelligenceSettings(BaseSettings):
 
     base_url: str = "http://127.0.0.1:8002"
     timeout: float = Field(default=5.0, gt=0)
+
+
+class AssessmentGenerationSettings(BaseSettings):
+    """Configuration for assessment-specific LLM generation."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="ASSESSMENT_GENERATION_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://localhost:11434"
+    model: str = "gemma4:12b-mlx"
+    timeout_seconds: float = Field(default=120, gt=0)
+    context_window: int = Field(default=16384, gt=0)
+    max_output_tokens: int = Field(default=2048, gt=0)
+    temperature: float = Field(default=0.2, ge=0, le=2)
+    seed: int = 42
+    thinking: bool = False
+    max_corrective_retries: int = Field(default=2, ge=0, le=5)

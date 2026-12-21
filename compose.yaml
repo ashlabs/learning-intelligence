@@ -348,6 +348,7 @@ services:
       ASSESSMENT_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
       IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
       CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
+      ASSESSMENT_GENERATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
     ports:
       - "127.0.0.1:8005:8000"
     depends_on:
@@ -376,6 +377,30 @@ services:
       retries: 5
 
     restart: unless-stopped
+
+  assessment-generation-worker:
+    build:
+      context: ./services/assessment
+
+    command: ["python", "-m", "app.workers.generation_worker"]
+
+    environment:
+      ASSESSMENT_DB_HOST: assessment-db
+      ASSESSMENT_DB_PORT: 5432
+      ASSESSMENT_DB_APP_PASSWORD: ${ASSESSMENT_DB_APP_PASSWORD:?Required}
+
+      ASSESSMENT_GENERATION_BASE_URL: http://host.docker.internal:11434
+      ASSESSMENT_GENERATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
+
+    depends_on:
+      assessment-db:
+        condition: service_healthy
+
+    healthcheck:
+      disable: true
+
+    restart: unless-stopped
+    stop_grace_period: 135s
 
 volumes:
   identity-profile-data:
