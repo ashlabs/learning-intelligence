@@ -3,6 +3,7 @@ import type { Learner } from './services/api'
 import { signIn, signOut } from './services/auth'
 import './App.css'
 import LearnerBrowser from './components/LearnerBrowser'
+import QuestionBank from './components/QuestionBank'
 
 export type AppState =
   | { status: 'loading' }
@@ -12,6 +13,7 @@ export type AppState =
 
 export default function App({ state }: { state: AppState }) {
   const [actionError, setActionError] = useState('')
+  const [workspace, setWorkspace] = useState<'learners' | 'questions'>('learners')
 
   async function authenticate(action: () => Promise<void>) {
     setActionError('')
@@ -65,7 +67,29 @@ export default function App({ state }: { state: AppState }) {
         )}
 
         {state.status === 'ready' && (
-          <LearnerBrowser learners={state.learners} />
+          <>
+            <nav className="workspace-navigation" aria-label="Workspace">
+              <button
+                aria-pressed={workspace === 'learners'}
+                onClick={() => setWorkspace('learners')}
+              >
+                Learners
+              </button>
+
+              <button
+                aria-pressed={workspace === 'questions'}
+                onClick={() => setWorkspace('questions')}
+              >
+                Question Bank
+              </button>
+            </nav>
+
+            {workspace === 'learners' ? (
+              <LearnerBrowser learners={state.learners} />
+            ) : (
+              <QuestionBank />
+            )}
+          </>
         )}
 
         {actionError && <p className="error-message" role="alert">{actionError}</p>}

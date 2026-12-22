@@ -6,6 +6,8 @@ import type {
   PublishedCurriculum,
 } from '../services/api'
 import { LearningPace } from './LearningPace'
+import { PracticePanel } from './PracticePanel'
+import type { PracticeTarget } from './PracticePanel'
 
 interface Props {
   learnerId: string
@@ -15,13 +17,15 @@ interface Props {
 }
 
 function SkillProgress({
-    learnerId,
-    mapping,
-    alignment,
+  learnerId,
+  mapping,
+  alignment,
+  onPractice,
 }: {
-    learnerId: string
-    mapping: MappedSkillProgress
-    alignment: 'Direct' | 'Partial'
+  learnerId: string
+  mapping: MappedSkillProgress
+  alignment: 'Direct' | 'Partial'
+  onPractice: () => void
 }) {
   const state = mapping.state
 
@@ -34,6 +38,11 @@ function SkillProgress({
         <span>No recorded evidence</span>
       ) : (
         <>
+          <span>
+            All verified correct responses:{' '}
+            {state.correct_evidence_count}/
+            {state.total_evidence_count}
+          </span>
           <span>
             Independent correct responses:{' '}
             {state.independent_correct_count}/
@@ -53,10 +62,16 @@ function SkillProgress({
         </>
       )}
       <LearningPace
-  learnerId={learnerId}
-  skillCode={mapping.skill_code}
-  stateRevision={state?.revision ?? null}
-/>
+        learnerId={learnerId}
+        skillCode={mapping.skill_code}
+        stateRevision={state?.revision ?? null}
+      />
+      <button
+        className="secondary-button practice-launch"
+        onClick={onPractice}
+      >
+        Practice
+      </button>
     </div>
   )
 }
@@ -72,9 +87,11 @@ export function CurriculumUnits({
 
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refresh, setRefresh] = useState(0)
 
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
+  const [practice, setPractice] = useState<PracticeTarget | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -105,7 +122,24 @@ export function CurriculumUnits({
     return () => {
       cancelled = true
     }
-  }, [learnerId, contextId, associationId, curriculumId, revision])
+  }, [learnerId, contextId, associationId, curriculumId, revision, refresh])
+
+  if (practice) {
+    return (
+      <PracticePanel
+        scope={{ learnerId, contextId, associationId }}
+        revision={revision}
+        target={practice}
+        onBack={() => {
+          setPractice(null)
+          setLoading(true)
+          setProgress(null)
+          setError(null)
+          setRefresh((previous) => previous + 1)
+        }}
+      />
+    )
+  }
 
   return (
     <>
@@ -142,6 +176,13 @@ export function CurriculumUnits({
                           mapping={mapping}
                           alignment="Direct"
                           learnerId={learnerId}
+                          onPractice={() => setPractice({
+                            objectiveId: objective.objective_id,
+                            objectiveTitle: objective.title,
+                            skillId: mapping.skill_id,
+                            skillCode: mapping.skill_code,
+                            alignment: 'Direct',
+                          })}
                         />
                       ))}
 
@@ -151,6 +192,13 @@ export function CurriculumUnits({
                           mapping={mapping}
                           alignment="Partial"
                           learnerId={learnerId}
+                          onPractice={() => setPractice({
+                            objectiveId: objective.objective_id,
+                            objectiveTitle: objective.title,
+                            skillId: mapping.skill_id,
+                            skillCode: mapping.skill_code,
+                            alignment: 'Partial',
+                          })}
                         />
                       ))}
 

@@ -20,6 +20,10 @@ export default defineConfig({
         target: 'http://127.0.0.1:8003',
         rewrite: (path) => path.replace(/^\/api\/learner/, '/api'),
       },
+      '/api/assessment': {
+        target: 'http://127.0.0.1:8005',
+        rewrite: (path) => path.replace(/^\/api\/assessment/, '/api'),
+      },
     },
   },
 })

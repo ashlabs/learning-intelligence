@@ -149,6 +149,8 @@ export async function loadAssociatedCurricula(
 }
 
 export interface LearnerSkillProgress {
+  total_evidence_count: number
+  correct_evidence_count: number
   independent_evidence_count: number
   independent_correct_count: number
   current_correct_streak: number
