@@ -35,6 +35,7 @@ class AssessmentAttemptResponse(BaseModel):
     is_correct: bool | None
 
     evidence_status: EvidenceStatus
+    evidence_error_code: str | None = None
     interaction_id: UUID | None
 
     submitted_at: datetime

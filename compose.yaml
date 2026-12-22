@@ -349,6 +349,9 @@ services:
       IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
       CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
       ASSESSMENT_GENERATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
+      ASSESSMENT_EVIDENCE_BASE_URL: http://learner-intelligence:8000
+      ASSESSMENT_EVIDENCE_TOKEN_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/token
+      ASSESSMENT_EVIDENCE_CLIENT_SECRET: ${ASSESSMENT_EVIDENCE_CLIENT_SECRET:-}
     ports:
       - "127.0.0.1:8005:8000"
     depends_on:
@@ -401,6 +404,77 @@ services:
 
     restart: unless-stopped
     stop_grace_period: 135s
+
+
+  assessment-outbox:
+    build:
+      context: ./services/assessment
+
+    command: ["python", "-m", "app.workers.outbox_worker"]
+
+    environment:
+      ASSESSMENT_DB_HOST: assessment-db
+      ASSESSMENT_DB_PORT: 5432
+      ASSESSMENT_DB_NAME: assessment
+      ASSESSMENT_DB_APP_PASSWORD: ${ASSESSMENT_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      assessment-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
+
+  assessment-deletion:
+    build:
+      context: ./services/assessment
+
+    command: ["python", "-m", "app.workers.deletion_worker"]
+
+    environment:
+      ASSESSMENT_DB_HOST: assessment-db
+      ASSESSMENT_DB_PORT: 5432
+      ASSESSMENT_DB_NAME: assessment
+      ASSESSMENT_DB_APP_PASSWORD: ${ASSESSMENT_DB_APP_PASSWORD:?Required}
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?Required}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Required}
+      RABBITMQ_VIRTUAL_HOST: learning-intelligence
+      RABBITMQ_EXCHANGE: learning-intelligence.events
+
+      OUTBOX_POLLING_INTERVAL: 1
+      OUTBOX_RETRY_INTERVAL: 5
+
+    depends_on:
+      assessment-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 60s
 
 volumes:
   identity-profile-data:

@@ -12,6 +12,7 @@ from app.database.dependencies import get_database_session
 from app.integrations.assessment_context import resolve_presentation_context
 from app.integrations.curriculum_intelligence import CurriculumIntegrationError
 from app.integrations.identity_profile import ActiveAccount
+from app.models.assessment_attempt import AssessmentAttempt
 from app.schemas.assessment_assistance import (
     AssistanceRequest,
     AssistanceResponse,
@@ -29,6 +30,7 @@ from app.services.assessment_assistance import (
     request_assistance,
 )
 from app.services.assessment_attempt import submit_attempt
+from app.services.assessment_evidence import synchronize_evidence
 from app.services.assessment_presentation import (
     PresentationNotFoundError,
     PresentationUnavailableError,
@@ -192,11 +194,12 @@ def submit(
             request,
         )
 
-        response = AssessmentAttemptResponse.model_validate(attempt)
-
-        session.commit()
-
-        return response
+        return synchronize_evidence(
+            session,
+            attempt,
+            item,
+            access_token,
+        )
 
 
 def _authorize_assistance(
@@ -306,3 +309,49 @@ def assistance_history(
             AssistanceResponse.model_validate(event)
             for event in get_assistance_history(session, presentation)
         ]
+
+
+@router.post(
+    "/{presentation_id}/attempts/{attempt_id}/evidence",
+    response_model=AssessmentAttemptResponse,
+)
+def retry_evidence(
+    learner_id: UUID,
+    context_id: UUID,
+    association_id: UUID,
+    presentation_id: UUID,
+    attempt_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+    access_token: AccessToken,
+):
+    with presentation_errors():
+        presentation, item, _ = _authorize_assistance(
+            session,
+            account,
+            access_token,
+            learner_id,
+            context_id,
+            association_id,
+            presentation_id,
+        )
+
+        attempt = session.get(
+            AssessmentAttempt,
+            attempt_id,
+            populate_existing=True,
+        )
+
+        if (
+            attempt is None
+            or attempt.presentation_id != presentation.presentation_id
+            or attempt.item_id != item.item_id
+        ):
+            raise PresentationNotFoundError("Assessment attempt not found")
+
+        return synchronize_evidence(
+            session,
+            attempt,
+            item,
+            access_token,
+        )

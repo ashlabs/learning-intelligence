@@ -122,3 +122,55 @@ class AssessmentGenerationSettings(BaseSettings):
     seed: int = 42
     thinking: bool = False
     max_corrective_retries: int = Field(default=2, ge=0, le=5)
+
+
+class EvidenceSubmissionSettings(BaseSettings):
+    """Learner Intelligence evidence submission configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="ASSESSMENT_EVIDENCE_",
+        extra="ignore",
+    )
+
+    base_url: str = "http://127.0.0.1:8003"
+
+    token_url: str = (
+        "http://localhost:8080/realms/learning-intelligence/protocol/openid-connect/token"
+    )
+
+    client_id: str = "assessment-service"
+    client_secret: SecretStr | None = None
+    timeout: float = Field(default=15.0, gt=0)
+
+
+class MessagingSettings(BaseSettings):
+    """RabbitMQ connection and messaging configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="RABBITMQ_",
+        extra="ignore",
+    )
+
+    host: str = "127.0.0.1"
+    port: int = 5672
+    user: str = "learning_intelligence"
+    password: SecretStr
+    virtual_host: str = "learning-intelligence"
+    exchange: str = "learning-intelligence.events"
+
+    heartbeat: int = 60
+    blocked_connection_timeout: int = 30
+    connection_attempts: int = 3
+    retry_delay: int = 5
+
+
+class OutboxWorkerSettings(BaseSettings):
+    """Configuration for continuous outbox processing."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="OUTBOX_",
+        extra="ignore",
+    )
+
+    polling_interval: float = Field(default=1.0, gt=0)
+    retry_interval: float = Field(default=5.0, gt=0)

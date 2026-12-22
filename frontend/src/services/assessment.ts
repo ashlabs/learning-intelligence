@@ -181,6 +181,8 @@ export interface AssessmentAttempt {
   is_correct: boolean | null
   assistance_status: 'independent' | 'assisted' | 'unknown'
   evidence_status: 'pending' | 'submitted' | 'not_eligible'
+  evidence_error_code: string | null
+  interaction_id: string | null
 }
 
 export interface AssistanceEvent {
@@ -251,5 +253,16 @@ export function requestPracticeAssistance(
   return postRequest<AssistanceEvent>(
     `${presentationPath(scope)}/${presentationId}/assistance`,
     { assistance_id: assistanceId },
+  )
+}
+
+export function retryPracticeEvidence(
+  scope: PresentationScope,
+  presentationId: string,
+  attemptId: string,
+) {
+  return apiRequest<AssessmentAttempt>(
+    `${presentationPath(scope)}/${presentationId}/attempts/${attemptId}/evidence`,
+    { method: 'POST' },
   )
 }

@@ -16,6 +16,7 @@ from app.schemas.assessment_presentation import (
     AssessmentPresentationResponse,
 )
 from app.services.item_admission import ResolvedAssessmentScope
+from app.services.lifecycle import scope_has_been_deleted
 from app.services.math_question import RenderedQuestion
 
 
@@ -154,6 +155,13 @@ def create_presentation(
     account_id: UUID,
 ) -> AssessmentPresentationResponse:
     lock_learner(session, context.learner_id)
+
+    if scope_has_been_deleted(
+        session,
+        context.learner_id,
+        context.context_id,
+    ):
+        raise PresentationUnavailableError("Learner or learning context has been deleted")
 
     item = select_item(session, context, request)
 

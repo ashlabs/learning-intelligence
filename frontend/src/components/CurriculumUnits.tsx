@@ -39,6 +39,11 @@ function SkillProgress({
       ) : (
         <>
           <span>
+            All verified correct responses:{' '}
+            {state.correct_evidence_count}/
+            {state.total_evidence_count}
+          </span>
+          <span>
             Independent correct responses:{' '}
             {state.independent_correct_count}/
             {state.independent_evidence_count}
@@ -82,6 +87,7 @@ export function CurriculumUnits({
 
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refresh, setRefresh] = useState(0)
 
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
@@ -116,7 +122,7 @@ export function CurriculumUnits({
     return () => {
       cancelled = true
     }
-  }, [learnerId, contextId, associationId, curriculumId, revision])
+  }, [learnerId, contextId, associationId, curriculumId, revision, refresh])
 
   if (practice) {
     return (
@@ -124,7 +130,13 @@ export function CurriculumUnits({
         scope={{ learnerId, contextId, associationId }}
         revision={revision}
         target={practice}
-        onBack={() => setPractice(null)}
+        onBack={() => {
+          setPractice(null)
+          setLoading(true)
+          setProgress(null)
+          setError(null)
+          setRefresh((previous) => previous + 1)
+        }}
       />
     )
   }

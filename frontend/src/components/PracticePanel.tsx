@@ -3,6 +3,7 @@ import {
   requestPracticeAssistance,
   startPractice,
   submitPracticeAnswer,
+  retryPracticeEvidence,
 } from '../services/assessment'
 import type {
   AssessmentAttempt,
@@ -53,8 +54,8 @@ export function PracticePanel({
     useState<AssessmentPresentation | null>(null)
 
   const [answer, setAnswer] = useState('')
-  const [attempt, setAttempt] =
-    useState<AssessmentAttempt | null>(null)
+  const [attempt, setAttempt] = useState<AssessmentAttempt | null>(null)
+  const [pendingEvidence, setPendingEvidence] = useState<AssessmentAttempt[]>([])
 
   const [assistance, setAssistance] = useState<AssistanceEvent[]>([])
   const [pending, setPending] = useState<PendingAction | null>(null)
@@ -93,6 +94,50 @@ export function PracticePanel({
     }
   }
 
+  function trackEvidence(result: AssessmentAttempt) {
+    setPendingEvidence((previous) => {
+      const remaining = previous.filter(
+        (item) =>
+          item.assessment_attempt_id !== result.assessment_attempt_id,
+      )
+
+      return result.evidence_status === 'pending'
+        ? [...remaining, result]
+        : remaining
+    })
+  }
+
+  async function retryEvidence(item: AssessmentAttempt) {
+    if (!presentation || busy || pending) return
+
+    setBusy(true)
+    setError('')
+
+    try {
+      const result = await retryPracticeEvidence(
+        scope,
+        presentation.presentation_id,
+        item.assessment_attempt_id,
+      )
+
+      trackEvidence(result)
+
+      setAttempt((previous) =>
+        previous?.assessment_attempt_id === result.assessment_attempt_id
+          ? result
+          : previous,
+      )
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Unable to synchronize learning evidence.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function execute(action: PendingAction) {
     if (!presentation || busy || completed) return
 
@@ -110,6 +155,7 @@ export function PracticePanel({
         )
 
         setAttempt(result)
+        trackEvidence(result)
       } else {
         const event = await requestPracticeAssistance(
           scope,
@@ -223,9 +269,9 @@ export function PracticePanel({
                     presentation.question_type === 'multiple_choice'
                       ? { choice_id: answer }
                       : {
-                          value: answer.trim(),
-                          unit: question.required_unit,
-                        },
+                        value: answer.trim(),
+                        unit: question.required_unit,
+                      },
                 })
               }}
             >
@@ -307,12 +353,58 @@ export function PracticePanel({
 
               <p>Response classification: {attempt.assistance_status}</p>
 
-              {attempt.evidence_status === 'pending' && (
-                <p>Learning evidence pending synchronization.</p>
+              {attempt.evidence_status === 'submitted' && (
+                <p>Learning evidence recorded.</p>
+              )}
+
+              {attempt.evidence_status === 'not_eligible' && (
+                <p>No learning evidence recorded for this response.</p>
               )}
             </div>
           )}
 
+          {pendingEvidence.length > 0 && (
+            <div className="practice-feedback">
+              <strong>Learning evidence pending</strong>
+
+              <p>
+                Your responses are saved. Synchronize the remaining
+                evidence before leaving this practice if possible.
+              </p>
+
+              {pendingEvidence.map((item) => {
+                const blocked = [
+                  'access_denied',
+                  'scope_not_found',
+                  'evidence_conflict',
+                  'invalid_evidence',
+                ].includes(item.evidence_error_code ?? '')
+
+                return (
+                  <div
+                    className="question-actions"
+                    key={item.assessment_attempt_id}
+                  >
+                    <span>
+                      {item.is_correct ? 'Correct response' : 'Incorrect response'}
+                    </span>
+
+                    {blocked ? (
+                      <p>Synchronization requires resolution.</p>
+                    ) : (
+                      <button
+                        className="secondary-button"
+                        disabled={busy || pending !== null}
+                        onClick={() => void retryEvidence(item)}
+                      >
+                        Retry synchronization
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
           {assistance.length > 0 && (
             <div className="practice-tutoring">
               <h3>Learning assistance</h3>

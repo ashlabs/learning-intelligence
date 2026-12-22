@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import UTC, datetime
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
@@ -10,10 +11,21 @@ from sqlalchemy import func, select
 from app.api.dependencies import get_active_account, get_user_access_token
 from app.database.dependencies import get_database_session
 from app.integrations.identity_profile import ActiveAccount
+from app.integrations.learner_intelligence import (
+    EvidenceSubmissionError,
+    LearningInteractionResponse,
+)
 from app.main import create_app
 from app.models.assessment_answer_access import AssessmentAnswerAccess
+from app.models.assessment_attempt import AssessmentAttempt
 from app.models.assessment_item import AssessmentItem, ItemOrigin, ItemStatus
+from app.models.assessment_presentation import AssessmentPresentation
+from app.models.assistance_event import AssistanceEvent
+from app.models.outbox_event import OutboxEvent
 from app.schemas.assessment_item import AssessmentItemDraft
+from app.schemas.deletion_event import DeletionRequestEvent
+from app.services import assessment_evidence
+from app.services.data_deletion import process_deletion_request
 from app.services.item_admission import (
     ResolvedAssessmentScope,
     create_item_draft,
@@ -414,8 +426,21 @@ def test_generation_dependency_failure(authoring_client):
 
 
 @pytest.fixture
-def presentation_client(authoring_client):
+def presentation_client(authoring_client, monkeypatch):
     client, draft, published, upstream = authoring_client
+
+    evidence_upstream = Mock(
+        side_effect=EvidenceSubmissionError(
+            "learner_intelligence_unavailable",
+            retryable=True,
+        ),
+    )
+
+    monkeypatch.setattr(
+        assessment_evidence,
+        "submit_learning_interaction",
+        evidence_upstream,
+    )
 
     item_id = create_item(client, draft)
 
@@ -470,6 +495,7 @@ def presentation_client(authoring_client):
 
     return {
         "client": client,
+        "evidence_upstream": evidence_upstream,
         "path": f"{association_path}/assessment-presentations",
         "item_id": item_id,
         "draft": draft,
@@ -1121,3 +1147,255 @@ def test_missing_exposure_record_is_unknown(
     result = submit_ai_attempt(data)
 
     assert result["assistance_status"] == "unknown"
+
+
+def acknowledge_evidence(request, *_args):
+    return LearningInteractionResponse(
+        interaction_id=uuid4(),
+        assessment_attempt_id=request.assessment_attempt_id,
+        recorded_at=datetime.now(UTC),
+        attributed_skill_count=len(request.skill_outcomes),
+    )
+
+
+@pytest.mark.parametrize(
+    ("answer", "correct"),
+    [("5", True), ("6", False)],
+)
+def test_verified_evidence_delivery(
+    presentation_client,
+    database_session,
+    answer,
+    correct,
+):
+    data = presentation_client
+    client = data["client"]
+    upstream = data["evidence_upstream"]
+
+    upstream.side_effect = acknowledge_evidence
+
+    path = attempt_path(data)
+    payload = attempt_request(answer)
+
+    response = client.post(path, json=payload)
+
+    assert response.status_code == 200
+    assert response.json()["evidence_status"] == "submitted"
+    assert response.json()["is_correct"] is correct
+    assert response.json()["interaction_id"] is not None
+    assert response.json()["evidence_error_code"] is None
+
+    submitted = upstream.call_args.args[0]
+
+    assert submitted.is_correct is correct
+    assert submitted.assessment_attempt_id == UUID(payload["assessment_attempt_id"])
+    assert len(submitted.skill_outcomes) == 1
+
+    stored = database_session.get(
+        AssessmentAttempt,
+        submitted.assessment_attempt_id,
+        populate_existing=True,
+    )
+
+    assert stored.evidence_status == "submitted"
+
+    replay = client.post(path, json=payload)
+
+    assert replay.json() == response.json()
+    upstream.assert_called_once()
+
+
+def test_evidence_retry_after_outage(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    upstream = data["evidence_upstream"]
+
+    path = attempt_path(data)
+    payload = attempt_request("5")
+
+    first = client.post(path, json=payload)
+
+    assert first.status_code == 200
+    assert first.json()["evidence_status"] == "pending"
+    assert first.json()["evidence_error_code"] == "learner_intelligence_unavailable"
+
+    original = upstream.call_args.args[0]
+
+    upstream.side_effect = acknowledge_evidence
+
+    retry_path = f"{path}/{payload['assessment_attempt_id']}/evidence"
+
+    recovered = client.post(retry_path)
+
+    assert recovered.status_code == 200
+    assert recovered.json()["evidence_status"] == "submitted"
+    assert recovered.json()["evidence_error_code"] is None
+    assert upstream.call_args.args[0] == original
+
+    replay = client.post(retry_path)
+
+    assert replay.json() == recovered.json()
+    assert upstream.call_count == 2
+
+
+def test_invalid_response_not_submitted(presentation_client):
+    data = presentation_client
+    path = attempt_path(data)
+
+    response = data["client"].post(
+        path,
+        json=attempt_request("abc"),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["evidence_status"] == "not_eligible"
+
+    data["evidence_upstream"].assert_not_called()
+
+
+def test_evidence_conflict_blocks_retry(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    upstream = data["evidence_upstream"]
+
+    upstream.side_effect = EvidenceSubmissionError(
+        "evidence_conflict",
+        retryable=False,
+    )
+
+    path = attempt_path(data)
+    payload = attempt_request("5")
+
+    first = client.post(path, json=payload)
+
+    assert first.status_code == 200
+    assert first.json()["evidence_status"] == "pending"
+    assert first.json()["evidence_error_code"] == "evidence_conflict"
+
+    retry = client.post(f"{path}/{payload['assessment_attempt_id']}/evidence")
+
+    assert retry.json() == first.json()
+    upstream.assert_called_once()
+
+
+def test_unauthorized_evidence_retry(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data)
+    payload = attempt_request("5")
+
+    assert client.post(path, json=payload).status_code == 200
+
+    client.app.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=uuid4(),
+        status="active",
+    )
+
+    response = client.post(f"{path}/{payload['assessment_attempt_id']}/evidence")
+
+    assert response.status_code == 404
+    data["evidence_upstream"].assert_called_once()
+
+
+def test_assessment_context_deletion(
+    presentation_client,
+    database_session,
+):
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data)
+    presentation_id = UUID(path.removesuffix("/attempts").rsplit("/", 1)[1])
+
+    hint = client.post(
+        path.removesuffix("/attempts") + "/assistance",
+        json={"assistance_id": str(uuid4())},
+    )
+
+    assert hint.status_code == 200
+
+    attempt = client.post(
+        path,
+        json=attempt_request("5"),
+    )
+
+    assert attempt.status_code == 200
+
+    event = DeletionRequestEvent.model_validate(
+        {
+            "event_id": str(uuid4()),
+            "event_type": "LearningContextDeletionRequested",
+            "schema_version": 1,
+            "source": "identity-profile",
+            "occurred_at": datetime.now(UTC),
+            "data": {
+                "learner_id": data["learner"]["learner_id"],
+                "context_id": data["context"]["context_id"],
+            },
+        }
+    )
+
+    database_session.get(
+        AssessmentPresentation,
+        presentation_id,
+    )
+
+    if not database_session.in_transaction():
+        database_session.begin()
+
+    assert process_deletion_request(database_session, event) is True
+
+    database_session.flush()
+
+    assert (
+        database_session.get(
+            AssessmentPresentation,
+            presentation_id,
+            populate_existing=True,
+        )
+        is None
+    )
+
+    assert (
+        database_session.get(
+            AssessmentAttempt,
+            UUID(attempt.json()["assessment_attempt_id"]),
+            populate_existing=True,
+        )
+        is None
+    )
+
+    assert (
+        database_session.get(
+            AssistanceEvent,
+            UUID(hint.json()["assistance_id"]),
+            populate_existing=True,
+        )
+        is None
+    )
+
+    assert (
+        database_session.get(
+            AssessmentItem,
+            UUID(data["item_id"]),
+        )
+        is not None
+    )
+
+    assert process_deletion_request(database_session, event) is False
+
+    completions = [
+        entry
+        for entry in database_session.scalars(select(OutboxEvent)).all()
+        if entry.payload["data"]["request_event_id"] == str(event.event_id)
+    ]
+
+    assert len(completions) == 1
+
+    late_request = client.post(
+        data["path"],
+        json={**data["payload"], "allow_repeat": True},
+    )
+
+    assert late_request.status_code == 409
