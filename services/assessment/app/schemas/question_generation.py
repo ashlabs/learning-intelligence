@@ -138,7 +138,7 @@ class NumericQuestionProposal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     problem: MathProblem
-    proposed_answer: MathText
+    proposed_answer: MathText | None = None
     answer_unit: MathText | None = None
 
     required_format: AnswerFormat | None = None
@@ -193,7 +193,7 @@ class StandardFractionProposal(BaseModel):
 
 
 class StandardFractionAnswerProposal(StandardFractionProposal):
-    proposed_answer: MathText
+    proposed_answer: MathText | None = None
 
 
 class StandardFractionChoiceProposal(StandardFractionProposal):

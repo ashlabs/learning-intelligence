@@ -809,6 +809,74 @@ def test_incorrect_then_correct_attempt(presentation_client):
     assert second.json()["assessment_attempt_id"] != first.json()["assessment_attempt_id"]
 
 
+def test_practice_history(presentation_client):
+    data = presentation_client
+    client = data["client"]
+
+    empty = client.get(data["path"])
+    assert empty.status_code == 200, empty.text
+    assert empty.json() == {"entries": [], "has_more": False}
+
+    path = attempt_path(data)
+    wrong = client.post(path, json=attempt_request("6"))
+    assert wrong.status_code == 200, wrong.text
+
+    active = client.get(data["path"])
+    assert active.status_code == 200, active.text
+    entry = active.json()["entries"][0]
+    assert entry["is_correct"] is False
+    assert entry["submitted_answer"]["value"] == "6"
+    assert entry["question_content"]["prompt"] == "Evaluate: 2+3"
+    assert entry["solution_steps"] == []
+    assert entry["presentation_status"] == "active"
+
+    correct = client.post(path, json=attempt_request("5"))
+    assert correct.status_code == 200, correct.text
+    evidence_calls = data["evidence_upstream"].call_count
+
+    first = client.get(data["path"], params={"limit": 1})
+    assert first.status_code == 200, first.text
+    assert first.json()["has_more"] is True
+    entry = first.json()["entries"][0]
+    assert entry["is_correct"] is True
+    assert entry["solution_steps"][-1] == "Answer: 5"
+    assert "answer_specification" not in entry
+
+    second = client.get(data["path"], params={"limit": 1, "offset": 1})
+    assert second.status_code == 200, second.text
+    assert second.json()["has_more"] is False
+    entry = second.json()["entries"][0]
+    assert entry["assessment_attempt_id"] == wrong.json()["assessment_attempt_id"]
+    assert entry["solution_steps"]
+    assert data["evidence_upstream"].call_count == evidence_calls
+
+
+def test_practice_history_account_isolation(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    assert client.post(attempt_path(data), json=attempt_request("5")).status_code == 200
+
+    other_account = str(uuid4())
+    client.app.dependency_overrides[get_active_account] = lambda: ActiveAccount(
+        account_id=other_account,
+        status="active",
+    )
+    assert client.get(data["path"]).status_code == 403
+
+    access_path = f"/api/v1/learners/{data['learner']['learner_id']}/access"
+    data["responses"][access_path].append(
+        {
+            "account_id": other_account,
+            "learner_id": data["learner"]["learner_id"],
+            "role": "student",
+            "status": "active",
+        }
+    )
+    response = client.get(data["path"])
+    assert response.status_code == 200, response.text
+    assert response.json() == {"entries": [], "has_more": False}
+
+
 def test_malformed_answer_not_evidence(presentation_client):
     data = presentation_client
     path = attempt_path(data)

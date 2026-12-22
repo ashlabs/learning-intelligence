@@ -45,12 +45,41 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>
 }
 
-export async function loadLearners(): Promise<Learner[]> {
-  await apiRequest('/api/identity/v1/accounts/me', {
+export type LearnerRole = 'student' | 'parent'
+
+export interface LearnerProfile extends Learner {
+  access_roles: LearnerRole[]
+}
+
+interface LearnerAccess {
+  learner_id: string
+  account_id: string
+  role: LearnerRole
+  status: 'active' | 'revoked'
+}
+
+export async function loadLearners(): Promise<LearnerProfile[]> {
+  const account = await apiRequest<{ account_id: string }>('/api/identity/v1/accounts/me', {
     method: 'POST',
   })
 
-  return apiRequest<Learner[]>('/api/identity/v1/learners')
+  const learners = await apiRequest<Learner[]>('/api/identity/v1/learners')
+
+  return Promise.all(learners.map(async (learner) => {
+    const access = await apiRequest<LearnerAccess[]>(
+      `/api/identity/v1/learners/${learner.learner_id}/access`,
+    )
+
+    const roles = access
+      .filter((grant) =>
+        grant.account_id === account.account_id &&
+        grant.learner_id === learner.learner_id &&
+        grant.status === 'active',
+      )
+      .map((grant) => grant.role)
+
+    return { ...learner, access_roles: roles }
+  }))
 }
 
 export interface LearningContext {

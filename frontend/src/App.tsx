@@ -1,19 +1,26 @@
 import { useState } from 'react'
-import type { Learner } from './services/api'
+import type { LearnerProfile } from './services/api'
 import { signIn, signOut } from './services/auth'
 import './App.css'
 import LearnerBrowser from './components/LearnerBrowser'
+import MyLearning from './components/MyLearning'
 import QuestionBank from './components/QuestionBank'
 
 export type AppState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'ready'; learners: Learner[] }
+  | { status: 'ready'; learners: LearnerProfile[] }
   | { status: 'error'; message: string }
 
 export default function App({ state }: { state: AppState }) {
   const [actionError, setActionError] = useState('')
-  const [workspace, setWorkspace] = useState<'learners' | 'questions'>('learners')
+  const [workspace, setWorkspace] = useState<'learning' | 'managed' | 'questions' | null>(null)
+  const learners = state.status === 'ready' ? state.learners : []
+  const students = learners.filter((learner) =>
+    learner.status === 'active' && learner.access_roles.includes('student'),
+  )
+  const managed = learners.filter((learner) => learner.access_roles.includes('parent'))
+  const activeWorkspace = workspace ?? (students.length > 0 ? 'learning' : 'managed')
 
   async function authenticate(action: () => Promise<void>) {
     setActionError('')
@@ -69,26 +76,35 @@ export default function App({ state }: { state: AppState }) {
         {state.status === 'ready' && (
           <>
             <nav className="workspace-navigation" aria-label="Workspace">
-              <button
-                aria-pressed={workspace === 'learners'}
-                onClick={() => setWorkspace('learners')}
-              >
-                Learners
-              </button>
+              {students.length > 0 && (
+                <button
+                  aria-pressed={activeWorkspace === 'learning'}
+                  onClick={() => setWorkspace('learning')}
+                >
+                  My Learning
+                </button>
+              )}
+
+              {(managed.length > 0 || students.length === 0) && (
+                <button
+                  aria-pressed={activeWorkspace === 'managed'}
+                  onClick={() => setWorkspace('managed')}
+                >
+                  Managed learners
+                </button>
+              )}
 
               <button
-                aria-pressed={workspace === 'questions'}
+                aria-pressed={activeWorkspace === 'questions'}
                 onClick={() => setWorkspace('questions')}
               >
                 Question Bank
               </button>
             </nav>
 
-            {workspace === 'learners' ? (
-              <LearnerBrowser learners={state.learners} />
-            ) : (
-              <QuestionBank />
-            )}
+            {activeWorkspace === 'learning' && <MyLearning learners={students} />}
+            {activeWorkspace === 'managed' && <LearnerBrowser learners={managed} />}
+            {activeWorkspace === 'questions' && <QuestionBank />}
           </>
         )}
 

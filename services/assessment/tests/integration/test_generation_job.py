@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from unittest.mock import Mock
 from uuid import uuid4
@@ -222,24 +223,22 @@ def test_successful_generation(database_session, snapshot):
     assert item.generation_metadata["job_id"] == str(job.job_id)
 
 
-def test_incorrect_answer_corrected(database_session, snapshot):
+def test_incorrect_model_answer_replaced(database_session, snapshot):
     job = schedule(database_session, snapshot)
 
     provider = Mock()
-    provider.generate.side_effect = [
-        proposal(answer="99"),
-        proposal(),
-    ]
+    provider.generate.return_value = proposal(answer="99")
 
     result = process(database_session, provider)
 
     assert result == GenerationProcessingResult.SUCCEEDED
-    assert job.attempt_count == 2
-    assert job.attempt_diagnostics[0]["status"] == "rejected"
-    assert job.attempt_diagnostics[1]["status"] == "validated"
-
-    request = provider.generate.call_args_list[1].args[0]
-    assert "invalid_proposed_answer" in request.user_prompt
+    assert job.attempt_count == 1
+    diagnostic = job.attempt_diagnostics[0]
+    assert diagnostic["status"] == "validated"
+    assert diagnostic["generation"]["answer_key_source"] == "deterministic_solver"
+    assert diagnostic["generation"]["model_answer_evaluation"] == "incorrect_value"
+    item = database_session.get(AssessmentItem, job.result_item_id)
+    assert item.answer_specification["proposed_answer"]["value"] == "7"
 
 
 def test_duplicate_candidate_corrected(database_session, snapshot):
@@ -265,6 +264,12 @@ def test_duplicate_candidate_corrected(database_session, snapshot):
 
     assert second.attempt_count == 2
     assert second.attempt_diagnostics[0]["reason"] == "duplicate_problem"
+    initial_prompt = json.loads(provider.generate.call_args_list[-2].args[0].user_prompt)
+    corrective_prompt = json.loads(provider.generate.call_args_list[-1].args[0].user_prompt)
+    assert {"problem_type": "arithmetic", "expression": "4+3"} in initial_prompt["avoid_problems"]
+    assert {"problem_type": "arithmetic", "expression": "3+4"} in corrective_prompt[
+        "avoid_problems"
+    ]
 
 
 def test_invalid_model_output_retried(database_session, snapshot):
@@ -302,7 +307,7 @@ def test_attempts_exhausted(database_session, snapshot):
     job = schedule(database_session, snapshot)
 
     provider = Mock()
-    provider.generate.return_value = proposal(answer="99")
+    provider.generate.return_value = proposal(expression="4-(-3)", answer="7")
 
     result = process(database_session, provider)
 

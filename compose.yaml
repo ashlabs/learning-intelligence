@@ -477,6 +477,22 @@ services:
 
     stop_grace_period: 60s
 
+
+  learning-orchestration:
+    build:
+      context: ./services/learning-orchestration
+    environment:
+      ORCHESTRATION_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
+      IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
+      ORCHESTRATION_CURRICULUM_URL: http://curriculum-intelligence:8000
+      ORCHESTRATION_LEARNER_URL: http://learner-intelligence:8000
+      ORCHESTRATION_ASSESSMENT_URL: http://assessment:8000
+      ORCHESTRATION_OLLAMA_URL: http://host.docker.internal:11434
+      ORCHESTRATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
+    ports:
+      - "127.0.0.1:8006:8000"
+    restart: unless-stopped
+
 volumes:
   identity-profile-data:
   keycloak-data:

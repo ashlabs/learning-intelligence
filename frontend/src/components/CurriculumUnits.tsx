@@ -5,7 +5,8 @@ import type {
   MappedSkillProgress,
   PublishedCurriculum,
 } from '../services/api'
-import { LearningPace } from './LearningPace'
+import { PracticeHistory } from './PracticeHistory'
+import type { PracticeHistoryEntry } from '../services/assessment'
 import { PracticePanel } from './PracticePanel'
 import type { PracticeTarget } from './PracticePanel'
 
@@ -14,64 +15,70 @@ interface Props {
   contextId: string
   associationId: string
   published: PublishedCurriculum
+  showHistory?: boolean
 }
 
+// The authoritative Learner Intelligence criterion is three consecutive
+// eligible independent correct answers; attainment remains recorded.
+const PRACTICE_GOAL = 3
+
 function SkillProgress({
-  learnerId,
   mapping,
   alignment,
   onPractice,
 }: {
-  learnerId: string
   mapping: MappedSkillProgress
   alignment: 'Direct' | 'Partial'
   onPractice: () => void
 }) {
   const state = mapping.state
+  const reached = Boolean(state?.criterion_attained_at)
+  const started = Boolean(state?.total_evidence_count)
+  const steps = reached ? PRACTICE_GOAL : Math.min(
+    PRACTICE_GOAL,
+    state?.current_correct_streak ?? 0,
+  )
 
   return (
-    <div className="skill-progress">
-      <strong>{mapping.skill_code}</strong>
-      <span>{alignment} mapping</span>
-
-      {state === null ? (
-        <span>No recorded evidence</span>
-      ) : (
-        <>
-          <span>
-            All verified correct responses:{' '}
-            {state.correct_evidence_count}/
-            {state.total_evidence_count}
-          </span>
-          <span>
-            Independent correct responses:{' '}
-            {state.independent_correct_count}/
-            {state.independent_evidence_count}
-          </span>
-          <span
-            className={
-              state.criterion_attained_at
-                ? 'criterion-attained'
-                : undefined
-            }
-          >
-            {state.criterion_attained_at
-              ? 'Skill criterion attained'
-              : 'Skill criterion not yet attained'}
-          </span>
-        </>
-      )}
-      <LearningPace
-        learnerId={learnerId}
-        skillCode={mapping.skill_code}
-        stateRevision={state?.revision ?? null}
+    <div className="learner-skill-progress">
+      <div className="learner-progress-heading">
+        <strong className={reached ? 'criterion-attained' : undefined}>
+          {alignment === 'Partial' ? 'Related skill: ' : ''}
+          {reached ? 'Practice goal reached' : started ? 'In progress' : 'Not started'}
+        </strong>
+        <span>{steps}/{PRACTICE_GOAL}</span>
+      </div>
+      <progress
+        value={steps}
+        max={PRACTICE_GOAL}
+        aria-label={alignment === 'Partial' ? 'Related skill practice goal' : 'Skill practice goal'}
       />
-      <button
-        className="secondary-button practice-launch"
-        onClick={onPractice}
-      >
-        Practice
+      <button className="secondary-button practice-launch" onClick={onPractice}>
+        {reached ? 'Practice again' : started ? 'Continue practice' : 'Start practice'}
       </button>
+    </div>
+  )
+}
+
+function SkillGoals({
+  mappings,
+  label,
+}: {
+  mappings: MappedSkillProgress[]
+  label: string
+}) {
+  const skills = Array.from(new Map(mappings.map((mapping) => [mapping.skill_id, mapping])).values())
+  if (skills.length === 0) return null
+
+  const reached = skills.filter(({ state }) => Boolean(state?.criterion_attained_at)).length
+
+  return (
+    <div className="curriculum-goal">
+      <div className="learner-progress-heading">
+        <strong>{label}</strong>
+        <span>{reached} of {skills.length}</span>
+      </div>
+      <progress value={reached} max={skills.length} aria-label={label} />
     </div>
   )
 }
@@ -81,6 +88,7 @@ export function CurriculumUnits({
   contextId,
   associationId,
   published,
+  showHistory = false,
 }: Props) {
   const [progress, setProgress] =
     useState<CurriculumProgress | null>(null)
@@ -88,10 +96,13 @@ export function CurriculumUnits({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
   const [practice, setPractice] = useState<PracticeTarget | null>(null)
+  const [scopeAssessment, setScopeAssessment] =
+    useState<{ scope: 'topic' | 'unit'; title: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -124,14 +135,71 @@ export function CurriculumUnits({
     }
   }, [learnerId, contextId, associationId, curriculumId, revision, refresh])
 
+  const objectiveTitles = Object.fromEntries(
+    published.structure.units.flatMap((unit) => unit.topics.flatMap((topic) =>
+      topic.objectives.map((objective) => [objective.objective_id, objective.title]),
+    )),
+  )
+
+  function targetForEntry(entry: PracticeHistoryEntry): PracticeTarget | null {
+    const objective = progress?.objectives.find((item) => item.objective_id === entry.objective_id)
+    const title = objectiveTitles[entry.objective_id]
+    if (!objective || !title || !entry.skill_id) return null
+
+    const direct = objective.direct_skill_progress.find((mapping) => mapping.skill_id === entry.skill_id)
+    const partial = objective.partial_skill_progress.find((mapping) => mapping.skill_id === entry.skill_id)
+    const mapping = direct ?? partial
+    if (!mapping) return null
+
+    return {
+      objectiveId: entry.objective_id,
+      objectiveTitle: title,
+      skillId: mapping.skill_id,
+      skillCode: mapping.skill_code,
+      alignment: direct ? 'Direct' : 'Partial',
+    }
+  }
+
+  function firstDirectTarget(objectiveIds: string[]): PracticeTarget | null {
+    for (const objectiveId of objectiveIds) {
+      const mapping = progress?.objectives.find((item) =>
+        item.objective_id === objectiveId,
+      )?.direct_skill_progress[0]
+
+      if (mapping) {
+        return {
+          objectiveId,
+          objectiveTitle: objectiveTitles[objectiveId],
+          skillId: mapping.skill_id,
+          skillCode: mapping.skill_code,
+          alignment: 'Direct',
+        }
+      }
+    }
+
+    return null
+  }
+
+  function startScopeAssessment(
+    assessmentScope: 'topic' | 'unit',
+    title: string,
+    target: PracticeTarget,
+  ) {
+    setScopeAssessment({ scope: assessmentScope, title })
+    setPractice(target)
+  }
+
   if (practice) {
     return (
       <PracticePanel
         scope={{ learnerId, contextId, associationId }}
         revision={revision}
         target={practice}
+        assessmentScope={scopeAssessment?.scope}
+        assessmentTitle={scopeAssessment?.title}
         onBack={() => {
           setPractice(null)
+          setScopeAssessment(null)
           setLoading(true)
           setProgress(null)
           setError(null)
@@ -141,80 +209,149 @@ export function CurriculumUnits({
     )
   }
 
+  if (historyOpen) {
+    return (
+      <PracticeHistory
+        scope={{ learnerId, contextId, associationId }}
+        objectiveTitles={objectiveTitles}
+        targetForEntry={targetForEntry}
+        onBack={() => setHistoryOpen(false)}
+        onPractice={(target) => {
+          setHistoryOpen(false)
+          setPractice(target)
+        }}
+      />
+    )
+  }
+
   return (
     <>
+      {showHistory && (
+        <div className="curriculum-actions">
+          <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
+            Practice history
+          </button>
+        </div>
+      )}
+
+      {progress && (
+        <div className="curriculum-goals">
+          <SkillGoals
+            label="Curriculum skill practice goals reached"
+            mappings={progress.objectives.flatMap((objective) => objective.direct_skill_progress)}
+          />
+          <SkillGoals
+            label="Related skill practice goals reached"
+            mappings={progress.objectives.flatMap((objective) => objective.partial_skill_progress)}
+          />
+          <p className="progress-note">
+            Reach each practice goal by answering three new questions correctly in a row without help.
+          </p>
+        </div>
+      )}
+
       {loading && <p>Loading learner progress…</p>}
       {error && <p role="alert">{error}</p>}
 
-      {published.structure.units.map((unit) => (
-        <details className="curriculum-unit" key={unit.unit_id}>
-          <summary>{unit.title}</summary>
+      {published.structure.units.map((unit) => {
+        const unitTarget = firstDirectTarget(unit.topics.flatMap((topic) =>
+          topic.objectives.map((objective) => objective.objective_id),
+        ))
 
-          {unit.topics.map((topic) => (
-            <div className="curriculum-topic" key={topic.topic_id}>
-              <h4>{topic.title}</h4>
+        return (
+          <details className="curriculum-unit" key={unit.unit_id} open>
+            <summary>{unit.title}</summary>
+            {showHistory && unitTarget && (
+              <div className="scope-assessment-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => startScopeAssessment('unit', unit.title, unitTarget)}
+                >
+                  Assess unit
+                </button>
+              </div>
+            )}
 
-              <ul>
-                {topic.objectives.map((objective) => {
-                  const result = progress?.objectives.find(
-                    (item) => item.objective_id === objective.objective_id,
-                  )
+            {unit.topics.map((topic) => {
+              const topicTarget = firstDirectTarget(
+                topic.objectives.map((objective) => objective.objective_id),
+              )
 
-                  return (
-                    <li key={objective.objective_id}>
-                      {objective.title}
+              return (
+                <div className="curriculum-topic" key={topic.topic_id}>
+                  <div className="curriculum-topic-heading">
+                    <h4>{topic.title}</h4>
+                    {showHistory && topicTarget && (
+                      <button
+                        className="text-button"
+                        onClick={() => startScopeAssessment('topic', topic.title, topicTarget)}
+                      >
+                        Assess topic
+                      </button>
+                    )}
+                  </div>
 
-                      {result?.coverage_status === 'unavailable' && (
-                        <p className="progress-note">
-                          No approved canonical skill mapping
-                        </p>
-                      )}
+                  <ul>
+                    {topic.objectives.map((objective) => {
+                      const result = progress?.objectives.find(
+                        (item) => item.objective_id === objective.objective_id,
+                      )
 
-                      {result?.direct_skill_progress.map((mapping) => (
-                        <SkillProgress
-                          key={mapping.mapping_id}
-                          mapping={mapping}
-                          alignment="Direct"
-                          learnerId={learnerId}
-                          onPractice={() => setPractice({
-                            objectiveId: objective.objective_id,
-                            objectiveTitle: objective.title,
-                            skillId: mapping.skill_id,
-                            skillCode: mapping.skill_code,
-                            alignment: 'Direct',
-                          })}
-                        />
-                      ))}
+                      return (
+                        <li key={objective.objective_id}>
+                          {objective.title}
 
-                      {result?.partial_skill_progress.map((mapping) => (
-                        <SkillProgress
-                          key={mapping.mapping_id}
-                          mapping={mapping}
-                          alignment="Partial"
-                          learnerId={learnerId}
-                          onPractice={() => setPractice({
-                            objectiveId: objective.objective_id,
-                            objectiveTitle: objective.title,
-                            skillId: mapping.skill_id,
-                            skillCode: mapping.skill_code,
-                            alignment: 'Partial',
-                          })}
-                        />
-                      ))}
+                          {result?.coverage_status === 'unavailable' && (
+                            <p className="progress-note">
+                              Practice for this objective is not available yet.
+                            </p>
+                          )}
 
-                      {progress && !result && (
-                        <p className="progress-note">
-                          Progress not available for this objective
-                        </p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </details>
-      ))}
+                          {result?.direct_skill_progress.map((mapping) => (
+                            <SkillProgress
+                              key={mapping.mapping_id}
+                              mapping={mapping}
+                              alignment="Direct"
+                              onPractice={() => setPractice({
+                                objectiveId: objective.objective_id,
+                                objectiveTitle: objective.title,
+                                skillId: mapping.skill_id,
+                                skillCode: mapping.skill_code,
+                                alignment: 'Direct',
+                              })}
+                            />
+                          ))}
+
+                          {result?.partial_skill_progress.map((mapping) => (
+                            <SkillProgress
+                              key={mapping.mapping_id}
+                              mapping={mapping}
+                              alignment="Partial"
+                              onPractice={() => setPractice({
+                                objectiveId: objective.objective_id,
+                                objectiveTitle: objective.title,
+                                skillId: mapping.skill_id,
+                                skillCode: mapping.skill_code,
+                                alignment: 'Partial',
+                              })}
+                            />
+                          ))}
+
+                          {progress && !result && (
+                            <p className="progress-note">
+                              Progress is not available for this objective yet.
+                            </p>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )
+            })}
+          </details>
+        )
+      })}
     </>
   )
 }

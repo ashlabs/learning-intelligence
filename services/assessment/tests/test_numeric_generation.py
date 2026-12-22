@@ -1,6 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
+from app.llm.provider import LLMOutputError
+from app.schemas.math_response import MathResponse
 from app.schemas.question_generation import (
     NumericArithmeticProposal,
     NumericEquationProposal,
@@ -71,7 +73,7 @@ def test_numeric_proposal(skill, schema, problem, answer, unit):
     assert classify_math_difficulty(candidate, skill).value == "standard"
 
 
-def test_incorrect_answer_still_rejected():
+def test_wrong_model_answer_replaced_without_weakening_verification():
     proposal = NumericEquationProposal.model_validate(
         {
             "problem": {
@@ -88,7 +90,28 @@ def test_incorrect_answer_still_rejected():
 
     candidate = normalize_numeric_proposal(proposal).candidate
 
-    assert MathVerificationEngine().verify_item(candidate).status == "rejected"
+    assert candidate.proposed_answer == MathResponse(value="5")
+    verifier = MathVerificationEngine()
+    assert verifier.verify_item(candidate).status == "validated"
+    incorrect_key = candidate.model_copy(update={"proposed_answer": MathResponse(value="6")})
+    assert verifier.verify_item(incorrect_key).status == "rejected"
+
+
+def test_unsolvable_problem_remains_rejected():
+    proposal = NumericEquationProposal.model_validate(
+        {
+            "problem": {
+                "problem_type": "linear_equation",
+                "a": "0",
+                "b": "5",
+                "c": "20",
+            },
+            "target_concept": "Solving equations",
+            "source_aliases": [],
+        }
+    )
+    with pytest.raises(LLMOutputError, match="cannot produce a valid answer"):
+        normalize_numeric_proposal(proposal)
 
 
 def test_numeric_schema_rejects_choice_fields():
