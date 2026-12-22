@@ -266,3 +266,37 @@ export function retryPracticeEvidence(
     { method: 'POST' },
   )
 }
+
+export interface TutorTurn {
+  request_id: string
+  learner_response: string | null
+  evaluation: 'correct' | 'incorrect' | 'unrecognized' | null
+  action: string
+  message: string
+  question: string | null
+  decision_source: 'model' | 'deterministic'
+  model: string | null
+}
+
+export interface TutorSession {
+  presentation_id: string
+  status: 'active' | 'ready_for_answer'
+  turns: TutorTurn[]
+}
+
+export function requestPracticeTutoring(
+  scope: PresentationScope,
+  presentationId: string,
+  requestId: string,
+  expectedTurn: number,
+  response: string | null,
+) {
+  return postRequest<TutorSession>(
+    `${presentationPath(scope)}/${presentationId}/tutor`,
+    {
+      request_id: requestId,
+      expected_turn: expectedTurn,
+      response,
+    },
+  )
+}

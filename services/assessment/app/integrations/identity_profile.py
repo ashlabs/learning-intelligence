@@ -4,7 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 import httpx2
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.core.config import IdentityProfileSettings
 
@@ -105,7 +105,7 @@ def _retrieve_authorized_resource(
     access_token: str,
     settings: IdentityProfileSettings,
     url: str,
-) -> dict:
+) -> object:
     try:
         response = httpx2.get(
             url,
@@ -181,3 +181,37 @@ def resolve_learner_context(
         learner_status=learner.status,
         context_status=context.status,
     )
+
+
+class LearnerAccessReference(BaseModel):
+    account_id: UUID
+    learner_id: UUID
+    role: Literal["parent", "student"]
+    status: Literal["active", "revoked"]
+
+
+def require_student_access(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    learner_id: UUID,
+    account_id: UUID,
+) -> None:
+    """Require active student access before participating in assessment."""
+
+    url = f"{settings.base_url.rstrip('/')}/api/v1/learners/{learner_id}/access"
+
+    try:
+        relationships = TypeAdapter(list[LearnerAccessReference]).validate_python(
+            _retrieve_authorized_resource(access_token, settings, url)
+        )
+    except ValidationError:
+        raise IdentityProfileUnavailableError() from None
+
+    if not any(
+        relationship.learner_id == learner_id
+        and relationship.account_id == account_id
+        and relationship.status == "active"
+        and relationship.role == "student"
+        for relationship in relationships
+    ):
+        raise LearnerContextAccessDeniedError()

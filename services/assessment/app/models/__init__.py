@@ -8,6 +8,7 @@ from app.models.assistance_event import AssistanceEvent
 from app.models.generation_job import GenerationJob
 from app.models.outbox_event import OutboxEvent
 from app.models.processed_deletion_event import ProcessedDeletionEvent
+from app.models.tutoring_session import TutoringSession
 
 __all__ = [
     "AssessmentAnswerAccess",
@@ -18,4 +19,5 @@ __all__ = [
     "GenerationJob",
     "OutboxEvent",
     "ProcessedDeletionEvent",
+    "TutoringSession",
 ]

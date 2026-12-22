@@ -13,6 +13,7 @@ from app.integrations.assessment_context import resolve_presentation_context
 from app.integrations.curriculum_intelligence import CurriculumIntegrationError
 from app.integrations.identity_profile import ActiveAccount
 from app.models.assessment_attempt import AssessmentAttempt
+from app.models.tutoring_session import TutoringSession
 from app.schemas.assessment_assistance import (
     AssistanceRequest,
     AssistanceResponse,
@@ -25,6 +26,7 @@ from app.schemas.assessment_presentation import (
     AssessmentPresentationRequest,
     AssessmentPresentationResponse,
 )
+from app.schemas.assessment_tutoring import TutorRequest, TutorSessionResponse
 from app.services.assessment_assistance import (
     get_assistance_history,
     request_assistance,
@@ -38,6 +40,7 @@ from app.services.assessment_presentation import (
     create_presentation,
     load_presentation,
 )
+from app.services.assessment_tutoring import request_tutoring
 
 router = APIRouter(
     prefix=(
@@ -86,6 +89,7 @@ def create(
             context_id,
             association_id,
             request,
+            student_account_id=account.account_id,
         )
 
         response = create_presentation(
@@ -184,6 +188,7 @@ def submit(
             context_id,
             association_id,
             scope_request,
+            student_account_id=account.account_id,
         )
 
         attempt = submit_attempt(
@@ -210,6 +215,8 @@ def _authorize_assistance(
     context_id: UUID,
     association_id: UUID,
     presentation_id: UUID,
+    *,
+    student_only: bool = False,
 ):
     presentation, item = load_presentation(
         session,
@@ -234,6 +241,7 @@ def _authorize_assistance(
         context_id,
         association_id,
         request,
+        student_account_id=account.account_id if student_only else None,
     )
 
     build_presentation_response(presentation, item, context.scope)
@@ -264,6 +272,7 @@ def assist(
             context_id,
             association_id,
             presentation_id,
+            student_only=True,
         )
 
         event = request_assistance(
@@ -334,6 +343,7 @@ def retry_evidence(
             context_id,
             association_id,
             presentation_id,
+            student_only=True,
         )
 
         attempt = session.get(
@@ -355,3 +365,68 @@ def retry_evidence(
             item,
             access_token,
         )
+
+
+@router.post(
+    "/{presentation_id}/tutor",
+    response_model=TutorSessionResponse,
+)
+def tutor_turn(
+    learner_id: UUID,
+    context_id: UUID,
+    association_id: UUID,
+    presentation_id: UUID,
+    request: TutorRequest,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+    access_token: AccessToken,
+):
+    with presentation_errors():
+        presentation, item, scope = _authorize_assistance(
+            session,
+            account,
+            access_token,
+            learner_id,
+            context_id,
+            association_id,
+            presentation_id,
+            student_only=True,
+        )
+
+        tutor = request_tutoring(session, presentation, item, scope, request)
+        response = TutorSessionResponse.model_validate(tutor)
+
+        session.commit()
+        return response
+
+
+@router.get(
+    "/{presentation_id}/tutor",
+    response_model=TutorSessionResponse,
+)
+def tutor_history(
+    learner_id: UUID,
+    context_id: UUID,
+    association_id: UUID,
+    presentation_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+    access_token: AccessToken,
+):
+    with presentation_errors():
+        presentation, _, _ = _authorize_assistance(
+            session,
+            account,
+            access_token,
+            learner_id,
+            context_id,
+            association_id,
+            presentation_id,
+        )
+
+        tutor = session.get(TutoringSession, presentation.presentation_id)
+
+        if tutor is None:
+            raise PresentationNotFoundError("Tutoring session not found")
+
+        return TutorSessionResponse.model_validate(tutor)

@@ -348,6 +348,7 @@ services:
       ASSESSMENT_AUTH_JWKS_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/certs
       IDENTITY_PROFILE_SERVICE_BASE_URL: http://identity-profile:8000
       CURRICULUM_INTELLIGENCE_SERVICE_BASE_URL: http://curriculum-intelligence:8000
+      ASSESSMENT_GENERATION_BASE_URL: http://host.docker.internal:11434
       ASSESSMENT_GENERATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
       ASSESSMENT_EVIDENCE_BASE_URL: http://learner-intelligence:8000
       ASSESSMENT_EVIDENCE_TOKEN_URL: http://keycloak:8080/realms/learning-intelligence/protocol/openid-connect/token

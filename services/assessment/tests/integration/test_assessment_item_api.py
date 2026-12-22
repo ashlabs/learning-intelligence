@@ -474,6 +474,14 @@ def presentation_client(authoring_client, monkeypatch):
     association_path = f"{context_path}/curriculum-associations/{association_id}"
 
     responses = {
+        f"{learner_path}/access": [
+            {
+                "account_id": published["curriculum"]["created_by_account_id"],
+                "learner_id": learner_id,
+                "role": "student",
+                "status": "active",
+            },
+        ],
         learner_path: learner,
         context_path: context,
         f"{association_path}/published": {
@@ -1399,3 +1407,63 @@ def test_assessment_context_deletion(
     )
 
     assert late_request.status_code == 409
+
+
+def test_conversational_tutoring(presentation_client, monkeypatch):
+    from app.services import assessment_tutoring
+    from app.services.conversational_tutoring import GuidanceDecision
+
+    monkeypatch.setattr(
+        assessment_tutoring,
+        "choose_guidance",
+        Mock(return_value=GuidanceDecision("hint", "model", "test-model")),
+    )
+
+    data = presentation_client
+    client = data["client"]
+
+    path = attempt_path(data)
+    tutor_path = path.removesuffix("/attempts") + "/tutor"
+
+    response = client.post(
+        tutor_path,
+        json={"request_id": str(uuid4())},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "active"
+
+    for index, answer in enumerate(
+        ["multiply", "add", "positive"],
+        start=1,
+    ):
+        payload = {
+            "request_id": str(uuid4()),
+            "expected_turn": index,
+            "response": answer,
+        }
+
+        response = client.post(tutor_path, json=payload)
+        assert response.status_code == 200, response.text
+
+        result = response.json()
+
+        expected = "incorrect" if index == 1 else "correct"
+
+        assert result["turns"][-1]["evaluation"] == expected
+
+    assert result["status"] == "ready_for_answer"
+
+    replay = client.post(tutor_path, json=payload)
+    assert replay.json() == result
+
+    history = client.get(tutor_path)
+    assert history.json() == result
+
+    data["evidence_upstream"].assert_not_called()
+
+    attempt = client.post(path, json=attempt_request("5"))
+
+    assert attempt.status_code == 200, attempt.text
+    assert attempt.json()["is_correct"] is True
+    assert attempt.json()["assistance_status"] == "assisted"

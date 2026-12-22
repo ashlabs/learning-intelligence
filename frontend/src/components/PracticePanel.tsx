@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   requestPracticeAssistance,
+  requestPracticeTutoring,
   startPractice,
   submitPracticeAnswer,
   retryPracticeEvidence,
@@ -12,6 +13,7 @@ import type {
   AssistanceEvent,
   LearnerAnswer,
   PresentationScope,
+  TutorSession,
 } from '../services/assessment'
 
 export interface PracticeTarget {
@@ -25,6 +27,12 @@ export interface PracticeTarget {
 type PendingAction =
   | { kind: 'attempt'; id: string; answer: LearnerAnswer }
   | { kind: 'assistance'; id: string }
+  | {
+      kind: 'tutor'
+      id: string
+      expectedTurn: number
+      response: string | null
+    }
 
 interface Props {
   scope: PresentationScope
@@ -34,7 +42,7 @@ interface Props {
 }
 
 const assistanceLabels = [
-  'Ask for guidance',
+  'Use a hint',
   'Get a conceptual hint',
   'Get a procedural hint',
   'Show worked explanation',
@@ -58,6 +66,8 @@ export function PracticePanel({
   const [pendingEvidence, setPendingEvidence] = useState<AssessmentAttempt[]>([])
 
   const [assistance, setAssistance] = useState<AssistanceEvent[]>([])
+  const [tutor, setTutor] = useState<TutorSession | null>(null)
+  const [tutorResponse, setTutorResponse] = useState('')
   const [pending, setPending] = useState<PendingAction | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -156,6 +166,17 @@ export function PracticePanel({
 
         setAttempt(result)
         trackEvidence(result)
+      } else if (action.kind === 'tutor') {
+        const result = await requestPracticeTutoring(
+          scope,
+          presentation.presentation_id,
+          action.id,
+          action.expectedTurn,
+          action.response,
+        )
+
+        setTutor(result)
+        setTutorResponse('')
       } else {
         const event = await requestPracticeAssistance(
           scope,
@@ -319,6 +340,22 @@ export function PracticePanel({
                   Check answer
                 </button>
 
+                {!completed && !tutor && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={disabled}
+                    onClick={() => void execute({
+                      kind: 'tutor',
+                      id: crypto.randomUUID(),
+                      expectedTurn: 0,
+                      response: null,
+                    })}
+                  >
+                    Work with AI tutor
+                  </button>
+                )}
+
                 {!completed && assistance.length < 4 && (
                   <button
                     type="button"
@@ -335,6 +372,68 @@ export function PracticePanel({
               </div>
             </form>
           </div>
+
+          {tutor && (
+            <section className="practice-tutoring">
+              <h3>AI Tutor</h3>
+
+              <div className="tutor-conversation" aria-live="polite">
+                {tutor.turns.map((turn) => (
+                  <div key={turn.request_id}>
+                    {turn.learner_response !== null && (
+                      <div className="tutor-learner-message">
+                        {turn.learner_response}
+                      </div>
+                    )}
+
+                    <div className="tutor-message">
+                      <p>{turn.message}</p>
+                      {turn.question && <p>{turn.question}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {!completed && tutor.status === 'active' && (
+                <form
+                  className="question-editor"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+
+                    if (disabled || !tutorResponse.trim()) return
+
+                    void execute({
+                      kind: 'tutor',
+                      id: crypto.randomUUID(),
+                      expectedTurn: tutor.turns.length,
+                      response: tutorResponse.trim(),
+                    })
+                  }}
+                >
+                  <label>
+                    Reply to your tutor
+                    <input
+                      value={tutorResponse}
+                      maxLength={256}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setTutorResponse(event.target.value)
+                      }
+                      placeholder="Enter your response"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={disabled || !tutorResponse.trim()}
+                  >
+                    Send
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
 
           {attempt && (
             <div

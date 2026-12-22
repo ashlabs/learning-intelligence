@@ -20,6 +20,7 @@ from app.integrations.identity_profile import (
     IdentityProfileUnavailableError,
     LearnerContextAccessDeniedError,
     LearnerContextNotFoundError,
+    require_student_access,
     resolve_learner_context,
 )
 from app.schemas.assessment_presentation import AssessmentPresentationRequest
@@ -53,6 +54,8 @@ def resolve_presentation_context(
     context_id: UUID,
     association_id: UUID,
     request: AssessmentPresentationRequest,
+    *,
+    student_account_id: UUID | None = None,
 ) -> ResolvedPresentationContext:
     """Authorize an active learner and associated published curriculum."""
 
@@ -63,6 +66,15 @@ def resolve_presentation_context(
             learner_id,
             context_id,
         )
+
+        if student_account_id is not None:
+            require_student_access(
+                access_token,
+                IdentityProfileSettings(),
+                learner_id,
+                student_account_id,
+            )
+
     except AccountAuthenticationError:
         raise CurriculumIntegrationError(401, "Invalid access token") from None
     except LearnerContextAccessDeniedError:

@@ -12,6 +12,7 @@ from app.models.assessment_presentation import (
     PresentationStatus,
 )
 from app.models.assistance_event import AssistanceEvent, AssistanceTrigger
+from app.models.tutoring_session import TutoringSession
 from app.schemas.assessment_assistance import AssistanceRequest
 from app.services.answer_access import (
     has_unexposed_ai_answer,
@@ -158,6 +159,26 @@ def derive_assistance_status(
     )
 
     if exposed is not None:
+        return AssistanceStatus.ASSISTED
+
+    tutored = session.scalar(
+        select(TutoringSession.presentation_id)
+        .join(
+            AssessmentPresentation,
+            AssessmentPresentation.presentation_id == TutoringSession.presentation_id,
+        )
+        .join(
+            AssessmentItem,
+            AssessmentItem.item_id == AssessmentPresentation.item_id,
+        )
+        .where(
+            AssessmentPresentation.learner_id == presentation.learner_id,
+            same_problem,
+        )
+        .limit(1)
+    )
+
+    if tutored is not None:
         return AssistanceStatus.ASSISTED
 
     if not has_unexposed_ai_answer(
