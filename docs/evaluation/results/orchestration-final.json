@@ -1,0 +1,1437 @@
+{
+  "evaluation": "bounded-orchestration-v1",
+  "implementation_commit": "e522f1266ad0b8a7a5f06bda2240bc44b758e669",
+  "evaluated_at": "2026-12-24T19:25:48.498953+00:00",
+  "configured_model": "gemma4:12b-mlx",
+  "method": "Fixed synthetic observations, production decision engine and real Ollama provider, one decision per scenario; one explicitly injected model outage. No database writes, no learner outcomes or empirical learning effects measured.",
+  "summary": {
+    "scenarios": 11,
+    "policy_checks_passed": 11,
+    "decision_sources": {
+      "model": 7,
+      "deterministic": 4
+    },
+    "real_model_selection_opportunities": 7,
+    "real_model_selections": 7,
+    "real_model_fallbacks": 0,
+    "prediction_used": 2,
+    "preference_checks": {
+      "incorrect_standard_answer": true,
+      "assisted_success": true
+    }
+  },
+  "cases": [
+    {
+      "scenario": "cold_start",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": null,
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": null,
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "practice",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "foundational",
+          "rationale": "Start at foundational difficulty based on available learner evidence.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Start at foundational difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Start at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 5.196
+    },
+    {
+      "scenario": "incorrect_standard_answer",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 4,
+          "total_evidence_count": 4,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 0,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "active",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": false,
+          "last_assistance_status": "independent",
+          "incorrect_count": 1,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "continue_question",
+          null,
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ],
+        [
+          "tutoring",
+          null,
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "tutoring",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": null,
+          "rationale": "Guide the learner through intermediate reasoning.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "tutoring",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Guide the learner through intermediate reasoning.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Try a fresh question at the same or one lower difficulty.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A3",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Reinforce the current difficulty with a new question.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A4",
+            "action": "continue_question",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Give the learner another opportunity on the current question.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": "tutoring",
+      "preferred_action_selected": true,
+      "elapsed_seconds": 0.635
+    },
+    {
+      "scenario": "repeated_incorrect_answers",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 4,
+          "total_evidence_count": 4,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 0,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "active",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": false,
+          "last_assistance_status": "independent",
+          "incorrect_count": 2,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": {
+          "objective_id": "00000000-0000-0000-0000-000000000003",
+          "skill_id": "00000000-0000-0000-0000-000000000004",
+          "skill_code": "MATH-003",
+          "title": "Add and subtract integers",
+          "alignment": "direct"
+        },
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "continue_question",
+          null,
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ],
+        [
+          "prerequisite_practice",
+          "foundational",
+          "MATH-003"
+        ],
+        [
+          "study_resources",
+          null,
+          "MATH-007"
+        ],
+        [
+          "tutoring",
+          null,
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "tutoring",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": null,
+          "rationale": "Guide the learner through intermediate reasoning.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "tutoring",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Guide the learner through intermediate reasoning.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Try a fresh question at the same or one lower difficulty.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A3",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Reinforce the current difficulty with a new question.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A4",
+            "action": "prerequisite_practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000003",
+              "skill_id": "00000000-0000-0000-0000-000000000004",
+              "skill_code": "MATH-003",
+              "title": "Add and subtract integers",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Review an approved prerequisite.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A5",
+            "action": "study_resources",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Review relevant instructional material before retrying.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A6",
+            "action": "continue_question",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Give the learner another opportunity on the current question.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.535
+    },
+    {
+      "scenario": "independent_success_high_pace",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 4,
+          "total_evidence_count": 4,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 2,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "available",
+          "state_revision": 4,
+          "model_version": "learning-pace-1.0.0",
+          "reason": null,
+          "probabilities": {
+            "within_3": 0.8,
+            "within_5": 0.9
+          }
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": {
+          "objective_id": "00000000-0000-0000-0000-000000000003",
+          "skill_id": "00000000-0000-0000-0000-000000000004",
+          "skill_code": "MATH-003",
+          "title": "Add and subtract integers",
+          "alignment": "direct"
+        },
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "advanced",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": true,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "practice",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "advanced",
+          "rationale": "Continue at advanced difficulty based on available learner evidence.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "advanced",
+            "rationale": "Continue at advanced difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Continue at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": true
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.455
+    },
+    {
+      "scenario": "independent_success_low_pace",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 4,
+          "total_evidence_count": 4,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 2,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "available",
+          "state_revision": 4,
+          "model_version": "learning-pace-1.0.0",
+          "reason": null,
+          "probabilities": {
+            "within_3": 0.2,
+            "within_5": 0.4
+          }
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": {
+          "objective_id": "00000000-0000-0000-0000-000000000003",
+          "skill_id": "00000000-0000-0000-0000-000000000004",
+          "skill_code": "MATH-003",
+          "title": "Add and subtract integers",
+          "alignment": "direct"
+        },
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ],
+        [
+          "prerequisite_practice",
+          "foundational",
+          "MATH-003"
+        ],
+        [
+          "study_resources",
+          null,
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": true,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A3",
+          "action": "practice",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "standard",
+          "rationale": "Continue at standard difficulty based on available learner evidence.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "prerequisite_practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000003",
+              "skill_id": "00000000-0000-0000-0000-000000000004",
+              "skill_code": "MATH-003",
+              "title": "Add and subtract integers",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Strengthen a prerequisite before further practice.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "study_resources",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Review supporting material given the current learning pace.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A3",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Continue at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A4",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Continue at foundational difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": true
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.52
+    },
+    {
+      "scenario": "assisted_success",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 5,
+          "total_evidence_count": 5,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 0,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "latest_evidence_ineligible",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "assisted",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ],
+        [
+          "reassessment",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "reassessment",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "standard",
+          "rationale": "Check understanding through a new assessment without assistance.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "reassessment",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Check understanding through a new assessment without assistance.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Continue at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A3",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Continue at foundational difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": "reassessment",
+      "preferred_action_selected": true,
+      "elapsed_seconds": 0.54
+    },
+    {
+      "scenario": "invalid_answer_format",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": null,
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "active",
+          "difficulty": "standard",
+          "last_grading_status": "invalid",
+          "last_is_correct": null,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "continue_question",
+          null,
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "continue_question",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": null,
+          "rationale": "Clarify the answer format before evaluating understanding.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "continue_question",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Clarify the answer format before evaluating understanding.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "deterministic",
+        "model": null,
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "scenario": "unsynchronized_evidence",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": null,
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 1,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "synchronize_evidence",
+          null,
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "synchronize_evidence",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": null,
+          "rationale": "Synchronize recorded assessment evidence before advancing.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "synchronize_evidence",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": null,
+            "rationale": "Synchronize recorded assessment evidence before advancing.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "deterministic",
+        "model": null,
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "scenario": "stale_high_prediction",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 5,
+          "total_evidence_count": 4,
+          "independent_evidence_count": 4,
+          "independent_correct_count": 3,
+          "current_correct_streak": 1,
+          "criterion_attained_at": null
+        },
+        "pace": {
+          "status": "available",
+          "state_revision": 4,
+          "model_version": "learning-pace-1.0.0",
+          "reason": null,
+          "probabilities": {
+            "within_3": 0.85,
+            "within_5": 0.95
+          }
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "practice",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "standard",
+          "rationale": "Continue at standard difficulty based on available learner evidence.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Continue at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "deterministic",
+        "model": null,
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "scenario": "criterion_attained",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": {
+          "revision": 5,
+          "total_evidence_count": 5,
+          "independent_evidence_count": 5,
+          "independent_correct_count": 4,
+          "current_correct_streak": 3,
+          "criterion_attained_at": "2026-12-24T00:00:00Z"
+        },
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "criterion_already_attained",
+          "probabilities": null
+        },
+        "outcome": {
+          "presentation_id": "00000000-0000-0000-0000-000000000005",
+          "status": "completed",
+          "difficulty": "standard",
+          "last_grading_status": "verified",
+          "last_is_correct": true,
+          "last_assistance_status": "independent",
+          "incorrect_count": 0,
+          "pending_evidence_count": 0,
+          "tutor_status": null
+        },
+        "prerequisite": null,
+        "topic_targets": [
+          {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          }
+        ]
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "advanced",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ],
+        [
+          "reassessment",
+          "advanced",
+          "MATH-007"
+        ],
+        [
+          "topic_reassessment",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": false,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "reassessment",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "advanced",
+          "rationale": "Check understanding through a new assessment without assistance.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "reassessment",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "advanced",
+            "rationale": "Check understanding through a new assessment without assistance.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "topic_reassessment",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Check related supported objectives within the topic.",
+            "assessment_plan": [
+              {
+                "objective_id": "00000000-0000-0000-0000-000000000001",
+                "skill_id": "00000000-0000-0000-0000-000000000002",
+                "skill_code": "MATH-007",
+                "title": "Evaluate expressions using order of operations",
+                "alignment": "direct"
+              }
+            ]
+          },
+          {
+            "action_id": "A3",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "advanced",
+            "rationale": "Continue at advanced difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A4",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Continue at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "model",
+        "model": "gemma4:12b-mlx",
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.6
+    },
+    {
+      "scenario": "injected_model_outage",
+      "observation": {
+        "curriculum_id": "00000000-0000-0000-0000-000000000006",
+        "target": {
+          "objective_id": "00000000-0000-0000-0000-000000000001",
+          "skill_id": "00000000-0000-0000-0000-000000000002",
+          "skill_code": "MATH-007",
+          "title": "Evaluate expressions using order of operations",
+          "alignment": "direct"
+        },
+        "state": null,
+        "pace": {
+          "status": "not_applicable",
+          "state_revision": null,
+          "model_version": null,
+          "reason": "insufficient_eligible_opportunities",
+          "probabilities": null
+        },
+        "outcome": null,
+        "prerequisite": null,
+        "topic_targets": []
+      },
+      "expected_candidates": [
+        [
+          "practice",
+          "foundational",
+          "MATH-007"
+        ],
+        [
+          "practice",
+          "standard",
+          "MATH-007"
+        ]
+      ],
+      "expected_prediction_used": false,
+      "injected_model_outage": true,
+      "decision": {
+        "selected": {
+          "action_id": "A1",
+          "action": "practice",
+          "target": {
+            "objective_id": "00000000-0000-0000-0000-000000000001",
+            "skill_id": "00000000-0000-0000-0000-000000000002",
+            "skill_code": "MATH-007",
+            "title": "Evaluate expressions using order of operations",
+            "alignment": "direct"
+          },
+          "difficulty": "foundational",
+          "rationale": "Start at foundational difficulty based on available learner evidence.",
+          "assessment_plan": []
+        },
+        "candidates": [
+          {
+            "action_id": "A1",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "foundational",
+            "rationale": "Start at foundational difficulty based on available learner evidence.",
+            "assessment_plan": []
+          },
+          {
+            "action_id": "A2",
+            "action": "practice",
+            "target": {
+              "objective_id": "00000000-0000-0000-0000-000000000001",
+              "skill_id": "00000000-0000-0000-0000-000000000002",
+              "skill_code": "MATH-007",
+              "title": "Evaluate expressions using order of operations",
+              "alignment": "direct"
+            },
+            "difficulty": "standard",
+            "rationale": "Start at standard difficulty based on available learner evidence.",
+            "assessment_plan": []
+          }
+        ],
+        "decision_source": "deterministic",
+        "model": null,
+        "prediction_used": false
+      },
+      "checks": {
+        "candidate_set_matches_predeclared_policy": true,
+        "selected_action_is_permitted": true,
+        "prediction_usage_matches_expectation": true,
+        "required_deterministic_decision": true,
+        "topic_plan_contains_only_direct_targets": true
+      },
+      "passed": true,
+      "preferred_action": null,
+      "preferred_action_selected": null,
+      "elapsed_seconds": 0.0
+    }
+  ]
+}

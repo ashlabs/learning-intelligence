@@ -1,0 +1,3430 @@
+{
+  "evaluation": "numeric-generation-coverage-v1",
+  "implementation_commit": "e522f1266ad0b8a7a5f06bda2240bc44b758e669",
+  "started_at": "2026-12-24T19:04:06.982918+00:00",
+  "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+  "curriculum_revision": 15,
+  "curriculum_title": "Grade 7 Mathematics - Ingestion Test",
+  "method": "One new job per direct skill/difficulty; existing bounded retries; current inventory/duplicate policy; no manual retries or difficulty fallback.",
+  "cases": [
+    {
+      "case": "MATH-001/foundational",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "3df17af3-ad04-43b9-aba2-add6132954a9",
+      "job": {
+        "job_id": "3df17af3-ad04-43b9-aba2-add6132954a9",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "d331db2d-48d2-42ec-a249-504522399fdc",
+            "generation": {
+              "seed": 254645173,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-12",
+                  "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 626,
+              "output_tokens": 113,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "percentage",
+              "elapsed_seconds": 7.928504462004639,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 7,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "d331db2d-48d2-42ec-a249-504522399fdc",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:07.064365Z",
+        "started_at": "2026-12-24T19:04:07.505081Z",
+        "completed_at": "2026-12-24T19:04:15.478003Z"
+      },
+      "item": {
+        "item_id": "d331db2d-48d2-42ec-a249-504522399fdc",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "origin": "ai_generated",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 0.65 to percent.",
+          "choices": [],
+          "instructions": [
+            "Give your answer in percent form."
+          ],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "65%"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "0.65",
+          "problem_type": "representation_conversion",
+          "source_format": "decimal",
+          "target_format": "percent"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-12"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "foundational",
+          "classification_skill_code": "MATH-001"
+        },
+        "created_at": "2026-12-24T19:04:15.457799Z",
+        "updated_at": "2026-12-24T19:04:15.457799Z",
+        "validated_at": "2026-12-24T19:04:15.475324Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 254645173,
+          "model": "qwen3.5:9b",
+          "job_id": "3df17af3-ad04-43b9-aba2-add6132954a9",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-12",
+              "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 626,
+          "output_tokens": 113,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "percentage",
+          "elapsed_seconds": 7.928504462004639,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 7,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:06.983582+00:00"
+    },
+    {
+      "case": "MATH-001/standard",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "051ef4c4-3a19-471e-a559-e522f6447233",
+      "job": {
+        "job_id": "051ef4c4-3a19-471e-a559-e522f6447233",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 3,
+            "item_id": "81a6e69b-2453-46f4-9ace-5fffd7f455d5",
+            "generation": {
+              "seed": 1973903201,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-12",
+                  "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 710,
+              "output_tokens": 65,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "0.125",
+              "elapsed_seconds": 1.3468347510206513,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 8,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "81a6e69b-2453-46f4-9ace-5fffd7f455d5",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:16.764813Z",
+        "started_at": "2026-12-24T19:04:17.491128Z",
+        "completed_at": "2026-12-24T19:04:21.720373Z"
+      },
+      "item": {
+        "item_id": "81a6e69b-2453-46f4-9ace-5fffd7f455d5",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 1/8 to decimal.",
+          "choices": [],
+          "instructions": [
+            "Give your answer in decimal form."
+          ],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "0.125"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "1/8",
+          "problem_type": "representation_conversion",
+          "source_format": "fraction",
+          "target_format": "decimal"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-12"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-001"
+        },
+        "created_at": "2026-12-24T19:04:21.712778Z",
+        "updated_at": "2026-12-24T19:04:21.712778Z",
+        "validated_at": "2026-12-24T19:04:21.719120Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1973903201,
+          "model": "qwen3.5:9b",
+          "job_id": "051ef4c4-3a19-471e-a559-e522f6447233",
+          "attempt": 3,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-12",
+              "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 710,
+          "output_tokens": 65,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "0.125",
+          "elapsed_seconds": 1.3468347510206513,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 8,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:16.681659+00:00"
+    },
+    {
+      "case": "MATH-001/advanced",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "14fd7dea-d2b6-46d1-80e7-70fa67ea5581",
+      "job": {
+        "job_id": "14fd7dea-d2b6-46d1-80e7-70fa67ea5581",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "2fa7b1f1-0a3d-4b05-9d88-d6bb18618c70",
+            "generation": {
+              "seed": 677211889,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-12",
+                  "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 694,
+              "output_tokens": 111,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "nonterminating_decimal",
+              "elapsed_seconds": 2.4617472930112854,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 9,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "2fa7b1f1-0a3d-4b05-9d88-d6bb18618c70",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:23.036475Z",
+        "started_at": "2026-12-24T19:04:23.734388Z",
+        "completed_at": "2026-12-24T19:04:26.212678Z"
+      },
+      "item": {
+        "item_id": "2fa7b1f1-0a3d-4b05-9d88-d6bb18618c70",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "origin": "ai_generated",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 13/27 to decimal.",
+          "choices": [],
+          "instructions": [
+            "Give your answer in decimal form.",
+            "Round to 4 decimal places."
+          ],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": 4,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "0.4815"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "13/27",
+          "problem_type": "representation_conversion",
+          "source_format": "fraction",
+          "target_format": "decimal"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-12"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "advanced",
+          "classification_skill_code": "MATH-001"
+        },
+        "created_at": "2026-12-24T19:04:26.205856Z",
+        "updated_at": "2026-12-24T19:04:26.205856Z",
+        "validated_at": "2026-12-24T19:04:26.211613Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 677211889,
+          "model": "qwen3.5:9b",
+          "job_id": "14fd7dea-d2b6-46d1-80e7-70fa67ea5581",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-12",
+              "content_hash": "4e598d69380c03b5a5ce1e2ed2dc939d77ed5042d14e3c2622d971b12aea84b8"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 694,
+          "output_tokens": 111,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "nonterminating_decimal",
+          "elapsed_seconds": 2.4617472930112854,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 9,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:23.002395+00:00"
+    },
+    {
+      "case": "MATH-002/foundational",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "ed2b2c82-fa75-4785-a784-8b6f89be650e",
+      "job": {
+        "job_id": "ed2b2c82-fa75-4785-a784-8b6f89be650e",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:04:27.352296Z",
+        "started_at": "2026-12-24T19:04:28.223025Z",
+        "completed_at": "2026-12-24T19:04:34.090835Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:04:27.169216+00:00"
+    },
+    {
+      "case": "MATH-002/standard",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "027c7449-2034-430c-99b7-c7f7878ee05c",
+      "job": {
+        "job_id": "027c7449-2034-430c-99b7-c7f7878ee05c",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "874f0fbb-f256-4a9d-a178-b002a5fc8bc5",
+            "generation": {
+              "seed": 564323736,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-20",
+                  "content_hash": "017f0074a3a7dbd91b46d639e3741b055b504f108963a4f6a82774f37ee693ac"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 463,
+              "output_tokens": 118,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "linear_equation",
+              "elapsed_seconds": 2.3157551269978285,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 1,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "874f0fbb-f256-4a9d-a178-b002a5fc8bc5",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:35.600174Z",
+        "started_at": "2026-12-24T19:04:36.107698Z",
+        "completed_at": "2026-12-24T19:04:38.433099Z"
+      },
+      "item": {
+        "item_id": "874f0fbb-f256-4a9d-a178-b002a5fc8bc5",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Solve for x: (2) × x + (5) = 13",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "4"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "a": "2",
+          "b": "5",
+          "c": "13",
+          "problem_type": "linear_equation"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-20"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-002"
+        },
+        "created_at": "2026-12-24T19:04:38.428768Z",
+        "updated_at": "2026-12-24T19:04:38.428768Z",
+        "validated_at": "2026-12-24T19:04:38.432271Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 564323736,
+          "model": "qwen3.5:9b",
+          "job_id": "027c7449-2034-430c-99b7-c7f7878ee05c",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-20",
+              "content_hash": "017f0074a3a7dbd91b46d639e3741b055b504f108963a4f6a82774f37ee693ac"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 463,
+          "output_tokens": 118,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "linear_equation",
+          "elapsed_seconds": 2.3157551269978285,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 1,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:35.565863+00:00"
+    },
+    {
+      "case": "MATH-002/advanced",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "4db80591-e475-4b74-ba86-e5d988a0ddb1",
+      "job": {
+        "job_id": "4db80591-e475-4b74-ba86-e5d988a0ddb1",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Numeric problem cannot produce a valid answer",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:04:39.986026Z",
+        "started_at": "2026-12-24T19:04:40.441937Z",
+        "completed_at": "2026-12-24T19:04:46.332696Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:04:39.763397+00:00"
+    },
+    {
+      "case": "MATH-003/foundational",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "b6ddab54-748d-447f-935e-833478436acd",
+      "job": {
+        "job_id": "b6ddab54-748d-447f-935e-833478436acd",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 2,
+            "item_id": "9ed2855d-2b6e-447e-a0aa-6f07b331cbb8",
+            "generation": {
+              "seed": 1215089948,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-6",
+                  "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 499,
+              "output_tokens": 95,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Addition and Subtraction of Integers",
+              "elapsed_seconds": 1.7230691250006203,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 5,
+              "model_answer_evaluation": "not_provided"
+            }
+          },
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 3,
+            "item_id": "c52393fb-52bd-41d1-92ca-f2dcb66f0853",
+            "generation": {
+              "seed": 1215089949,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-6",
+                  "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 534,
+              "output_tokens": 83,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Addition of integers with different signs",
+              "elapsed_seconds": 1.3593677929893602,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 6,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:04:48.298604Z",
+        "started_at": "2026-12-24T19:04:48.351223Z",
+        "completed_at": "2026-12-24T19:04:52.890250Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:04:48.268312+00:00"
+    },
+    {
+      "case": "MATH-003/standard",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "c51b62bb-d07c-4274-adf8-3842e8d3fd4c",
+      "job": {
+        "job_id": "c51b62bb-d07c-4274-adf8-3842e8d3fd4c",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 2,
+            "item_id": "2f85f4ea-6f9a-4e79-9afa-284c471f8c98",
+            "generation": {
+              "seed": 1328985173,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-6",
+                  "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 498,
+              "output_tokens": 100,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Addition and Subtraction of Integers",
+              "elapsed_seconds": 1.828881374996854,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 5,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "2f85f4ea-6f9a-4e79-9afa-284c471f8c98",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:54.574631Z",
+        "started_at": "2026-12-24T19:04:54.904952Z",
+        "completed_at": "2026-12-24T19:04:58.548911Z"
+      },
+      "item": {
+        "item_id": "2f85f4ea-6f9a-4e79-9afa-284c471f8c98",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: -45 - 38",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "-83"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "-45 - 38",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-6"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-003"
+        },
+        "created_at": "2026-12-24T19:04:58.540798Z",
+        "updated_at": "2026-12-24T19:04:58.540798Z",
+        "validated_at": "2026-12-24T19:04:58.547519Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1328985173,
+          "model": "qwen3.5:9b",
+          "job_id": "c51b62bb-d07c-4274-adf8-3842e8d3fd4c",
+          "attempt": 2,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-6",
+              "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 498,
+          "output_tokens": 100,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Addition and Subtraction of Integers",
+          "elapsed_seconds": 1.828881374996854,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 5,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:54.540740+00:00"
+    },
+    {
+      "case": "MATH-003/advanced",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "d7de0ec2-5fd8-45e3-b262-bacf0de41c40",
+      "job": {
+        "job_id": "d7de0ec2-5fd8-45e3-b262-bacf0de41c40",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 3,
+            "item_id": "be34538e-2e83-4c2b-ab72-241fcef5561f",
+            "generation": {
+              "seed": 1863324292,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-6",
+                  "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 514,
+              "output_tokens": 102,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Addition and Subtraction of Integers",
+              "elapsed_seconds": 1.7297292919829488,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 6,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "be34538e-2e83-4c2b-ab72-241fcef5561f",
+        "error_code": null,
+        "created_at": "2026-12-24T19:04:58.766650Z",
+        "started_at": "2026-12-24T19:04:59.558222Z",
+        "completed_at": "2026-12-24T19:05:04.362856Z"
+      },
+      "item": {
+        "item_id": "be34538e-2e83-4c2b-ab72-241fcef5561f",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "origin": "ai_generated",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: -89 - (-45) + 12",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "-32"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "-89 - (-45) + 12",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-6"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "advanced",
+          "classification_skill_code": "MATH-003"
+        },
+        "created_at": "2026-12-24T19:05:04.357247Z",
+        "updated_at": "2026-12-24T19:05:04.357247Z",
+        "validated_at": "2026-12-24T19:05:04.362192Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1863324292,
+          "model": "qwen3.5:9b",
+          "job_id": "d7de0ec2-5fd8-45e3-b262-bacf0de41c40",
+          "attempt": 3,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-6",
+              "content_hash": "7b8cbb51a38ccec43052771fc547a1755512d650902e78868085283dcec8178b"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 514,
+          "output_tokens": 102,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Addition and Subtraction of Integers",
+          "elapsed_seconds": 1.7297292919829488,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 6,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:04:58.736911+00:00"
+    },
+    {
+      "case": "MATH-004/foundational",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "c86f8571-adb6-4881-8129-1827cc67676e",
+      "job": {
+        "job_id": "c86f8571-adb6-4881-8129-1827cc67676e",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Numeric problem cannot produce a valid answer",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:05.032974Z",
+        "started_at": "2026-12-24T19:05:05.369595Z",
+        "completed_at": "2026-12-24T19:05:10.734300Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:04.998202+00:00"
+    },
+    {
+      "case": "MATH-004/standard",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "e2c003f2-4eb5-45d6-948b-d07f45353cd9",
+      "job": {
+        "job_id": "e2c003f2-4eb5-45d6-948b-d07f45353cd9",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 2,
+            "item_id": "3e829e1c-f5b3-41af-9dd1-624262803010",
+            "generation": {
+              "seed": 299185920,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-10",
+                  "content_hash": "833c75b20ad0e513e7a9693b43aeb58ff2b5d7ddfa79b2ffc8569e3c8bcddcdf"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 760,
+              "output_tokens": 90,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Add two positive proper fractions with different denominators.",
+              "elapsed_seconds": 1.7385197920084465,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 16,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "3e829e1c-f5b3-41af-9dd1-624262803010",
+        "error_code": null,
+        "created_at": "2026-12-24T19:05:11.278214Z",
+        "started_at": "2026-12-24T19:05:11.743573Z",
+        "completed_at": "2026-12-24T19:05:15.249133Z"
+      },
+      "item": {
+        "item_id": "3e829e1c-f5b3-41af-9dd1-624262803010",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: 5/12 + 7/18",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "29/36"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "5/12 + 7/18",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-10"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-004"
+        },
+        "created_at": "2026-12-24T19:05:15.238766Z",
+        "updated_at": "2026-12-24T19:05:15.238766Z",
+        "validated_at": "2026-12-24T19:05:15.247409Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 299185920,
+          "model": "qwen3.5:9b",
+          "job_id": "e2c003f2-4eb5-45d6-948b-d07f45353cd9",
+          "attempt": 2,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-10",
+              "content_hash": "833c75b20ad0e513e7a9693b43aeb58ff2b5d7ddfa79b2ffc8569e3c8bcddcdf"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 760,
+          "output_tokens": 90,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Add two positive proper fractions with different denominators.",
+          "elapsed_seconds": 1.7385197920084465,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 16,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:05:11.240396+00:00"
+    },
+    {
+      "case": "MATH-004/advanced",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "b4ad6d44-90c1-4d51-8e1b-0bf11190be16",
+      "job": {
+        "job_id": "b4ad6d44-90c1-4d51-8e1b-0bf11190be16",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Numeric problem cannot produce a valid answer",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:15.471722Z",
+        "started_at": "2026-12-24T19:05:16.257512Z",
+        "completed_at": "2026-12-24T19:05:21.849456Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:15.439052+00:00"
+    },
+    {
+      "case": "MATH-005/foundational",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "a31870d8-d5c0-4297-b8f2-8c1ebac037a2",
+      "job": {
+        "job_id": "a31870d8-d5c0-4297-b8f2-8c1ebac037a2",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 3,
+            "item_id": "c962f900-1a2c-424b-8d1c-e02106b8b011",
+            "generation": {
+              "seed": 121514452,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-7",
+                  "content_hash": "1f30f1d1e786e92ceaa2524924342265dd54406c146917ad4936be53d3ca913c"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 444,
+              "output_tokens": 106,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication and Division of Integers",
+              "elapsed_seconds": 2.0267728339822497,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:23.736648Z",
+        "started_at": "2026-12-24T19:05:23.858553Z",
+        "completed_at": "2026-12-24T19:05:28.878488Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:23.698362+00:00"
+    },
+    {
+      "case": "MATH-005/standard",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "e8d5f2d3-bf7c-4820-8847-3b1fe1ed4732",
+      "job": {
+        "job_id": "e8d5f2d3-bf7c-4820-8847-3b1fe1ed4732",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "incompatible_skill_policy",
+            "status": "rejected",
+            "attempt": 1,
+            "item_id": "df9f19ed-7db5-4e14-92b7-d2f3ce0c27a7",
+            "generation": {
+              "seed": 525598238,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-7",
+                  "content_hash": "1f30f1d1e786e92ceaa2524924342265dd54406c146917ad4936be53d3ca913c"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 441,
+              "output_tokens": 109,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication and Division of Integers",
+              "elapsed_seconds": 2.0837391679815482,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 3,
+            "item_id": "63ba63fb-351b-4b27-9c5e-9cb0932f0ad2",
+            "generation": {
+              "seed": 525598240,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-7",
+                  "content_hash": "1f30f1d1e786e92ceaa2524924342265dd54406c146917ad4936be53d3ca913c"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 473,
+              "output_tokens": 83,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication and Division of Integers",
+              "elapsed_seconds": 1.3834637090039905,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 3,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "63ba63fb-351b-4b27-9c5e-9cb0932f0ad2",
+        "error_code": null,
+        "created_at": "2026-12-24T19:05:29.941336Z",
+        "started_at": "2026-12-24T19:05:30.890038Z",
+        "completed_at": "2026-12-24T19:05:35.805703Z"
+      },
+      "item": {
+        "item_id": "63ba63fb-351b-4b27-9c5e-9cb0932f0ad2",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: -84 / (-7)",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "12"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "-84 / (-7)",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-7"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-005"
+        },
+        "created_at": "2026-12-24T19:05:35.797393Z",
+        "updated_at": "2026-12-24T19:05:35.797393Z",
+        "validated_at": "2026-12-24T19:05:35.803850Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 525598240,
+          "model": "qwen3.5:9b",
+          "job_id": "e8d5f2d3-bf7c-4820-8847-3b1fe1ed4732",
+          "attempt": 3,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-7",
+              "content_hash": "1f30f1d1e786e92ceaa2524924342265dd54406c146917ad4936be53d3ca913c"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 473,
+          "output_tokens": 83,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Multiplication and Division of Integers",
+          "elapsed_seconds": 1.3834637090039905,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 3,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:05:29.904800+00:00"
+    },
+    {
+      "case": "MATH-005/advanced",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "1275c57b-413c-4679-8fed-aa212ce8333d",
+      "job": {
+        "job_id": "1275c57b-413c-4679-8fed-aa212ce8333d",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "incompatible_skill_policy",
+            "status": "rejected",
+            "attempt": 1,
+            "item_id": "3a203e86-7c8f-45fb-a77f-659373717351",
+            "generation": {
+              "seed": 954783523,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-7",
+                  "content_hash": "1f30f1d1e786e92ceaa2524924342265dd54406c146917ad4936be53d3ca913c"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 461,
+              "output_tokens": 105,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication and Division of Integers",
+              "elapsed_seconds": 1.8311703339859378,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 3,
+              "model_answer_evaluation": "not_provided"
+            }
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:36.216806Z",
+        "started_at": "2026-12-24T19:05:36.815013Z",
+        "completed_at": "2026-12-24T19:05:41.427250Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:36.179804+00:00"
+    },
+    {
+      "case": "MATH-006/foundational",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "c1113a65-f0b1-49b4-bc31-3fe60890eb6a",
+      "job": {
+        "job_id": "c1113a65-f0b1-49b4-bc31-3fe60890eb6a",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 2,
+            "item_id": "99f72a11-fc78-4a31-8b9e-14989711f1a0",
+            "generation": {
+              "seed": 1927531825,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-11",
+                  "content_hash": "e731ebb18e7a74f38504fee355140f5187bc649b187d0da05b0ae43a31e6884f"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 448,
+              "output_tokens": 96,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication of two positive proper fractions without simplification. Parenthesize each fractional operand.",
+              "elapsed_seconds": 1.696385499992175,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          },
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 3,
+            "item_id": "5e4c5233-b07e-4134-b855-dc002302802e",
+            "generation": {
+              "seed": 1927531826,
+              "model": "qwen3.5:9b",
+              "attempt": 3,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-11",
+                  "content_hash": "e731ebb18e7a74f38504fee355140f5187bc649b187d0da05b0ae43a31e6884f"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 489,
+              "output_tokens": 108,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication of two positive proper fractions without simplification",
+              "elapsed_seconds": 1.908618084009504,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 3,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:42.444348Z",
+        "started_at": "2026-12-24T19:05:43.439147Z",
+        "completed_at": "2026-12-24T19:05:48.687653Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:42.406834+00:00"
+    },
+    {
+      "case": "MATH-006/standard",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "395c39fa-b858-4e8e-9f6a-00f882db01d2",
+      "job": {
+        "job_id": "395c39fa-b858-4e8e-9f6a-00f882db01d2",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "4080369b-c407-4b39-9137-86e4db365972",
+            "generation": {
+              "seed": 1543941210,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-11",
+                  "content_hash": "e731ebb18e7a74f38504fee355140f5187bc649b187d0da05b0ae43a31e6884f"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 448,
+              "output_tokens": 88,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Multiplication of fractions requiring simplification",
+              "elapsed_seconds": 1.6375729590072297,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "4080369b-c407-4b39-9137-86e4db365972",
+        "error_code": null,
+        "created_at": "2026-12-24T19:05:50.706006Z",
+        "started_at": "2026-12-24T19:05:51.704128Z",
+        "completed_at": "2026-12-24T19:05:53.358142Z"
+      },
+      "item": {
+        "item_id": "4080369b-c407-4b39-9137-86e4db365972",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: (5/8) × (4/15)",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "1/6"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "(5/8) * (4/15)",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-11"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-006"
+        },
+        "created_at": "2026-12-24T19:05:53.351810Z",
+        "updated_at": "2026-12-24T19:05:53.351810Z",
+        "validated_at": "2026-12-24T19:05:53.356711Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1543941210,
+          "model": "qwen3.5:9b",
+          "job_id": "395c39fa-b858-4e8e-9f6a-00f882db01d2",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-11",
+              "content_hash": "e731ebb18e7a74f38504fee355140f5187bc649b187d0da05b0ae43a31e6884f"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 448,
+          "output_tokens": 88,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Multiplication of fractions requiring simplification",
+          "elapsed_seconds": 1.6375729590072297,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 2,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:05:50.667250+00:00"
+    },
+    {
+      "case": "MATH-006/advanced",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "775536e8-f490-4e17-8e66-f2ecb13b0d8c",
+      "job": {
+        "job_id": "775536e8-f490-4e17-8e66-f2ecb13b0d8c",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "detail": "Numeric problem cannot produce a valid answer",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 2
+          },
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 3
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "attempts_exhausted",
+        "created_at": "2026-12-24T19:05:54.903863Z",
+        "started_at": "2026-12-24T19:05:55.375241Z",
+        "completed_at": "2026-12-24T19:06:00.769155Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T19:05:54.867469+00:00"
+    },
+    {
+      "case": "MATH-007/foundational",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "4a925b5d-130e-478e-a701-0eff48373137",
+      "job": {
+        "job_id": "4a925b5d-130e-478e-a701-0eff48373137",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "d66917cb-dea8-414e-abb6-edee505aa9de",
+            "generation": {
+              "seed": 808776045,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-17",
+                  "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 431,
+              "output_tokens": 100,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "MATH-007",
+              "elapsed_seconds": 1.841402208985528,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 1,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "d66917cb-dea8-414e-abb6-edee505aa9de",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:01.121926Z",
+        "started_at": "2026-12-24T19:06:01.779630Z",
+        "completed_at": "2026-12-24T19:06:03.633891Z"
+      },
+      "item": {
+        "item_id": "d66917cb-dea8-414e-abb6-edee505aa9de",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "origin": "ai_generated",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: 3 × 5 + 12",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "27"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "3 * 5 + 12",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-17"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "foundational",
+          "classification_skill_code": "MATH-007"
+        },
+        "created_at": "2026-12-24T19:06:03.626698Z",
+        "updated_at": "2026-12-24T19:06:03.626698Z",
+        "validated_at": "2026-12-24T19:06:03.631904Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 808776045,
+          "model": "qwen3.5:9b",
+          "job_id": "4a925b5d-130e-478e-a701-0eff48373137",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-17",
+              "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 431,
+          "output_tokens": 100,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "MATH-007",
+          "elapsed_seconds": 1.841402208985528,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 1,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:01.078548+00:00"
+    },
+    {
+      "case": "MATH-007/standard",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "f4eba858-7d20-4a34-a615-6d5837a12836",
+      "job": {
+        "job_id": "f4eba858-7d20-4a34-a615-6d5837a12836",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "difficulty_mismatch",
+            "status": "rejected",
+            "attempt": 1,
+            "item_id": "9a0396ba-34d5-4d27-bc0c-06c849b83900",
+            "generation": {
+              "seed": 427600106,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-17",
+                  "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 450,
+              "output_tokens": 90,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "order_of_operations",
+              "elapsed_seconds": 1.5256508339953143,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 2,
+            "item_id": "b88aeeba-dab3-4d37-9e21-62cdaa6509c1",
+            "generation": {
+              "seed": 427600107,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-17",
+                  "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 500,
+              "output_tokens": 92,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "evaluate_numerical_expressions",
+              "elapsed_seconds": 1.636144376010634,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 3,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "b88aeeba-dab3-4d37-9e21-62cdaa6509c1",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:05.317031Z",
+        "started_at": "2026-12-24T19:06:05.648001Z",
+        "completed_at": "2026-12-24T19:06:08.834640Z"
+      },
+      "item": {
+        "item_id": "b88aeeba-dab3-4d37-9e21-62cdaa6509c1",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: (18 + 6) × 2 - 10",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "38"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "(18 + 6) * 2 - 10",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-17"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-007"
+        },
+        "created_at": "2026-12-24T19:06:08.828881Z",
+        "updated_at": "2026-12-24T19:06:08.828881Z",
+        "validated_at": "2026-12-24T19:06:08.833775Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 427600107,
+          "model": "qwen3.5:9b",
+          "job_id": "f4eba858-7d20-4a34-a615-6d5837a12836",
+          "attempt": 2,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-17",
+              "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 500,
+          "output_tokens": 92,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "evaluate_numerical_expressions",
+          "elapsed_seconds": 1.636144376010634,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 3,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:05.281467+00:00"
+    },
+    {
+      "case": "MATH-007/advanced",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "fbbc283e-210e-4d73-ae62-5675c6869393",
+      "job": {
+        "job_id": "fbbc283e-210e-4d73-ae62-5675c6869393",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "detail": "Invalid source references",
+            "reason": "invalid_model_output",
+            "status": "failed",
+            "attempt": 1
+          },
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 2,
+            "item_id": "3c1586ce-0a84-47b2-986d-e8152ab209e8",
+            "generation": {
+              "seed": 1094591832,
+              "model": "qwen3.5:9b",
+              "attempt": 2,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-17",
+                  "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 483,
+              "output_tokens": 108,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Evaluate Numerical Expressions",
+              "elapsed_seconds": 2.0102891260175966,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 3,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "3c1586ce-0a84-47b2-986d-e8152ab209e8",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:09.516698Z",
+        "started_at": "2026-12-24T19:06:09.841692Z",
+        "completed_at": "2026-12-24T19:06:13.370372Z"
+      },
+      "item": {
+        "item_id": "3c1586ce-0a84-47b2-986d-e8152ab209e8",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "origin": "ai_generated",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Evaluate: 2^3 + (15 - 7) × 4 / 8",
+          "choices": [],
+          "instructions": [],
+          "required_unit": null
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": null,
+            "value": "12"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "expression": "2^3 + (15 - 7) * 4 / 8",
+          "problem_type": "arithmetic"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-17"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "advanced",
+          "classification_skill_code": "MATH-007"
+        },
+        "created_at": "2026-12-24T19:06:13.364461Z",
+        "updated_at": "2026-12-24T19:06:13.364461Z",
+        "validated_at": "2026-12-24T19:06:13.369430Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1094591832,
+          "model": "qwen3.5:9b",
+          "job_id": "fbbc283e-210e-4d73-ae62-5675c6869393",
+          "attempt": 2,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-17",
+              "content_hash": "831f384480bc4e2e6f0b24f5107c17c591e7f4b299f9ca6f94925d808a2efec6"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 483,
+          "output_tokens": 108,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Evaluate Numerical Expressions",
+          "elapsed_seconds": 2.0102891260175966,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 3,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:09.484731+00:00"
+    },
+    {
+      "case": "MATH-008/foundational",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "cb5938fa-5f6a-4ed9-aa21-3daa37488d31",
+      "job": {
+        "job_id": "cb5938fa-5f6a-4ed9-aa21-3daa37488d31",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "583a5706-318e-488e-997f-c83892d94301",
+            "generation": {
+              "seed": 1994696219,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-25",
+                  "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 493,
+              "output_tokens": 122,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "Convert between common measurement units",
+              "elapsed_seconds": 2.3230707089824136,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 0,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "583a5706-318e-488e-997f-c83892d94301",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:13.718484Z",
+        "started_at": "2026-12-24T19:06:14.377667Z",
+        "completed_at": "2026-12-24T19:06:16.721776Z"
+      },
+      "item": {
+        "item_id": "583a5706-318e-488e-997f-c83892d94301",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "origin": "ai_generated",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 1500 mm to cm.",
+          "choices": [],
+          "instructions": [],
+          "required_unit": "cm"
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": "cm",
+            "value": "150"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "1500",
+          "source_unit": "mm",
+          "target_unit": "cm",
+          "problem_type": "unit_conversion"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-25"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "foundational",
+          "classification_skill_code": "MATH-008"
+        },
+        "created_at": "2026-12-24T19:06:16.715986Z",
+        "updated_at": "2026-12-24T19:06:16.715986Z",
+        "validated_at": "2026-12-24T19:06:16.720794Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 1994696219,
+          "model": "qwen3.5:9b",
+          "job_id": "cb5938fa-5f6a-4ed9-aa21-3daa37488d31",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-25",
+              "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 493,
+          "output_tokens": 122,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "Convert between common measurement units",
+          "elapsed_seconds": 2.3230707089824136,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 0,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:13.685425+00:00"
+    },
+    {
+      "case": "MATH-008/standard",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": "f0f68608-0f6c-4777-950f-d507d6363df4",
+      "job": {
+        "job_id": "f0f68608-0f6c-4777-950f-d507d6363df4",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "18994fde-d3d4-4624-ac44-8559ac3b373c",
+            "generation": {
+              "seed": 2145742944,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-25",
+                  "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 522,
+              "output_tokens": 115,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "unit_conversion",
+              "elapsed_seconds": 2.2701842930109706,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 1,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "18994fde-d3d4-4624-ac44-8559ac3b373c",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:17.921833Z",
+        "started_at": "2026-12-24T19:06:18.732549Z",
+        "completed_at": "2026-12-24T19:06:21.018156Z"
+      },
+      "item": {
+        "item_id": "18994fde-d3d4-4624-ac44-8559ac3b373c",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "origin": "ai_generated",
+        "difficulty": "standard",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 2.5 km to m.",
+          "choices": [],
+          "instructions": [],
+          "required_unit": "m"
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": null,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": "m",
+            "value": "2500"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "2.5",
+          "source_unit": "km",
+          "target_unit": "m",
+          "problem_type": "unit_conversion"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-25"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "standard",
+          "classification_skill_code": "MATH-008"
+        },
+        "created_at": "2026-12-24T19:06:21.011594Z",
+        "updated_at": "2026-12-24T19:06:21.011594Z",
+        "validated_at": "2026-12-24T19:06:21.016675Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 2145742944,
+          "model": "qwen3.5:9b",
+          "job_id": "f0f68608-0f6c-4777-950f-d507d6363df4",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-25",
+              "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 522,
+          "output_tokens": 115,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "unit_conversion",
+          "elapsed_seconds": 2.2701842930109706,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 1,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:17.890577+00:00"
+    },
+    {
+      "case": "MATH-008/advanced",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": "2c3c06ff-463c-4b2d-b966-8d17dda29cf9",
+      "job": {
+        "job_id": "2c3c06ff-463c-4b2d-b966-8d17dda29cf9",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "succeeded",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "answer_verified",
+            "status": "validated",
+            "attempt": 1,
+            "item_id": "284c90b5-11ba-43e4-abcd-ad9d5b4d7d30",
+            "generation": {
+              "seed": 629853457,
+              "model": "qwen3.5:9b",
+              "attempt": 1,
+              "sources": [
+                {
+                  "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+                  "segment_id": "line-25",
+                  "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+                }
+              ],
+              "provider": "ollama",
+              "temperature": 0.2,
+              "input_tokens": 559,
+              "output_tokens": 117,
+              "grounding_mode": "source_excerpts",
+              "prompt_version": "assessment-question-v6",
+              "target_concept": "unit_conversion",
+              "elapsed_seconds": 2.3508558349858504,
+              "answer_key_source": "deterministic_solver",
+              "excluded_problem_count": 2,
+              "model_answer_evaluation": "not_provided"
+            }
+          }
+        ],
+        "result_item_id": "284c90b5-11ba-43e4-abcd-ad9d5b4d7d30",
+        "error_code": null,
+        "created_at": "2026-12-24T19:06:22.112938Z",
+        "started_at": "2026-12-24T19:06:23.031424Z",
+        "completed_at": "2026-12-24T19:06:25.396885Z"
+      },
+      "item": {
+        "item_id": "284c90b5-11ba-43e4-abcd-ad9d5b4d7d30",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "origin": "ai_generated",
+        "difficulty": "advanced",
+        "question_type": "numeric",
+        "status": "validated",
+        "question_content": {
+          "prompt": "Convert 12.5 in to cm.",
+          "choices": [],
+          "instructions": [
+            "Give your answer in decimal form.",
+            "Round to 0 decimal places."
+          ],
+          "required_unit": "cm"
+        },
+        "answer_specification": {
+          "rules": {
+            "required_format": null,
+            "rounding_places": 0,
+            "allow_expression": false,
+            "require_simplified_fraction": false
+          },
+          "choices": [],
+          "proposed_answer": {
+            "unit": "cm",
+            "value": "32"
+          },
+          "proposed_correct_choice_id": null
+        },
+        "verification_specification": {
+          "value": "12.5",
+          "source_unit": "in",
+          "target_unit": "cm",
+          "problem_type": "unit_conversion"
+        },
+        "source_references": [
+          {
+            "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+            "segment_id": "line-25"
+          }
+        ],
+        "verification_metadata": {
+          "engine": "math-verification-v1",
+          "reason": "answer_verified",
+          "status": "validated",
+          "alignment_type": "direct",
+          "classified_difficulty": "advanced",
+          "classification_skill_code": "MATH-008"
+        },
+        "created_at": "2026-12-24T19:06:25.390952Z",
+        "updated_at": "2026-12-24T19:06:25.390952Z",
+        "validated_at": "2026-12-24T19:06:25.395604Z",
+        "retired_at": null,
+        "generation_metadata": {
+          "seed": 629853457,
+          "model": "qwen3.5:9b",
+          "job_id": "2c3c06ff-463c-4b2d-b966-8d17dda29cf9",
+          "attempt": 1,
+          "sources": [
+            {
+              "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+              "segment_id": "line-25",
+              "content_hash": "5009c68101ddc186cd206bc3027fe2eaabc31c1ca75e5fbf1e7d77b65c8f7431"
+            }
+          ],
+          "provider": "ollama",
+          "temperature": 0.2,
+          "input_tokens": 559,
+          "output_tokens": 117,
+          "grounding_mode": "source_excerpts",
+          "prompt_version": "assessment-question-v6",
+          "target_concept": "unit_conversion",
+          "elapsed_seconds": 2.3508558349858504,
+          "answer_key_source": "deterministic_solver",
+          "excluded_problem_count": 2,
+          "model_answer_evaluation": "not_provided"
+        }
+      },
+      "checks": {
+        "validated_ai_item": true,
+        "matching_scope_and_format": true,
+        "verified_answer": true,
+        "difficulty_matches": true,
+        "skill_and_alignment_match": true,
+        "deterministic_answer_key": true,
+        "source_provenance_consistent": true,
+        "linked_to_job": true
+      },
+      "scheduling_started_at": "2026-12-24T19:06:22.076399+00:00"
+    }
+  ],
+  "summary": {
+    "planned": 24,
+    "completed": 24,
+    "verified_questions": 15,
+    "first_attempt_success": 8,
+    "failed_jobs": 9,
+    "grounding_modes": {
+      "source_excerpts": 15
+    },
+    "rejection_reasons": {
+      "invalid_model_output": 29,
+      "difficulty_mismatch": 6,
+      "incompatible_skill_policy": 2
+    },
+    "median_job_processing_seconds": 4.384,
+    "by_difficulty": {
+      "foundational": {
+        "planned": 8,
+        "verified": 3
+      },
+      "standard": {
+        "planned": 8,
+        "verified": 8
+      },
+      "advanced": {
+        "planned": 8,
+        "verified": 4
+      }
+    }
+  },
+  "completed_at": "2026-12-24T19:06:26.269789+00:00"
+}
