@@ -488,7 +488,7 @@ services:
       ORCHESTRATION_LEARNER_URL: http://learner-intelligence:8000
       ORCHESTRATION_ASSESSMENT_URL: http://assessment:8000
       ORCHESTRATION_OLLAMA_URL: http://host.docker.internal:11434
-      ORCHESTRATION_MODEL: ${ASSESSMENT_GENERATION_MODEL:-gemma4:12b-mlx}
+      ORCHESTRATION_MODEL: ${ORCHESTRATION_MODEL:-gemma4:12b-mlx}
     ports:
       - "127.0.0.1:8006:8000"
     restart: unless-stopped

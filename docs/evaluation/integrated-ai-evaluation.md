@@ -23,7 +23,7 @@ Final model configuration:
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Predictive learning pace                                                         | Gradient boosting, learning-pace-1.0.0                                  |
 | Numeric question generation                                                      | qwen3.5:9b                                                              |
-| Conversational tutoring                                                          | gemma4:12b-mlx with deterministic mathematical checks                   |
+| Conversational tutoring                                                          | qwen3.5:9b with deterministic mathematical checks                       |
 | Learning orchestration                                                           | gemma4:12b-mlx with bounded action selection and deterministic fallback |
 | Grading, source and scope validation, evidence eligibility, criterion attainment | Deterministic services                                                  |
 
@@ -112,7 +112,7 @@ Qwen improved observed job success by 20.8 percentage points and covered every s
 
 A trial using qwen3.5:27b stopped on its first case with an HTTP 500 provider error. Ollama reported that the model required 18.4 GiB but only 17.3 GiB was available after overhead. Consequently, no generation-quality conclusion can be drawn for the 27B model.
 
-Select qwen3.5:9b for numeric generation because it produced better observed coverage and lower median processing time on the available hardware. Retain the existing Gemma model for tutoring and orchestration.
+Select qwen3.5:9b for numeric generation because it produced better observed coverage and lower median processing time on the available hardware. Conversational tutoring shares the assessment model configuration and uses Qwen 3.5 9B. Learning orchestration retains Gemma 4 12B MLX.
 
 The comparison is a practical deployment experiment, not a statistically controlled paired benchmark. Job-derived seeds and the existing inventory used for duplicate detection can differ between runs. Only one job was evaluated per skill/difficulty cell. The results do not establish curriculum-wide semantic accuracy or human-calibrated difficulty. In particular, nine Qwen cases failed, with foundational and advanced coverage incomplete.
 
