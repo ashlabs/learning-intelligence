@@ -205,6 +205,35 @@ function presentationPath(scope: PresentationScope) {
   )
 }
 
+export interface PracticeHistoryEntry {
+  assessment_attempt_id: string
+  curriculum_revision: number
+  objective_id: string
+  skill_id: string | null
+  question_content: AssessmentPresentation['question_content']
+  submitted_answer: LearnerAnswer
+  grading_status: AssessmentAttempt['grading_status']
+  is_correct: boolean | null
+  assistance_status: AssessmentAttempt['assistance_status']
+  presentation_status: AssessmentPresentation['status']
+  submitted_at: string
+  solution_steps: string[]
+}
+
+export interface PracticeHistoryPage {
+  entries: PracticeHistoryEntry[]
+  has_more: boolean
+}
+
+export function loadPracticeHistory(scope: PresentationScope, offset: number, limit: number) {
+  const query = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  })
+
+  return apiRequest<PracticeHistoryPage>(`${presentationPath(scope)}?${query}`)
+}
+
 function postRequest<T>(path: string, body: object) {
   return apiRequest<T>(path, {
     method: 'POST',

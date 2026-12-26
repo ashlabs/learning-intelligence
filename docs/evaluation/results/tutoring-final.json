@@ -1,0 +1,107 @@
+{
+    "turns": [
+        {
+            "model": null,
+            "action": "start",
+            "message": "Let's work through this together.",
+            "question": "Start by evaluating -89 - (-45). What do you get?",
+            "created_at": "2026-12-24T19:28:58.847389Z",
+            "evaluation": null,
+            "request_id": "fa6e5b6f-a944-498d-8ed9-ee121b186a76",
+            "decision_source": "deterministic",
+            "learner_response": null
+        },
+        {
+            "model": "qwen3.5:9b",
+            "action": "hint",
+            "message": "Not quite. Evaluate the inner operation before combining its result.",
+            "question": "Start by evaluating -89 - (-45). What do you get?",
+            "created_at": "2026-12-24T19:29:20.976381Z",
+            "evaluation": "incorrect",
+            "request_id": "79a57cb6-2891-4ff9-a02b-530d3f3ebf7e",
+            "decision_source": "model",
+            "learner_response": "120"
+        },
+        {
+            "model": null,
+            "action": "advance",
+            "message": "Correct! Let's move to the next step.",
+            "question": "Which operation combines the remaining parts?",
+            "created_at": "2026-12-24T19:29:51.241284Z",
+            "evaluation": "correct",
+            "request_id": "d340af47-e064-43b5-b1e5-cbbcc5122ae0",
+            "decision_source": "deterministic",
+            "learner_response": "-44"
+        },
+        {
+            "model": null,
+            "action": "advance",
+            "message": "Correct! Let's move to the next step. Now try submitting your answer to the original question.",
+            "question": null,
+            "created_at": "2026-12-24T19:29:57.637274Z",
+            "evaluation": "correct",
+            "request_id": "38b6a4c1-7162-4bb8-9b22-0e50ea2dc0e2",
+            "decision_source": "deterministic",
+            "learner_response": "+"
+        }
+    ],
+    "attempts": [
+        {
+            "item_id": "be34538e-2e83-4c2b-ab72-241fcef5561f",
+            "context_id": "a2573da6-3c0d-4d41-98d1-e202810e1747",
+            "is_correct": false,
+            "learner_id": "90876e0a-423a-4cd8-9b2d-684f22a8f3b1",
+            "started_at": "2026-12-24T19:28:37.995485+00:00",
+            "updated_at": "2026-12-24T19:28:45.926062+00:00",
+            "recorded_at": "2026-12-24T19:28:45.730442+00:00",
+            "submitted_at": "2026-12-24T19:28:45.809973+00:00",
+            "activity_type": "practice",
+            "grading_reason": "incorrect_value",
+            "grading_status": "verified",
+            "interaction_id": "823193ff-1137-4692-b97c-86835af26980",
+            "evidence_status": "submitted",
+            "presentation_id": "2702e36a-cd15-4e53-86b7-7721d3b9d43f",
+            "submitted_answer": {
+                "unit": null,
+                "value": "20"
+            },
+            "assistance_status": "unknown",
+            "evidence_error_code": null,
+            "assessment_attempt_id": "0f1e204a-9a2e-4d05-ad3c-dac3e9d4407d",
+            "curriculum_association_id": "f1279352-6d5e-4523-857a-20f2afdf1e9b"
+        },
+        {
+            "item_id": "be34538e-2e83-4c2b-ab72-241fcef5561f",
+            "context_id": "a2573da6-3c0d-4d41-98d1-e202810e1747",
+            "is_correct": true,
+            "learner_id": "90876e0a-423a-4cd8-9b2d-684f22a8f3b1",
+            "started_at": "2026-12-24T19:28:37.995485+00:00",
+            "updated_at": "2026-12-24T19:30:19.842594+00:00",
+            "recorded_at": "2026-12-24T19:30:19.613568+00:00",
+            "submitted_at": "2026-12-24T19:30:19.707909+00:00",
+            "activity_type": "practice",
+            "grading_reason": "correct",
+            "grading_status": "verified",
+            "interaction_id": "cc376540-15fd-434d-9375-fb970c7987b5",
+            "evidence_status": "submitted",
+            "presentation_id": "2702e36a-cd15-4e53-86b7-7721d3b9d43f",
+            "submitted_answer": {
+                "unit": null,
+                "value": "-32"
+            },
+            "assistance_status": "assisted",
+            "evidence_error_code": null,
+            "assessment_attempt_id": "4cc1c7a0-49e5-4635-8672-4f520e6f18c9",
+            "curriculum_association_id": "f1279352-6d5e-4523-857a-20f2afdf1e9b"
+        }
+    ],
+    "question": {
+        "prompt": "Evaluate: -89 - (-45) + 12",
+        "choices": [
+        ],
+        "instructions": [
+        ],
+        "required_unit": null
+    },
+    "tutor_status": "ready_for_answer"
+}

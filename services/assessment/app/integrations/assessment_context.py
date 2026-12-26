@@ -48,15 +48,14 @@ class ResolvedPresentationContext:
     scope: ResolvedAssessmentScope
 
 
-def resolve_presentation_context(
+def resolve_associated_curriculum(
     access_token: str,
     learner_id: UUID,
     context_id: UUID,
     association_id: UUID,
-    request: AssessmentPresentationRequest,
     *,
     student_account_id: UUID | None = None,
-) -> ResolvedPresentationContext:
+) -> AssociatedCurriculum:
     """Authorize an active learner and associated published curriculum."""
 
     try:
@@ -132,6 +131,28 @@ def resolve_presentation_context(
 
     if association.status != "active":
         raise CurriculumIntegrationError(409, "Curriculum association must be active")
+
+    return result
+
+
+def resolve_presentation_context(
+    access_token: str,
+    learner_id: UUID,
+    context_id: UUID,
+    association_id: UUID,
+    request: AssessmentPresentationRequest,
+    *,
+    student_account_id: UUID | None = None,
+) -> ResolvedPresentationContext:
+    """Authorize and resolve the current objective and skill mapping."""
+    result = resolve_associated_curriculum(
+        access_token,
+        learner_id,
+        context_id,
+        association_id,
+        student_account_id=student_account_id,
+    )
+    association = result.association
 
     resolved = resolve_published_context(
         result.published,

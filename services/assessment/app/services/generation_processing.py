@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import AssessmentGenerationSettings
 from app.llm.factory import create_llm_provider
 from app.llm.provider import LLMOutputError, LLMProvider, LLMProviderError
-from app.models.assessment_item import ItemOrigin, ItemStatus
+from app.models.assessment_item import AssessmentItem, ItemOrigin, ItemStatus
 from app.models.generation_job import GenerationJob, GenerationJobStatus
 from app.schemas.question_generation import QuestionGenerationSnapshot
 from app.services.item_admission import create_item_draft, verify_item_draft
@@ -112,6 +112,22 @@ def process_next_generation(
         session.commit()
         return GenerationProcessingResult.FAILED
 
+    # Give the model a small, authorized inventory of existing problem
+    # specifications (not stored answers) to reduce duplicate generation.
+    avoid_problems = list(
+        session.scalars(
+            select(AssessmentItem.verification_specification)
+            .where(
+                AssessmentItem.curriculum_id == request.curriculum_id,
+                AssessmentItem.curriculum_revision == request.curriculum_revision,
+                AssessmentItem.objective_id == request.objective_id,
+                AssessmentItem.status.in_([ItemStatus.VALIDATED, ItemStatus.RETIRED]),
+            )
+            .order_by(AssessmentItem.created_at.desc(), AssessmentItem.item_id.desc())
+            .limit(16)
+        ).all()
+    )
+
     # No transaction or database lock remains open during inference.
     session.commit()
 
@@ -152,6 +168,7 @@ def process_next_generation(
                 attempt=attempt,
                 previous_rejection=previous_rejection,
                 seed=seed,
+                avoid_problems=tuple(avoid_problems),
             )
 
         except LLMOutputError as error:
@@ -249,6 +266,11 @@ def process_next_generation(
             return GenerationProcessingResult.FAILED
 
         previous_rejection = reason
+
+        if candidate is not None:
+            problem = candidate.draft.candidate.problem.model_dump(mode="json")
+            if problem not in avoid_problems:
+                avoid_problems.append(problem)
 
         if candidate is not None and reason == "difficulty_mismatch":
             classified = item.verification_metadata.get("classified_difficulty")

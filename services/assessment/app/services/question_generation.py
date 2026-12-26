@@ -9,6 +9,7 @@ from app.integrations.curriculum_intelligence import ResolvedAuthoringContext
 from app.llm.provider import GenerationRequest, LLMOutputError, LLMProvider
 from app.schemas.assessment_item import AssessmentItemDraft
 from app.schemas.math_item import MathItemCandidate
+from app.schemas.math_problem import MathProblem, RepresentationConversionProblem
 from app.schemas.math_response import AnswerRules, MathResponse
 from app.schemas.question_generation import (
     ArithmeticQuestionProposal,
@@ -27,8 +28,9 @@ from app.schemas.question_generation import (
     UnitConversionQuestionProposal,
 )
 from app.services.math_problem_solver import UNIT_FACTORS
+from app.services.math_response_verifier import derive_math_response, grade_response
 
-PROMPT_VERSION = "assessment-question-v5"
+PROMPT_VERSION = "assessment-question-v6"
 
 FRACTION_CONVERSION_SYSTEM_PROMPT = """
 Generate one standard-difficulty fraction conversion question using the
@@ -44,8 +46,9 @@ Do not convert the numerator or denominator to a decimal.
 
 Choose decimal or percent as the target format.
 
-Calculate the exact proposed answer in the target format.
-Percent answers must include the percent sign.
+For numeric questions, the service computes the answer, so omit
+proposed_answer or set it to null. For mathematical-expression questions,
+supply the exact proposed answer in the target format.
 
 For multiple-choice questions, provide distinct choices and the zero-based
 index of the mathematically correct choice.
@@ -72,7 +75,7 @@ SKILL_POLICIES = {
         ),
         "advanced": (
             "Convert a nonterminating fraction to decimal or percentage. "
-            "Use explicit rounding_places and calculate the rounded answer."
+            "Use explicit rounding_places for the required rounded answer."
         ),
     },
     "MATH-002": {
@@ -184,15 +187,12 @@ Use exactly the required_problem_type.
 Return mathematical fields, not free-form question prose.
 Arithmetic expressions must contain mathematical notation only.
 For linear equations ax+b=c, supply a, b and c separately.
-The proposed answer must be the numeric value of x.
 
 For representation conversion, the input value must match source_format.
 For unit conversion, use the supplied supported_units and compatible units.
 
-Calculate the proposed answer independently.
-Return proposed_answer as a string containing only the mathematical value.
-For measurement questions, supply answer_unit separately.
-For other questions, omit answer_unit or set it to null.
+The deterministic mathematics service calculates the correct answer and unit.
+Omit proposed_answer and answer_unit, or set them to null.
 
 Supply rounding_places only when explicit rounding is required.
 Do not include question_type, choices or correct choice identifiers.
@@ -296,25 +296,33 @@ def prepare_generation_snapshot(
     )
 
 
+def _deterministic_answer(problem: MathProblem, rules: AnswerRules) -> MathResponse:
+    try:
+        return derive_math_response(problem, rules)
+    except ValueError, ArithmeticError:
+        # The LLM still has to produce a valid, solvable problem. Never admit
+        # an invalid specification just because its proposed answer is ignored.
+        raise LLMOutputError("Numeric problem cannot produce a valid answer") from None
+
+
 def normalize_numeric_proposal(
     proposal: NumericQuestionProposal,
 ) -> QuestionProposal:
-    """Construct the shared deterministic assessment candidate."""
+    """Construct a numeric candidate using the independent solver's answer."""
+
+    rules = AnswerRules(
+        required_format=proposal.required_format,
+        rounding_places=proposal.rounding_places,
+        require_simplified_fraction=proposal.require_simplified_fraction,
+        allow_expression=False,
+    )
 
     return QuestionProposal(
         candidate=MathItemCandidate(
             question_type="numeric",
             problem=proposal.problem,
-            rules=AnswerRules(
-                required_format=proposal.required_format,
-                rounding_places=proposal.rounding_places,
-                require_simplified_fraction=(proposal.require_simplified_fraction),
-                allow_expression=False,
-            ),
-            proposed_answer=MathResponse(
-                value=proposal.proposed_answer,
-                unit=proposal.answer_unit,
-            ),
+            rules=rules,
+            proposed_answer=_deterministic_answer(proposal.problem, rules),
         ),
         target_concept=proposal.target_concept,
         source_aliases=proposal.source_aliases,
@@ -327,14 +335,15 @@ def normalize_fraction_proposal(
 ) -> QuestionProposal:
     """Convert a semantic proposal into the shared assessment model."""
 
+    problem = RepresentationConversionProblem(
+        problem_type="representation_conversion",
+        value=f"{proposal.numerator}/{proposal.denominator}",
+        source_format="fraction",
+        target_format=proposal.target_format,
+    )
     payload = {
         "question_type": question_type,
-        "problem": {
-            "problem_type": "representation_conversion",
-            "value": f"{proposal.numerator}/{proposal.denominator}",
-            "source_format": "fraction",
-            "target_format": proposal.target_format,
-        },
+        "problem": problem,
     }
 
     if isinstance(proposal, StandardFractionChoiceProposal):
@@ -354,10 +363,13 @@ def normalize_fraction_proposal(
 
         payload["proposed_correct_choice_id"] = choice_ids[proposal.correct_choice_index]
 
+    elif question_type == "numeric":
+        payload["proposed_answer"] = _deterministic_answer(problem, AnswerRules())
+
     else:
-        payload["proposed_answer"] = {
-            "value": proposal.proposed_answer,
-        }
+        if proposal.proposed_answer is None:
+            raise LLMOutputError("Missing mathematical-expression answer")
+        payload["proposed_answer"] = {"value": proposal.proposed_answer}
 
     return QuestionProposal(
         candidate=MathItemCandidate.model_validate(payload),
@@ -384,6 +396,7 @@ class QuestionGenerator:
         attempt: int,
         previous_rejection: str | None = None,
         seed: int | None = None,
+        avoid_problems: tuple[dict, ...] = (),
     ) -> GeneratedCandidate:
         if not 1 <= attempt <= 1 + self.settings.max_corrective_retries:
             raise ValueError("Generation attempt limit exceeded")
@@ -431,12 +444,17 @@ class QuestionGenerator:
             ],
             "attempt": attempt,
             "previous_rejection": previous_rejection,
+            "avoid_problems": list(avoid_problems),
             "required_problem_type": required_problem_type,
         }
 
         if numeric and required_problem_type == "unit_conversion":
             context["supported_units"] = list(UNIT_FACTORS)
 
+        system_prompt += (
+            "\nAvoid problems listed in avoid_problems. Choose distinct values, "
+            "not equivalent representations or reordered operands."
+        )
         effective_seed = (seed if seed is not None else self.settings.seed) + attempt - 1
 
         result = self.provider.generate(
@@ -451,6 +469,23 @@ class QuestionGenerator:
         )
 
         proposal = result.output
+        model_answer = None
+
+        if (
+            numeric
+            and isinstance(proposal, NumericQuestionProposal)
+            and proposal.proposed_answer is not None
+        ):
+            model_answer = MathResponse(
+                value=proposal.proposed_answer,
+                unit=proposal.answer_unit,
+            )
+        elif (
+            numeric
+            and isinstance(proposal, StandardFractionAnswerProposal)
+            and proposal.proposed_answer is not None
+        ):
+            model_answer = MathResponse(value=proposal.proposed_answer)
 
         if standard_fraction:
             if not isinstance(proposal, response_schema):
@@ -487,6 +522,19 @@ class QuestionGenerator:
 
         selected_excerpts = [aliases[alias] for alias in proposal.source_aliases]
 
+        # Preserve model-answer quality as a diagnostic, never as the answer key.
+        model_answer_evaluation = None
+        if numeric:
+            model_answer_evaluation = (
+                grade_response(
+                    proposal.candidate.problem,
+                    model_answer,
+                    proposal.candidate.rules,
+                ).reason
+                if model_answer is not None
+                else "not_provided"
+            )
+
         draft = AssessmentItemDraft(
             curriculum_id=snapshot.request.curriculum_id,
             curriculum_revision=snapshot.request.curriculum_revision,
@@ -503,6 +551,9 @@ class QuestionGenerator:
                 "provider": "ollama",
                 "model": result.model,
                 "prompt_version": PROMPT_VERSION,
+                "answer_key_source": "deterministic_solver" if numeric else "model_proposal",
+                "model_answer_evaluation": model_answer_evaluation,
+                "excluded_problem_count": len(avoid_problems),
                 "attempt": attempt,
                 "seed": effective_seed,
                 "temperature": self.settings.temperature,

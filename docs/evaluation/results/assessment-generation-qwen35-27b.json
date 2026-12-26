@@ -1,0 +1,853 @@
+{
+  "evaluation": "numeric-generation-coverage-v1",
+  "implementation_commit": "e522f1266ad0b8a7a5f06bda2240bc44b758e669",
+  "started_at": "2026-12-24T18:58:10.505250+00:00",
+  "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+  "curriculum_revision": 15,
+  "curriculum_title": "Grade 7 Mathematics - Ingestion Test",
+  "method": "One new job per direct skill/difficulty; existing bounded retries; current inventory/duplicate policy; no manual retries or difficulty fallback.",
+  "cases": [
+    {
+      "case": "MATH-001/foundational",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": "f16f71f5-be34-4189-adad-4cfec30e7def",
+      "job": {
+        "job_id": "f16f71f5-be34-4189-adad-4cfec30e7def",
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "foundational",
+        "question_type": "numeric",
+        "status": "failed",
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "attempt_diagnostics": [
+          {
+            "reason": "provider_unavailable",
+            "status": "failed",
+            "attempt": 1
+          }
+        ],
+        "result_item_id": null,
+        "error_code": "provider_unavailable",
+        "created_at": "2026-12-24T18:58:10.580507Z",
+        "started_at": "2026-12-24T18:58:11.368364Z",
+        "completed_at": "2026-12-24T18:58:11.435463Z"
+      },
+      "item": null,
+      "checks": null,
+      "scheduling_started_at": "2026-12-24T18:58:10.505883+00:00"
+    },
+    {
+      "case": "MATH-001/standard",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-001/advanced",
+      "skill": "MATH-001",
+      "objective_title": "Conversion Between Fractions, Decimals, and Percentages",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-12",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 12,
+          "end_line": 12,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "71e5bd28-93fe-4e6d-841e-35b337afaca7",
+        "skill_id": "3a125a0d-37a0-5141-824b-b085294dbccc",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-002/foundational",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-002/standard",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-002/advanced",
+      "skill": "MATH-002",
+      "objective_title": "Solve One-Step and Two-Step Equations",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-20",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 20,
+          "end_line": 20,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Equations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "93d7f270-0a09-4cf1-941a-6d5949eb2d2d",
+        "skill_id": "611a8c42-8713-5af1-a823-5c066dfb9058",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-003/foundational",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-003/standard",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-003/advanced",
+      "skill": "MATH-003",
+      "objective_title": "Addition and Subtraction of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-6",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 6,
+          "end_line": 6,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "de01a44d-e292-4f62-9ff8-15a811e7d11e",
+        "skill_id": "0b683b83-c2de-5976-ab9a-f00a952ca7b4",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-004/foundational",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-004/standard",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-004/advanced",
+      "skill": "MATH-004",
+      "objective_title": "Addition and Subtraction of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-10",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 10,
+          "end_line": 10,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "d668034b-da77-453f-ab71-412a2d412b56",
+        "skill_id": "480eebae-1ae7-5c2e-b8de-0407d796cbac",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-005/foundational",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-005/standard",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-005/advanced",
+      "skill": "MATH-005",
+      "objective_title": "Multiplication and Division of Integers",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-7",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 7,
+          "end_line": 7,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Integers"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "c02dee83-4e52-4114-8ba6-c89382823c9b",
+        "skill_id": "53d617ab-2f8a-5487-b4b3-9c7276835eee",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-006/foundational",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-006/standard",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-006/advanced",
+      "skill": "MATH-006",
+      "objective_title": "Multiplication and Division of Fractions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-11",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 11,
+          "end_line": 11,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 1: Number Systems",
+            "Fractions"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "99602333-e411-4e24-8ce2-19b97f0eb1cc",
+        "skill_id": "2abba28a-595c-5c85-b357-94fa86e94184",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-007/foundational",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-007/standard",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-007/advanced",
+      "skill": "MATH-007",
+      "objective_title": "Evaluate Numerical Expressions",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-17",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 17,
+          "end_line": 17,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 2: Expressions and Equations",
+            "Order of Operations"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "7f2acf35-4508-492b-9741-62e928bac49f",
+        "skill_id": "e1c6d525-e954-5c21-9d6e-6abfd8f0aedb",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-008/foundational",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "foundational",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-008/standard",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "standard",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    },
+    {
+      "case": "MATH-008/advanced",
+      "skill": "MATH-008",
+      "objective_title": "Convert between common measurement units",
+      "published_source_references": [
+        {
+          "source_id": "49d82a57-971f-4979-98bd-e92707fa1f43",
+          "segment_id": "line-25",
+          "reference_type": "line",
+          "page_number": null,
+          "start_line": 25,
+          "end_line": 25,
+          "heading_path": [
+            "Grade 7 Mathematics",
+            "Unit 3: Measurement",
+            "Unit Conversion"
+          ],
+          "derivation": "explicit"
+        }
+      ],
+      "request": {
+        "curriculum_id": "a3a25586-8531-430b-928c-6bc0ed0c9e5e",
+        "curriculum_revision": 15,
+        "objective_id": "52a19876-5133-4083-80b2-650a906bfb28",
+        "skill_id": "e2e652fa-eb12-5823-8a0f-aa402547d2ec",
+        "difficulty": "advanced",
+        "question_type": "numeric"
+      },
+      "job_id": null,
+      "job": null,
+      "item": null,
+      "checks": null
+    }
+  ],
+  "summary": {
+    "planned": 24,
+    "completed": 1,
+    "verified_questions": 0,
+    "first_attempt_success": 0,
+    "failed_jobs": 1,
+    "grounding_modes": {},
+    "rejection_reasons": {
+      "provider_unavailable": 1
+    },
+    "median_job_processing_seconds": 0.067,
+    "by_difficulty": {
+      "foundational": {
+        "planned": 8,
+        "verified": 0
+      },
+      "standard": {
+        "planned": 8,
+        "verified": 0
+      },
+      "advanced": {
+        "planned": 8,
+        "verified": 0
+      }
+    }
+  }
+}

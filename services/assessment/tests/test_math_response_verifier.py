@@ -6,7 +6,7 @@ from app.schemas.math_problem import (
     UnitConversionProblem,
 )
 from app.schemas.math_response import AnswerRules, MathResponse
-from app.services.math_response_verifier import grade_response
+from app.services.math_response_verifier import derive_math_response, grade_response
 
 
 @pytest.mark.parametrize(
@@ -128,3 +128,41 @@ def test_conflicting_answer_format():
 
     assert result.status == "unverifiable"
     assert result.is_correct is None
+
+
+@pytest.mark.parametrize(
+    ("problem", "rules", "answer"),
+    [
+        (
+            ArithmeticProblem(problem_type="arithmetic", expression="6/8"),
+            AnswerRules(required_format="fraction", require_simplified_fraction=True),
+            MathResponse(value="3/4"),
+        ),
+        (
+            ArithmeticProblem(problem_type="arithmetic", expression="-2.345"),
+            AnswerRules(rounding_places=2),
+            MathResponse(value="-2.35"),
+        ),
+        (
+            RepresentationConversionProblem(
+                problem_type="representation_conversion",
+                value="1/3",
+                source_format="fraction",
+                target_format="percent",
+            ),
+            AnswerRules(rounding_places=2),
+            MathResponse(value="33.33%"),
+        ),
+        (
+            UnitConversionProblem(
+                problem_type="unit_conversion", value="1.5", source_unit="m", target_unit="cm"
+            ),
+            AnswerRules(),
+            MathResponse(value="150", unit="cm"),
+        ),
+    ],
+)
+def test_derive_math_response(problem, rules, answer):
+    derived = derive_math_response(problem, rules)
+    assert derived == answer
+    assert grade_response(problem, derived, rules).is_correct is True

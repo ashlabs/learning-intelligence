@@ -5,6 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_active_account, get_user_access_token
@@ -430,3 +431,59 @@ def tutor_history(
             raise PresentationNotFoundError("Tutoring session not found")
 
         return TutorSessionResponse.model_validate(tutor)
+
+
+@router.get("/{presentation_id}/outcome")
+def presentation_outcome(
+    learner_id: UUID,
+    context_id: UUID,
+    association_id: UUID,
+    presentation_id: UUID,
+    session: DatabaseSession,
+    account: AuthorizedAccount,
+    access_token: AccessToken,
+):
+    with presentation_errors():
+        presentation, item, scope = _authorize_assistance(
+            session,
+            account,
+            access_token,
+            learner_id,
+            context_id,
+            association_id,
+            presentation_id,
+        )
+
+        attempts = list(
+            session.scalars(
+                select(AssessmentAttempt)
+                .where(AssessmentAttempt.presentation_id == presentation_id)
+                .order_by(
+                    AssessmentAttempt.submitted_at.desc(),
+                    AssessmentAttempt.assessment_attempt_id.desc(),
+                )
+            ).all()
+        )
+
+        latest = attempts[0] if attempts else None
+        tutor = session.get(TutoringSession, presentation_id)
+
+        return {
+            "presentation": build_presentation_response(presentation, item, scope),
+            "outcome": {
+                "presentation_id": presentation_id,
+                "status": presentation.status,
+                "difficulty": item.difficulty,
+                "last_grading_status": (latest.grading_status if latest else None),
+                "last_is_correct": latest.is_correct if latest else None,
+                "last_assistance_status": (latest.assistance_status if latest else None),
+                "incorrect_count": sum(
+                    attempt.grading_status == "verified" and attempt.is_correct is False
+                    for attempt in attempts
+                ),
+                "pending_evidence_count": sum(
+                    attempt.evidence_status == "pending" for attempt in attempts
+                ),
+                "tutor_status": tutor.status if tutor else None,
+            },
+        }

@@ -1,3 +1,4 @@
+import json
 from hashlib import sha256
 from unittest.mock import Mock
 from uuid import uuid4
@@ -130,12 +131,16 @@ def test_corrective_attempt(snapshot):
         attempt=2,
         previous_rejection="duplicate_problem",
         seed=42,
+        avoid_problems=({"problem_type": "arithmetic", "expression": "4+3"},),
     )
 
     request = provider.generate.call_args.args[0]
 
     assert request.seed == 43
     assert "duplicate_problem" in request.user_prompt
+    assert json.loads(request.user_prompt)["avoid_problems"] == [
+        {"problem_type": "arithmetic", "expression": "4+3"}
+    ]
 
 
 def test_attempt_limit(snapshot):
@@ -147,12 +152,20 @@ def test_attempt_limit(snapshot):
     provider.generate.assert_not_called()
 
 
-def test_candidate_not_implicitly_verified(snapshot):
+def test_model_answer_diagnostic_and_deterministic_key(snapshot):
     service, _ = generator(answer="99")
 
     result = service.propose(snapshot, attempt=1)
 
-    assert result.draft.candidate.proposed_answer.value == "99"
+    assert result.draft.candidate.proposed_answer.value == "7"
+    assert result.metadata["answer_key_source"] == "deterministic_solver"
+    assert result.metadata["model_answer_evaluation"] == "incorrect_value"
+
+    service, _ = generator(answer=None)
+    result = service.propose(snapshot, attempt=1)
+
+    assert result.draft.candidate.proposed_answer.value == "7"
+    assert result.metadata["model_answer_evaluation"] == "not_provided"
 
 
 def test_conversion_schema_rejects_arithmetic_prose():
@@ -211,12 +224,13 @@ def test_invalid_fraction_proposal(numerator, denominator):
         )
 
 
-def test_fraction_proposal_normalization():
+@pytest.mark.parametrize(("target_format", "answer"), [("decimal", "0.625"), ("percent", "62.5%")])
+def test_fraction_proposal_normalization(target_format, answer):
     proposal = StandardFractionAnswerProposal(
         numerator=5,
         denominator=8,
-        target_format="decimal",
-        proposed_answer="0.625",
+        target_format=target_format,
+        proposed_answer="99",
         target_concept="Fraction conversion",
         source_aliases=("S1",),
     )
@@ -227,6 +241,7 @@ def test_fraction_proposal_normalization():
     )
 
     assert result.candidate.problem.value == "5/8"
+    assert result.candidate.proposed_answer.value == answer
     assert MathVerificationEngine().verify_item(result.candidate).status == "validated"
     assert (
         classify_math_difficulty(

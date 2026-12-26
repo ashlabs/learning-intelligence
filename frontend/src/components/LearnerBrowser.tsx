@@ -138,7 +138,7 @@ function ContextBrowser({
   return (
     <section>
       <button className="text-button" onClick={onBack}>
-        ← Learners
+        ← Managed learners
       </button>
 
       <h1>{learner.display_name}</h1>
@@ -213,7 +213,7 @@ export default function LearnerBrowser({
   return (
     <section>
       <div className="page-heading">
-        <h1>Learners</h1>
+        <h1>Managed learners</h1>
         <p>Select a learner to explore their curricula.</p>
       </div>
 
