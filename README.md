@@ -72,11 +72,11 @@ Deterministic services retain authority over authorization, item admission, grad
 
 ## Prior capstones integrated
 
-| Prior project | Contribution to Learning Intelligence |
-|---|---|
-| Applied ML — Bank Marketing | Data preparation, leakage-resistant evaluation, statistical baselines, probabilistic model selection and interpretation. Applied to learning-pace prediction rather than reusing a domain-specific model. |
-| Generative AI Applications — Image-Inspired Story Creator | Constrained generation, structured outputs, evaluation of generated artifacts and explicit failure handling. Applied to source-grounded curriculum and assessment generation. |
-| Agentic Workflows — Job Application Assistant | Stateful workflow decisions, bounded action selection, validation of model outputs and deterministic safeguards. Applied to adaptive learning and conversational tutoring. |
+| Prior project                                                                                         | Contribution to Learning Intelligence                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applied ML — [Bank Marketing](https://github.com/ashlabs/bank-marketing-subscription-prediction)      | Data preparation, leakage-resistant evaluation, statistical baselines, probabilistic model selection and interpretation. Applied to learning-pace prediction rather than reusing a domain-specific model. |
+| Generative AI Applications — [AI Handwriting Studio](https://github.com/ashlabs/handwriting-studio)   | Constrained generation, structured outputs, evaluation of generated artifacts and explicit failure handling. Applied to source-grounded curriculum and assessment generation.                             |
+| Agentic Workflows — [Job Application Assistant](https://github.com/ashlabs/job-application-assistant) | Stateful workflow decisions, bounded action selection, validation of model outputs and deterministic safeguards. Applied to adaptive learning and conversational tutoring.                                |
 
 The components form one feedback loop: grounded assessment supplies verified learner evidence; the predictive model interprets eligible evidence; orchestration uses those observations to select subsequent learning activity.
 
