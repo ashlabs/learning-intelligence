@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadCurriculumProgress } from '../services/api'
+import { objectiveGoalProgress, summarizeObjectiveGoals } from '../services/progressSummary'
+import { ObjectiveGoalBadge, ObjectiveProgressDistribution } from './ObjectiveProgress'
 import type {
   CurriculumProgress,
   MappedSkillProgress,
@@ -87,7 +89,19 @@ function SkillGoals({
   )
 }
 
-export function CurriculumUnits({
+// Recreate local learning state when the authorized learner, association or
+// revision changes. Never show the previous scope's progress while loading.
+export function CurriculumUnits(props: Props) {
+  const key = [
+    props.learnerId,
+    props.contextId,
+    props.associationId,
+    props.published.curriculum.draft_revision,
+  ].join(':')
+  return <CurriculumUnitsView key={key} {...props} />
+}
+
+function CurriculumUnitsView({
   learnerId,
   contextId,
   associationId,
@@ -147,8 +161,13 @@ export function CurriculumUnits({
     )),
   )
 
+  const progressByObjective = new Map(
+    progress?.objectives.map((objective) => [objective.objective_id, objective]),
+  )
+  const curriculumSummary = summarizeObjectiveGoals(Object.keys(objectiveTitles), progressByObjective)
+
   function targetForEntry(entry: PracticeHistoryEntry): PracticeTarget | null {
-    const objective = progress?.objectives.find((item) => item.objective_id === entry.objective_id)
+    const objective = progressByObjective.get(entry.objective_id)
     const title = objectiveTitles[entry.objective_id]
     if (!objective || !title || !entry.skill_id) return null
 
@@ -168,9 +187,7 @@ export function CurriculumUnits({
 
   function firstDirectTarget(objectiveIds: string[]): PracticeTarget | null {
     for (const objectiveId of objectiveIds) {
-      const mapping = progress?.objectives.find((item) =>
-        item.objective_id === objectiveId,
-      )?.direct_skill_progress[0]
+      const mapping = progressByObjective.get(objectiveId)?.direct_skill_progress[0]
 
       if (mapping) {
         return {
@@ -267,33 +284,48 @@ export function CurriculumUnits({
       )}
 
       {progress && (
-        <div className="curriculum-goals">
-          <SkillGoals
-            label="Curriculum skill practice goals reached"
-            mappings={progress.objectives.flatMap((objective) => objective.direct_skill_progress)}
-          />
-          <SkillGoals
-            label="Related skill practice goals reached"
-            mappings={progress.objectives.flatMap((objective) => objective.partial_skill_progress)}
-          />
+        <section className="curriculum-progress-overview" aria-label="Curriculum progress">
+          <h3>Curriculum progress</h3>
+          <ObjectiveProgressDistribution summary={curriculumSummary} />
+          <div className="curriculum-goals">
+            <SkillGoals
+              label="Unique direct skill practice goals reached"
+              mappings={progress.objectives.flatMap((objective) => objective.direct_skill_progress)}
+            />
+            <SkillGoals
+              label="Unique related skill practice goals reached"
+              mappings={progress.objectives.flatMap((objective) => objective.partial_skill_progress)}
+            />
+          </div>
           <p className="progress-note">
-            Reach each practice goal by answering three new questions correctly in a row without help.
+            A practice goal is reached after three eligible independent correct answers in a row.
+            Objective progress reflects canonical-skill evidence, not full objective mastery.
+            Objectives supported only by related skills, or not yet supported, do not count toward direct progress.
           </p>
-        </div>
+        </section>
       )}
 
       {loading && <p>Loading learner progress…</p>}
       {error && <p role="alert">{error}</p>}
 
-      {published.structure.units.map((unit) => {
-        const unitTarget = firstDirectTarget(unit.topics.flatMap((topic) =>
+      <div className="curriculum-units-heading">
+        <h3>Units</h3>
+        <p className="progress-note">Expand a unit to see topic and objective progress.</p>
+      </div>
+      {published.structure.units.map((unit, unitIndex) => {
+        const objectiveIds = unit.topics.flatMap((topic) =>
           topic.objectives.map((objective) => objective.objective_id),
-        ))
+        )
+        const unitTarget = firstDirectTarget(objectiveIds)
+        const unitSummary = summarizeObjectiveGoals(objectiveIds, progressByObjective)
 
         const milestone = unitMilestones.find((item) => item.unit_id === unit.unit_id)
         return (
-          <details className="curriculum-unit" key={unit.unit_id} open>
-            <summary>{unit.title}{milestone && ` · Target: ${milestone.target_date}`}</summary>
+          <details className="curriculum-unit" key={unit.unit_id} open={unitIndex === 0}>
+            <summary>
+              <span>{unit.title}{milestone && ` · Target: ${milestone.target_date}`}</span>
+              {progress && <ObjectiveProgressDistribution summary={unitSummary} compact />}
+            </summary>
             {showHistory && unitTarget && (
               <div className="scope-assessment-actions">
                 <button
@@ -306,9 +338,9 @@ export function CurriculumUnits({
             )}
 
             {unit.topics.map((topic) => {
-              const topicTarget = firstDirectTarget(
-                topic.objectives.map((objective) => objective.objective_id),
-              )
+              const topicObjectiveIds = topic.objectives.map((objective) => objective.objective_id)
+              const topicTarget = firstDirectTarget(topicObjectiveIds)
+              const topicSummary = summarizeObjectiveGoals(topicObjectiveIds, progressByObjective)
 
               return (
                 <div className="curriculum-topic" key={topic.topic_id}>
@@ -323,22 +355,18 @@ export function CurriculumUnits({
                       </button>
                     )}
                   </div>
+                  {progress && <ObjectiveProgressDistribution summary={topicSummary} compact />}
 
-                  <ul>
+                  <ul className="curriculum-objectives">
                     {topic.objectives.map((objective) => {
-                      const result = progress?.objectives.find(
-                        (item) => item.objective_id === objective.objective_id,
-                      )
+                      const result = progressByObjective.get(objective.objective_id)
 
                       return (
                         <li key={objective.objective_id}>
-                          {objective.title}
-
-                          {result?.coverage_status === 'unavailable' && (
-                            <p className="progress-note">
-                              Practice for this objective is not available yet.
-                            </p>
-                          )}
+                          <div className="objective-progress-heading">
+                            <strong>{objective.title}</strong>
+                            {progress && <ObjectiveGoalBadge progress={objectiveGoalProgress(result)} />}
+                          </div>
 
                           {result?.direct_skill_progress.map((mapping) => (
                             <SkillProgress
@@ -369,12 +397,6 @@ export function CurriculumUnits({
                               })}
                             />
                           ))}
-
-                          {progress && !result && (
-                            <p className="progress-note">
-                              Progress is not available for this objective yet.
-                            </p>
-                          )}
                         </li>
                       )
                     })}

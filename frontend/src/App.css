@@ -1181,3 +1181,147 @@ button:disabled {
   margin: 0 0 8px;
   color: #244c40;
 }
+
+/* Evidence-based curriculum, unit, topic and objective progress. */
+.curriculum-progress-overview {
+  border: 1px solid #d3dfd5;
+  background: #f8faf8;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.curriculum-progress-overview .curriculum-goals {
+  border-top: 1px solid #d3dfd5;
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.curriculum-progress-overview > .progress-note {
+  margin: 16px 0 0;
+  line-height: 1.5;
+}
+
+.curriculum-units-heading {
+  margin-top: 24px;
+}
+
+.curriculum-units-heading .progress-note {
+  margin: 4px 0 12px;
+}
+
+.objective-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 12px 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #35483f;
+}
+
+.objective-distribution-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.objective-distribution-header > span:last-child {
+  color: #616e65;
+  font-size: 13px;
+}
+
+.objective-distribution-track {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  background: #e6ebe6;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.objective-distribution-track > span {
+  height: 100%;
+}
+
+.objective-distribution-compact {
+  margin: 8px 0 4px;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.objective-distribution-compact .objective-distribution-track {
+  height: 8px;
+}
+
+.objective-distribution-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: #4c5d53;
+}
+
+.objective-distribution-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.objective-swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.objective-swatch-reached { background: #377653; }
+.objective-swatch-in_progress { background: #5794a0; }
+.objective-swatch-not_started { background: #c2cfc4; }
+.objective-swatch-related_only { background: #927bb4; }
+.objective-swatch-unmapped { background: #d3ad68; }
+.objective-swatch-unavailable { background: #7e8b96; }
+
+.curriculum-topic > .objective-distribution {
+  margin: 4px 0 16px;
+}
+
+.curriculum-objectives {
+  list-style: none;
+  padding-left: 0;
+}
+
+.curriculum-objectives > li {
+  border-top: 1px solid #e5eae5;
+  padding: 12px 0;
+}
+
+.objective-progress-heading {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  color: #21352f;
+}
+
+.objective-goal-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: #4c5d53;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .curriculum-progress-overview {
+    padding: 16px;
+  }
+
+  .curriculum-topic {
+    padding-left: 8px;
+  }
+}
