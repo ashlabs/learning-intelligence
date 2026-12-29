@@ -6,6 +6,7 @@ import LearnerBrowser from './components/LearnerBrowser'
 import MyLearning from './components/MyLearning'
 import QuestionBank from './components/QuestionBank'
 import SchoolDashboard from './components/SchoolDashboard'
+import CurriculumManager from './components/CurriculumManager'
 
 export type AppState =
   | { status: 'loading' }
@@ -42,6 +43,8 @@ export default function App({ state }: { state: AppState }) {
     ?? personas[0]
   const activePersona = personas.find((persona) => personaKey(persona) === workspace) ?? preferred
   const showQuestions = workspace === 'questions'
+  const canAuthorCurriculum = personas.some((persona) => persona.role === 'teacher' || persona.role === 'administrator')
+  const showCurricula = workspace === 'curricula' && canAuthorCurriculum
 
   async function authenticate(action: () => Promise<void>) {
     setActionError('')
@@ -110,12 +113,17 @@ export default function App({ state }: { state: AppState }) {
               {personas.map((persona) => (
                 <button
                   key={personaKey(persona)}
-                  aria-pressed={!showQuestions && activePersona === persona}
+                  aria-pressed={!showQuestions && !showCurricula && activePersona === persona}
                   onClick={() => setWorkspace(personaKey(persona))}
                 >
                   {personaLabel(persona)}
                 </button>
               ))}
+              {canAuthorCurriculum && (
+                <button aria-pressed={showCurricula} onClick={() => setWorkspace('curricula')}>
+                  Curricula
+                </button>
+              )}
               <button
                 aria-pressed={showQuestions}
                 onClick={() => setWorkspace('questions')}
@@ -124,7 +132,7 @@ export default function App({ state }: { state: AppState }) {
               </button>
             </nav>
 
-            {showQuestions ? <QuestionBank /> : (
+            {showQuestions ? <QuestionBank /> : showCurricula ? <CurriculumManager /> : (
               activePersona?.role === 'student' ? <MyLearning learners={students} />
                 : activePersona?.role === 'parent' ? <LearnerBrowser learners={managed} />
                   : activePersona?.role === 'teacher' || activePersona?.role === 'administrator'

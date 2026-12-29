@@ -1037,3 +1037,95 @@ button:disabled {
     padding: 8px 12px;
   }
 }
+
+
+.authoring-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0 16px;
+}
+
+.school-field textarea {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #c6cec6;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  resize: vertical;
+}
+
+.authoring-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.authoring-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.authoring-summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.authoring-source-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+.authoring-source,
+.authoring-stage {
+  border-top: 1px solid #dedfd8;
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+
+.authoring-source p,
+.authoring-stage p {
+  margin: 4px 0;
+}
+
+.source-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid #dedfd8;
+  border-radius: 6px;
+  background: #f7f9f6;
+  padding: 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.authoring-topic {
+  margin: 12px 0 20px;
+  padding-left: 16px;
+}
+
+.authoring-objective,
+.authoring-mapping {
+  border-left: 2px solid #c6cec6;
+  padding: 8px 12px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.authoring-objective ul,
+.authoring-issues {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.authoring-mapping {
+  background: #f1f5f1;
+  border-radius: 4px;
+}
