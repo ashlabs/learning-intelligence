@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import httpx2
+import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
@@ -146,7 +147,10 @@ def test_service_distinguishes_missing_inventory_and_accepts_generation_job():
         assert call_service(url, "test-token", {}) == {"status": "pending"}
 
 
-def test_generation_and_continuation_preserve_selected_scope():
+@pytest.mark.parametrize(
+    ("mode", "activity_type"), [("manual_practice", "practice"), ("diagnostic", "diagnostic")]
+)
+def test_generation_and_continuation_preserve_selected_scope(mode, activity_type):
     current = observation()
     learner_id, context_id, association_id, job_id = (uuid4() for _ in range(4))
     prefix = (
@@ -189,7 +193,7 @@ def test_generation_and_continuation_preserve_selected_scope():
         "curriculum_revision": 15,
         "objective_id": job["objective_id"],
         "skill_id": job["skill_id"],
-        "mode": "manual_practice",
+        "mode": mode,
         "requested_difficulty": "standard",
     }
     continuation = {
@@ -197,7 +201,7 @@ def test_generation_and_continuation_preserve_selected_scope():
         "objective_id": job["objective_id"],
         "skill_id": job["skill_id"],
         "difficulty": "standard",
-        "activity_type": "practice",
+        "activity_type": activity_type,
     }
 
     with (
@@ -212,6 +216,11 @@ def test_generation_and_continuation_preserve_selected_scope():
         assert result.status_code == 200
         assert result.json()["execution_status"] == "generation_pending"
         assert result.json()["generation_job_id"] == str(job_id)
+        assert service.call_args_list[0].args[2]["activity_type"] == activity_type
+        assert service.call_args_list[0].args[2]["allow_repeat"] is False
+        if mode == "diagnostic":
+            assert result.json()["decision"]["selected"]["action"] == "diagnostic"
+            assert result.json()["decision"]["prediction_used"] is False
         assert service.call_args_list[1].args[2]["difficulty"] == "standard"
 
         # A scope conflict does not start a generation job.

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from hashlib import sha256
 from unittest.mock import Mock
 from uuid import uuid4
@@ -9,7 +10,7 @@ from pydantic import ValidationError
 from app.core.config import AssessmentGenerationSettings
 from app.integrations.curriculum_grounding import GroundingExcerpt
 from app.llm.provider import GenerationResult, LLMOutputError
-from app.models.assessment_item import ItemDifficulty
+from app.models.assessment_item import ItemDifficulty, ItemQuestionType
 from app.schemas.assessment_item import SourceSegmentReference
 from app.schemas.question_generation import (
     AssessmentGenerationRequest,
@@ -19,10 +20,20 @@ from app.schemas.question_generation import (
     RepresentationQuestionProposal,
     StandardFractionAnswerProposal,
     StandardFractionChoiceProposal,
+    StandardNumericParameters,
 )
 from app.services.math_difficulty import classify_math_difficulty
+from app.services.math_question import math_problem_signature
 from app.services.math_verification import MathVerificationEngine
-from app.services.question_generation import QuestionGenerator, normalize_fraction_proposal
+from app.services.question_generation import (
+    QuestionGenerator,
+    StandardProblemExhaustedError,
+    STANDARD_NUMERIC_VARIANTS,
+    excluded_problem_signatures,
+    normalize_fraction_proposal,
+    normalize_standard_numeric_parameters,
+    select_unused_standard_problem,
+)
 
 
 @pytest.fixture
@@ -271,3 +282,228 @@ def test_fraction_multiple_choice_normalization():
     assert result.candidate.proposed_correct_choice_id == "B"
 
     assert MathVerificationEngine().verify_item(result.candidate).status == "validated"
+
+
+@pytest.mark.parametrize(
+    ("skill_code", "a", "b", "variant", "problem_field", "problem_value", "answer"),
+    [
+        ("MATH-001", 3, 7, 1, "value", "5/8", "0.625"),
+        ("MATH-001", 3, 7, 2, "value", "5/8", "62.5%"),
+        ("MATH-003", 18, 7, 3, "expression", "18-(-7)", "25"),
+    ],
+)
+def test_catalogue_generation_for_previously_specialized_skills(
+    snapshot, skill_code, a, b, variant, problem_field, problem_value, answer
+):
+    snapshot = snapshot.model_copy(
+        update={
+            "skill_code": skill_code,
+            "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+        }
+    )
+    service, provider = generator()
+    provider.generate.return_value = replace(
+        provider.generate.return_value,
+        output=StandardNumericParameters(magnitude_a=a, magnitude_b=b, variant=variant),
+    )
+
+    result = service.propose(snapshot, attempt=1)
+
+    assert provider.generate.call_args.args[0].response_schema is StandardNumericParameters
+    assert getattr(result.draft.candidate.problem, problem_field) == problem_value
+    assert result.draft.candidate.proposed_answer.value == answer
+    assert result.draft.source_references == (snapshot.excerpts[0].reference,)
+    assert result.metadata["model_answer_evaluation"] == "not_provided"
+    assert result.metadata["source_selection_method"] == "approved_objective_context"
+
+
+def test_standard_fraction_multiple_choice_still_requires_valid_source_aliases(snapshot):
+    snapshot = snapshot.model_copy(
+        update={
+            "skill_code": "MATH-001",
+            "request": snapshot.request.model_copy(
+                update={
+                    "difficulty": ItemDifficulty.STANDARD,
+                    "question_type": ItemQuestionType.MULTIPLE_CHOICE,
+                }
+            ),
+        }
+    )
+    service, provider = generator()
+    provider.generate.return_value = replace(
+        provider.generate.return_value,
+        output=StandardFractionChoiceProposal(
+            numerator=5,
+            denominator=8,
+            target_format="decimal",
+            choices=("0.5", "0.625", "0.75", "0.8"),
+            correct_choice_index=1,
+            target_concept="Fraction conversion",
+            source_aliases=("S99",),
+        ),
+    )
+    with pytest.raises(LLMOutputError, match="Invalid source references"):
+        service.propose(snapshot, attempt=1)
+    assert provider.generate.call_args.args[0].response_schema is StandardFractionChoiceProposal
+
+
+@pytest.mark.parametrize("skill_code", sorted(STANDARD_NUMERIC_VARIANTS))
+@pytest.mark.parametrize("variant", range(1, 5))
+@pytest.mark.parametrize(("a", "b"), [(1, 1), (7, 13), (20, 20)])
+def test_catalogue_standard_parameters_are_verified(skill_code, variant, a, b):
+    proposal = StandardNumericParameters(
+        magnitude_a=a,
+        magnitude_b=b,
+        variant=variant,
+    )
+    candidate = normalize_standard_numeric_parameters(
+        proposal, skill_code, "Approved skill", ()
+    ).candidate
+
+    assert candidate.question_type == "numeric"
+    assert classify_math_difficulty(candidate, skill_code) == ItemDifficulty.STANDARD
+    assert MathVerificationEngine().verify_item(candidate).status == "validated"
+
+
+@pytest.mark.parametrize("skill_code", sorted(STANDARD_NUMERIC_VARIANTS))
+@pytest.mark.parametrize("grounded", [True, False])
+def test_catalogue_standard_generation_uses_approved_context(snapshot, skill_code, grounded):
+    snapshot = snapshot.model_copy(
+        update={
+            "skill_code": skill_code,
+            "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+            "excerpts": snapshot.excerpts if grounded else (),
+        }
+    )
+    service, provider = generator()
+    provider.generate.return_value = replace(
+        provider.generate.return_value,
+        output=StandardNumericParameters(magnitude_a=8, magnitude_b=3, variant=3),
+    )
+
+    result = service.propose(snapshot, attempt=1)
+    request = provider.generate.call_args.args[0]
+    assert request.response_schema is StandardNumericParameters
+    assert len(json.loads(request.user_prompt)["standard_variants"]) == 4
+    assert result.draft.source_references == tuple(excerpt.reference for excerpt in snapshot.excerpts)
+    assert result.metadata["prompt_version"] == "assessment-question-v10-standard-catalogue"
+    assert result.metadata["source_selection_method"] == "approved_objective_context"
+    assert result.metadata["generation_strategy"] == "constrained_standard_numeric"
+    assert result.metadata["novelty_adjusted"] is False
+    assert result.metadata["model_parameters"] == result.metadata["selected_parameters"]
+    assert result.metadata["answer_key_source"] == "deterministic_solver"
+    assert result.metadata["grounding_mode"] == ("source_excerpts" if grounded else "published_objective")
+    assert classify_math_difficulty(result.draft.candidate, skill_code) == ItemDifficulty.STANDARD
+    assert MathVerificationEngine().verify_item(result.draft.candidate).status == "validated"
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"magnitude_a": 0},
+        {"magnitude_b": 21},
+        {"magnitude_a": 1.5},
+        {"variant": 5},
+        {"source_aliases": ["S99"]},
+        {"problem": {"problem_type": "arithmetic", "expression": "1+2"}},
+    ],
+)
+def test_catalogue_parameter_contract_rejects_invalid_fields(override):
+    with pytest.raises(ValidationError):
+        StandardNumericParameters.model_validate(
+            {"magnitude_a": 7, "magnitude_b": 9, "variant": 3, **override}
+        )
+
+@pytest.mark.parametrize("skill_code", sorted(STANDARD_NUMERIC_VARIANTS))
+def test_catalogue_avoids_existing_signatures_without_another_model_call(snapshot, skill_code):
+    snapshot = snapshot.model_copy(
+        update={
+            "skill_code": skill_code,
+            "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+        }
+    )
+    parameters = StandardNumericParameters(magnitude_a=8, magnitude_b=3, variant=3)
+    duplicate = normalize_standard_numeric_parameters(
+        parameters, skill_code, "Existing problem", ()
+    ).candidate.problem
+    signature = math_problem_signature(duplicate)
+
+    service, provider = generator()
+    provider.generate.return_value = replace(provider.generate.return_value, output=parameters)
+    result = service.propose(
+        snapshot,
+        attempt=1,
+        seed=42,
+        existing_problem_signatures=frozenset({signature}),
+    )
+
+    provider.generate.assert_called_once()
+    assert signature not in provider.generate.call_args.args[0].user_prompt
+    assert math_problem_signature(result.draft.candidate.problem) != signature
+    assert result.metadata["novelty_adjusted"] is True
+    assert result.metadata["model_parameters"] == parameters.model_dump(mode="json")
+    assert result.metadata["selected_parameters"]["variant"] == parameters.variant
+    assert result.metadata["excluded_signature_count"] == 1
+    assert classify_math_difficulty(result.draft.candidate, skill_code) == ItemDifficulty.STANDARD
+    assert MathVerificationEngine().verify_item(result.draft.candidate).status == "validated"
+
+
+def test_catalogue_recognizes_reordered_duplicate_and_invalid_rejected_problem(snapshot):
+    snapshot = snapshot.model_copy(
+        update={
+            "skill_code": "MATH-004",
+            "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+        }
+    )
+    parameters = StandardNumericParameters(magnitude_a=8, magnitude_b=3, variant=3)
+    duplicate = normalize_standard_numeric_parameters(
+        parameters, "MATH-004", "Fraction addition", ()
+    ).candidate.problem
+    signature = math_problem_signature(duplicate)
+    avoid_problems = (
+        {"problem_type": "arithmetic", "expression": "(3/7)+(2/4)"},
+        {"problem_type": "arithmetic", "expression": "1/0"},
+    )
+    assert excluded_problem_signatures(avoid_problems, frozenset()) == frozenset({signature})
+
+    service, provider = generator()
+    provider.generate.return_value = replace(provider.generate.return_value, output=parameters)
+    result = service.propose(snapshot, attempt=1, seed=42, avoid_problems=avoid_problems)
+    repeat = service.propose(snapshot, attempt=1, seed=42, avoid_problems=avoid_problems)
+
+    assert math_problem_signature(result.draft.candidate.problem) != signature
+    assert result.draft.candidate.problem == repeat.draft.candidate.problem
+    assert result.metadata["novelty_adjusted"] is True
+    assert result.metadata["excluded_signature_count"] == 1
+
+
+def _all_signatures(skill_code, variants):
+    return frozenset(
+        math_problem_signature(
+            normalize_standard_numeric_parameters(
+                StandardNumericParameters(magnitude_a=a, magnitude_b=b, variant=variant),
+                skill_code, "Existing problem", (),
+            ).candidate.problem
+        )
+        for variant in variants
+        for a in range(1, 21)
+        for b in range(1, 21)
+    )
+
+
+def test_exhausted_variant_uses_compatible_variant():
+    parameters = StandardNumericParameters(magnitude_a=1, magnitude_b=1, variant=1)
+    excluded = _all_signatures("MATH-004", (1,))
+    selected, result = select_unused_standard_problem(
+        parameters, "MATH-004", (), excluded, seed=42
+    )
+    assert selected.variant in (2, 3, 4)
+    assert math_problem_signature(result.candidate.problem) not in excluded
+    assert classify_math_difficulty(result.candidate, "MATH-004") == ItemDifficulty.STANDARD
+
+
+def test_exhausted_conversion_form_does_not_switch_to_unrequested_format():
+    parameters = StandardNumericParameters(magnitude_a=1, magnitude_b=1, variant=1)
+    excluded = _all_signatures("MATH-001", (1, 3))
+    with pytest.raises(StandardProblemExhaustedError, match="No unused standard problem"):
+        select_unused_standard_problem(parameters, "MATH-001", (), excluded, seed=42)

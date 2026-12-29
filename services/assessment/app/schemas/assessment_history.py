@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.models.assessment_attempt import AssistanceStatus, GradingStatus
-from app.models.assessment_presentation import PresentationStatus
+from app.models.assessment_presentation import ActivityType, PresentationStatus
 from app.schemas.math_item import MathItemResponse
 from app.services.math_question import RenderedQuestion
 
@@ -15,6 +15,7 @@ class PracticeHistoryEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     assessment_attempt_id: UUID
+    activity_type: ActivityType
     curriculum_revision: int
     objective_id: UUID
     skill_id: UUID | None

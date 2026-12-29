@@ -39,6 +39,7 @@ class ActivityRequest(BaseModel):
     assessment_scope: Literal["topic", "unit"] = "topic"
     mode: Literal[
         "adaptive",
+        "diagnostic",
         "manual_practice",
         "study",
         "scope_reassessment",
@@ -54,7 +55,7 @@ class GenerationContinuationRequest(BaseModel):
     objective_id: UUID
     skill_id: UUID
     difficulty: Difficulty
-    activity_type: Literal["practice", "reassessment"]
+    activity_type: Literal["practice", "reassessment", "diagnostic"]
     allow_standard_fallback: bool = False
     previous_presentation_id: UUID | None = None
 
@@ -314,26 +315,29 @@ def observe_learning(
             and candidate.alignment == "direct"
         ]
 
-        try:
-            prediction = call_service(
-                f"{settings.learner_url}/api/v1/learners/{learner_id}"
-                f"/skills/{target.skill_code}/prediction",
-                access_token,
-            )
+        if request.mode == "diagnostic":
+            pace = LearningPace(status="not_applicable", reason="diagnostic_baseline")
+        else:
+            try:
+                prediction = call_service(
+                    f"{settings.learner_url}/api/v1/learners/{learner_id}"
+                    f"/skills/{target.skill_code}/prediction",
+                    access_token,
+                )
 
-            if prediction["skill_code"] != target.skill_code:
-                raise ValueError("Inconsistent prediction")
+                if prediction["skill_code"] != target.skill_code:
+                    raise ValueError("Inconsistent prediction")
 
-            pace = LearningPace.model_validate(prediction)
+                pace = LearningPace.model_validate(prediction)
 
-        except HTTPException as error:
-            if error.status_code != 503:
-                raise
+            except HTTPException as error:
+                if error.status_code != 503:
+                    raise
 
-            pace = LearningPace(
-                status="unavailable",
-                reason="prediction_service_unavailable",
-            )
+                pace = LearningPace(
+                    status="unavailable",
+                    reason="prediction_service_unavailable",
+                )
 
         outcome = None
 

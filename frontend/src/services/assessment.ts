@@ -207,6 +207,7 @@ function presentationPath(scope: PresentationScope) {
 
 export interface PracticeHistoryEntry {
   assessment_attempt_id: string
+  activity_type: 'practice' | 'reassessment' | 'diagnostic'
   curriculum_revision: number
   objective_id: string
   skill_id: string | null

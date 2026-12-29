@@ -9,6 +9,7 @@ Difficulty = Literal["foundational", "standard", "advanced"]
 
 ActionType = Literal[
     "practice",
+    "diagnostic",
     "reassessment",
     "tutoring",
     "prerequisite_practice",

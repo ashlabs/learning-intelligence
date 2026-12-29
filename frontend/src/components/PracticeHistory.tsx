@@ -52,7 +52,7 @@ export function PracticeHistory({
       .catch((error: unknown) => {
         if (!cancelled) setState({
           status: 'error',
-          message: error instanceof Error ? error.message : 'Unable to load practice history',
+          message: error instanceof Error ? error.message : 'Unable to load learning history',
         })
       })
 
@@ -69,14 +69,14 @@ export function PracticeHistory({
   return (
     <section className="practice-history">
       <button className="text-button" onClick={onBack}>← Curriculum overview</button>
-      <h2>Practice history</h2>
+      <h2>Learning history</h2>
 
-      {state.status === 'loading' && <p role="status">Loading your practice history…</p>}
+      {state.status === 'loading' && <p role="status">Loading your learning history…</p>}
       {state.status === 'error' && <p className="error-message" role="alert">{state.message}</p>}
 
       {state.status === 'ready' && (
         <>
-          {state.data.entries.length === 0 && <p className="empty-state">No practice attempts yet.</p>}
+          {state.data.entries.length === 0 && <p className="empty-state">No learning attempts yet.</p>}
 
           {state.data.entries.map((entry) => {
             const target = targetForEntry(entry)
@@ -90,7 +90,7 @@ export function PracticeHistory({
             return (
               <article className="recap-card" key={entry.assessment_attempt_id}>
                 <div className="learner-progress-heading">
-                  <span className="progress-note">{title}</span>
+                  <span className="progress-note">{entry.activity_type === 'diagnostic' ? 'Diagnostic · ' : ''}{title}</span>
                   <strong className={entry.is_correct ? 'criterion-attained' : undefined}>{outcome}</strong>
                 </div>
                 <h3>{entry.question_content.prompt}</h3>

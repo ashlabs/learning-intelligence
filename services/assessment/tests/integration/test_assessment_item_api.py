@@ -1535,3 +1535,53 @@ def test_conversational_tutoring(presentation_client, monkeypatch):
     assert attempt.status_code == 200, attempt.text
     assert attempt.json()["is_correct"] is True
     assert attempt.json()["assistance_status"] == "assisted"
+
+
+def test_diagnostic_first_verified_response_completes_without_assistance(presentation_client):
+    data = presentation_client
+    client = data["client"]
+    data["evidence_upstream"].side_effect = acknowledge_evidence
+    payload = {**data["payload"], "activity_type": "diagnostic"}
+
+    assert client.post(data["path"], json={**payload, "allow_repeat": True}).status_code == 422
+
+    response = client.post(data["path"], json=payload)
+    assert response.status_code == 201
+    presentation_path = f"{data['path']}/{response.json()['presentation_id']}"
+
+    assert client.post(
+        f"{presentation_path}/assistance", json={"assistance_id": str(uuid4())}
+    ).status_code == 409
+    assert client.post(
+        f"{presentation_path}/tutor", json={"request_id": str(uuid4())}
+    ).status_code == 409
+
+    attempt_url = f"{presentation_path}/attempts"
+    invalid = client.post(attempt_url, json=attempt_request("abc"))
+    assert invalid.status_code == 200
+    assert invalid.json()["grading_status"] == "invalid"
+    assert client.get(presentation_path).json()["status"] == "active"
+
+    wrong_payload = attempt_request("6")
+    wrong = client.post(attempt_url, json=wrong_payload)
+    assert wrong.status_code == 200
+    assert wrong.json()["is_correct"] is False
+    assert wrong.json()["evidence_status"] == "submitted"
+    assert client.get(presentation_path).json()["status"] == "completed"
+    submitted = data["evidence_upstream"].call_args.args[0]
+    assert submitted.activity_type == "diagnostic"
+    assert submitted.is_correct is False
+
+    # A network retry is idempotent; a second graded attempt is not permitted.
+    assert client.post(attempt_url, json=wrong_payload).json() == wrong.json()
+    assert client.post(attempt_url, json=attempt_request("5")).status_code == 409
+    assert client.post(data["path"], json=payload).status_code == 409
+
+    history = client.get(data["path"]).json()["entries"]
+    entry = next(
+        item for item in history
+        if item["assessment_attempt_id"] == wrong.json()["assessment_attempt_id"]
+    )
+    assert entry["activity_type"] == "diagnostic"
+    assert entry["is_correct"] is False
+    assert entry["presentation_status"] == "completed"

@@ -14,6 +14,7 @@ from app.models.assessment_attempt import (
 )
 from app.models.assessment_item import AssessmentItem
 from app.models.assessment_presentation import (
+    ActivityType,
     AssessmentPresentation,
     PresentationStatus,
 )
@@ -124,7 +125,10 @@ def submit_attempt(
         with session.begin_nested():
             session.add(attempt)
 
-            if grade.status == "verified" and grade.is_correct is True:
+            # A diagnostic observes the first verified response, regardless of correctness.
+            if grade.status == "verified" and (
+                grade.is_correct is True or presentation.activity_type == ActivityType.DIAGNOSTIC
+            ):
                 presentation.status = PresentationStatus.COMPLETED
                 presentation.completed_at = submitted_at
                 record_answer_access(

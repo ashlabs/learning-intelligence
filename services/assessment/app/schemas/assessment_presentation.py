@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.models.assessment_item import ItemDifficulty, ItemQuestionType
 from app.models.assessment_presentation import ActivityType, PresentationStatus
@@ -19,6 +19,15 @@ class AssessmentPresentationRequest(BaseModel):
     difficulty: ItemDifficulty
     activity_type: ActivityType = ActivityType.PRACTICE
     allow_repeat: StrictBool = False
+
+    @model_validator(mode="after")
+    def validate_diagnostic_freshness(self):
+        if self.activity_type == ActivityType.DIAGNOSTIC:
+            if self.allow_repeat:
+                raise ValueError("Diagnostic questions must be fresh")
+            if self.skill_id is None:
+                raise ValueError("Diagnostic questions require an approved skill mapping")
+        return self
 
 
 class AssessmentPresentationResponse(BaseModel):

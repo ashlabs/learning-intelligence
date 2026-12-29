@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.models.assessment_attempt import AssistanceStatus
 from app.models.assessment_item import AssessmentItem
 from app.models.assessment_presentation import (
+    ActivityType,
     AssessmentPresentation,
     PresentationStatus,
 )
@@ -54,6 +55,9 @@ def request_assistance(
         raise PresentationNotFoundError("Assessment presentation not found")
 
     build_presentation_response(presentation, item, scope)
+
+    if presentation.activity_type == ActivityType.DIAGNOSTIC:
+        raise PresentationUnavailableError("Diagnostic questions do not allow assistance")
 
     existing = session.get(AssistanceEvent, request.assistance_id)
 

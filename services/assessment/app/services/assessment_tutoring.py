@@ -8,6 +8,7 @@ from app.core.config import AssessmentGenerationSettings
 from app.llm.ollama import OllamaProvider
 from app.models.assessment_item import AssessmentItem
 from app.models.assessment_presentation import (
+    ActivityType,
     AssessmentPresentation,
     PresentationStatus,
 )
@@ -55,6 +56,9 @@ def request_tutoring(
         raise PresentationNotFoundError("Assessment presentation not found")
 
     build_presentation_response(presentation, item, scope)
+
+    if presentation.activity_type == ActivityType.DIAGNOSTIC:
+        raise PresentationUnavailableError("Diagnostic questions do not allow assistance")
 
     tutor = session.get(
         TutoringSession,

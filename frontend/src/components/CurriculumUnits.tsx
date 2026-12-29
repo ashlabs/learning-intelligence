@@ -7,6 +7,8 @@ import type {
   UnitMilestone,
 } from '../services/api'
 import { PracticeHistory } from './PracticeHistory'
+import { DiagnosticPanel } from './DiagnosticPanel'
+import { buildDiagnosticPlan } from '../services/diagnostic'
 import type { PracticeHistoryEntry } from '../services/assessment'
 import { PracticePanel } from './PracticePanel'
 import type { PracticeTarget } from './PracticePanel'
@@ -100,6 +102,7 @@ export function CurriculumUnits({
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [diagnosticOpen, setDiagnosticOpen] = useState(false)
 
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
@@ -192,6 +195,28 @@ export function CurriculumUnits({
     setPractice(target)
   }
 
+  const diagnosticPlan = progress ? buildDiagnosticPlan(progress, published) : null
+  if (diagnosticOpen && diagnosticPlan) {
+    return (
+      <DiagnosticPanel
+        scope={{ learnerId, contextId, associationId }}
+        revision={revision}
+        plan={diagnosticPlan}
+        onBack={() => {
+          setDiagnosticOpen(false)
+          setLoading(true)
+          setProgress(null)
+          setError(null)
+          setRefresh((previous) => previous + 1)
+        }}
+        onPractice={(target) => {
+          setDiagnosticOpen(false)
+          setPractice(target)
+        }}
+      />
+    )
+  }
+
   if (practice) {
     return (
       <PracticePanel
@@ -231,8 +256,12 @@ export function CurriculumUnits({
     <>
       {showHistory && (
         <div className="curriculum-actions">
+          <button className="primary-button" disabled={!diagnosticPlan?.targets.length}
+            onClick={() => setDiagnosticOpen(true)}>
+            Take diagnostic assessment
+          </button>
           <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
-            Practice history
+            Learning history
           </button>
         </div>
       )}

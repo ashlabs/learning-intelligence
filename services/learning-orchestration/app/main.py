@@ -195,6 +195,9 @@ def create_app() -> FastAPI:
             context_id,
         )
 
+        if request.mode == "diagnostic" and request.presentation_id is not None:
+            raise HTTPException(422, "Diagnostic questions require a fresh target request")
+
         observation = observe_learning(
             learner_id,
             context_id,
@@ -221,7 +224,16 @@ def create_app() -> FastAPI:
             decision = choose_learning_action(observation, provider)
 
         else:
-            if request.mode == "study":
+            if request.mode == "diagnostic":
+                action = LearningAction(
+                    action_id="A1",
+                    action="diagnostic",
+                    target=observation.target,
+                    difficulty="standard",
+                    rationale="Check the selected mapped skill with one fresh standard question.",
+                )
+
+            elif request.mode == "study":
                 action = LearningAction(
                     action_id="A1",
                     action="study_resources",
@@ -285,6 +297,7 @@ def create_app() -> FastAPI:
         try:
             if selected.action in {
                 "practice",
+                "diagnostic",
                 "prerequisite_practice",
                 "reassessment",
                 "topic_reassessment",
@@ -299,7 +312,11 @@ def create_app() -> FastAPI:
                     "objective_id": str(selected.target.objective_id),
                     "skill_id": str(selected.target.skill_id),
                     "difficulty": selected.difficulty,
-                    "activity_type": "reassessment" if reassessment else "practice",
+                    "activity_type": (
+                        "diagnostic" if selected.action == "diagnostic"
+                        else "reassessment" if reassessment
+                        else "practice"
+                    ),
                     # Adaptive practice and reassessment always prefer fresh items.
                     # The explicit repeat option remains available for manual practice.
                     "allow_repeat": (

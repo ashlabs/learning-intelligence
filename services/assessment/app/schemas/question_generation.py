@@ -170,6 +170,16 @@ class NumericUnitConversionProposal(NumericQuestionProposal):
     problem: UnitConversionProblem
 
 
+class StandardNumericParameters(BaseModel):
+    """Bounded parameters for a canonical standard-difficulty problem."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    magnitude_a: int = Field(ge=1, le=20, strict=True)
+    magnitude_b: int = Field(ge=1, le=20, strict=True)
+    variant: int = Field(ge=1, le=4, strict=True)
+
+
 class StandardFractionProposal(BaseModel):
     """Unambiguous fraction conversion proposal."""
 

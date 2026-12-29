@@ -8,6 +8,7 @@ import type {
 
 export type ActivityMode =
   | 'adaptive'
+  | 'diagnostic'
   | 'manual_practice'
   | 'study'
   | 'scope_reassessment'
@@ -141,10 +142,10 @@ export function resumeGeneratedActivity(
       previous_presentation_id:
         recommendation.observation.outcome?.presentation_id ?? null,
       activity_type:
-        selected.action === 'reassessment' ||
-        selected.action === 'topic_reassessment'
-          ? 'reassessment'
-          : 'practice',
+        selected.action === 'diagnostic' ? 'diagnostic' :
+          selected.action === 'reassessment' || selected.action === 'topic_reassessment'
+            ? 'reassessment'
+            : 'practice',
     }),
   })
 }

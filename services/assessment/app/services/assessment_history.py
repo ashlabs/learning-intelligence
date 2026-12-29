@@ -28,7 +28,7 @@ def _solution_steps(
     *,
     answer_exposed: bool,
 ) -> tuple[str, ...]:
-    # A completed correct presentation already records answer exposure.
+    # A completed presentation already records answer exposure.
     # Never expose solutions for active presentations or unknown exposure.
     if presentation.status != PresentationStatus.COMPLETED or not answer_exposed:
         return ()
@@ -85,7 +85,7 @@ def load_practice_history(
             AssessmentPresentation.curriculum_association_id == association_id,
             AssessmentPresentation.requested_by_account_id == account_id,
             AssessmentPresentation.activity_type.in_(
-                [ActivityType.PRACTICE, ActivityType.REASSESSMENT]
+                [ActivityType.PRACTICE, ActivityType.REASSESSMENT, ActivityType.DIAGNOSTIC]
             ),
             AssessmentAttempt.learner_id == learner_id,
             AssessmentAttempt.context_id == context_id,
@@ -109,6 +109,7 @@ def load_practice_history(
         entries.append(
             PracticeHistoryEntry(
                 assessment_attempt_id=attempt.assessment_attempt_id,
+                activity_type=presentation.activity_type,
                 curriculum_revision=item.curriculum_revision,
                 objective_id=item.objective_id,
                 skill_id=item.skill_id,

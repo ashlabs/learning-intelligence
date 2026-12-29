@@ -14,7 +14,12 @@ from app.models.assessment_item import AssessmentItem, ItemOrigin, ItemStatus
 from app.models.generation_job import GenerationJob, GenerationJobStatus
 from app.schemas.question_generation import QuestionGenerationSnapshot
 from app.services.item_admission import create_item_draft, verify_item_draft
-from app.services.question_generation import SKILL_POLICIES, QuestionGenerator
+from app.services.question_generation import (
+    SKILL_POLICIES,
+    STANDARD_NUMERIC_VARIANTS,
+    QuestionGenerator,
+    StandardProblemExhaustedError,
+)
 
 
 class GenerationProcessingResult(StrEnum):
@@ -128,6 +133,28 @@ def process_next_generation(
         ).all()
     )
 
+    # Keep the prompt inventory small, but compare constrained numeric problems
+    # against every existing validated or retired signature in the same scope.
+    existing_problem_signatures = frozenset()
+    if (
+        request.question_type.value == "numeric"
+        and request.difficulty.value == "standard"
+        and snapshot.skill_code in STANDARD_NUMERIC_VARIANTS
+    ):
+        existing_problem_signatures = frozenset(
+            signature
+            for signature in session.scalars(
+                select(AssessmentItem.problem_signature).where(
+                    AssessmentItem.curriculum_id == request.curriculum_id,
+                    AssessmentItem.curriculum_revision == request.curriculum_revision,
+                    AssessmentItem.objective_id == request.objective_id,
+                    AssessmentItem.status.in_([ItemStatus.VALIDATED, ItemStatus.RETIRED]),
+                    AssessmentItem.problem_signature.is_not(None),
+                )
+            ).all()
+            if signature is not None
+        )
+
     # No transaction or database lock remains open during inference.
     session.commit()
 
@@ -169,7 +196,12 @@ def process_next_generation(
                 previous_rejection=previous_rejection,
                 seed=seed,
                 avoid_problems=tuple(avoid_problems),
+                existing_problem_signatures=existing_problem_signatures,
             )
+
+        except StandardProblemExhaustedError as error:
+            reason = "standard_problem_form_exhausted"
+            output_detail = str(error)[:512]
 
         except LLMOutputError as error:
             reason = "invalid_model_output"
