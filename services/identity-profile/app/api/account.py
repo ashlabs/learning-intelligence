@@ -12,8 +12,9 @@ from app.core.security import (
 )
 from app.database.dependencies import get_database_session
 from app.models.account import Account, AccountStatus
-from app.schemas.account import AccountResponse
+from app.schemas.account import AccountPersonaResponse, AccountResponse
 from app.services.account import deactivate_account, get_account, initialize_account
+from app.services.persona import list_account_personas
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["Accounts"])
 
@@ -62,6 +63,15 @@ def get_current_account(
         )
 
     return AccountResponse.model_validate(account)
+
+
+@router.get("/me/personas", response_model=list[AccountPersonaResponse])
+def retrieve_current_account_personas(
+    session: Annotated[Session, Depends(get_database_session)],
+    account: Annotated[Account, Depends(get_active_account)],
+) -> list[AccountPersonaResponse]:
+    """Discover available personas for the current authenticated account."""
+    return list_account_personas(session, account)
 
 
 @router.delete("/me", status_code=204)

@@ -14,6 +14,7 @@ from app.models.learning_context import (
 )
 from app.models.learning_preferences import LearningPreferences
 from app.models.outbox_event import OutboxEvent
+from app.models.school import School, SchoolMembership, SchoolRole
 
 __all__ = [
     "Account",
@@ -28,4 +29,7 @@ __all__ = [
     "LearningContextType",
     "LearningPreferences",
     "OutboxEvent",
+    "School",
+    "SchoolMembership",
+    "SchoolRole",
 ]
