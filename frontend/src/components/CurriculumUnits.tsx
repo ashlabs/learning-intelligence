@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { loadCurriculumProgress } from '../services/api'
 import { objectiveGoalProgress, summarizeObjectiveGoals } from '../services/progressSummary'
 import { ObjectiveGoalBadge, ObjectiveProgressDistribution } from './ObjectiveProgress'
+import { PersonalizedLearningPlan } from './PersonalizedLearningPlan'
+import type { PracticeWindow } from '../services/learningPlan'
 import type {
   CurriculumProgress,
   MappedSkillProgress,
@@ -9,6 +11,7 @@ import type {
   UnitMilestone,
 } from '../services/api'
 import { PracticeHistory } from './PracticeHistory'
+import { StudyPanel } from './StudyPanel'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { buildDiagnosticPlan } from '../services/diagnostic'
 import type { PracticeHistoryEntry } from '../services/assessment'
@@ -117,10 +120,16 @@ function CurriculumUnitsView({
   const [refresh, setRefresh] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [diagnosticOpen, setDiagnosticOpen] = useState(false)
+  const [study, setStudy] = useState<{
+    objectiveId: string
+    preferredSkillId?: string
+    window?: PracticeWindow
+  } | null>(null)
 
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
   const [practice, setPractice] = useState<PracticeTarget | null>(null)
+  const [practiceWindow, setPracticeWindow] = useState<PracticeWindow | null>(null)
   const [scopeAssessment, setScopeAssessment] =
     useState<{ scope: 'topic' | 'unit'; title: string } | null>(null)
 
@@ -132,10 +141,13 @@ function CurriculumUnitsView({
         if (cancelled) return
 
         if (
+          result.learner_id !== learnerId ||
+          result.context_id !== contextId ||
+          result.curriculum_association_id !== associationId ||
           result.curriculum_id !== curriculumId ||
           result.curriculum_revision !== revision
         ) {
-          setError('Curriculum revision mismatch. Refresh the page.')
+          setError('Curriculum progress scope or revision mismatch. Refresh the page.')
           return
         }
 
@@ -155,11 +167,10 @@ function CurriculumUnitsView({
     }
   }, [learnerId, contextId, associationId, curriculumId, revision, refresh])
 
-  const objectiveTitles = Object.fromEntries(
-    published.structure.units.flatMap((unit) => unit.topics.flatMap((topic) =>
-      topic.objectives.map((objective) => [objective.objective_id, objective.title]),
-    )),
+  const objectives = published.structure.units.flatMap((unit) =>
+    unit.topics.flatMap((topic) => topic.objectives),
   )
+  const objectiveTitles = Object.fromEntries(objectives.map((objective) => [objective.objective_id, objective.title]))
 
   const progressByObjective = new Map(
     progress?.objectives.map((objective) => [objective.objective_id, objective]),
@@ -212,6 +223,43 @@ function CurriculumUnitsView({
     setPractice(target)
   }
 
+  const studyObjective = study && objectives.find((objective) => objective.objective_id === study.objectiveId)
+  if (study && studyObjective) {
+    const result = progressByObjective.get(studyObjective.objective_id)
+    const targets = new Map<string, PracticeTarget>()
+    for (const [alignment, mappings] of [
+      ['Direct', result?.direct_skill_progress ?? []],
+      ['Partial', result?.partial_skill_progress ?? []],
+    ] as const) {
+      for (const mapping of mappings) {
+        if (!targets.has(mapping.skill_id)) targets.set(mapping.skill_id, {
+          objectiveId: studyObjective.objective_id,
+          objectiveTitle: studyObjective.title,
+          skillId: mapping.skill_id,
+          skillCode: mapping.skill_code,
+          alignment,
+        })
+      }
+    }
+    return (
+      <StudyPanel
+        key={studyObjective.objective_id}
+        scope={{ learnerId, contextId, associationId }}
+        revision={revision}
+        objective={studyObjective}
+        targets={[...targets.values()]}
+        preferredSkillId={study.preferredSkillId}
+        onBack={() => setStudy(null)}
+        onHistory={() => { setStudy(null); setHistoryOpen(true) }}
+        onPractice={(target) => {
+          setPracticeWindow(study.window && study.window.target.skillId === target.skillId ? study.window : null)
+          setStudy(null)
+          setPractice(target)
+        }}
+      />
+    )
+  }
+
   const diagnosticPlan = progress ? buildDiagnosticPlan(progress, published) : null
   if (diagnosticOpen && diagnosticPlan) {
     return (
@@ -240,10 +288,12 @@ function CurriculumUnitsView({
         scope={{ learnerId, contextId, associationId }}
         revision={revision}
         target={practice}
+        practiceWindow={practiceWindow ?? undefined}
         assessmentScope={scopeAssessment?.scope}
         assessmentTitle={scopeAssessment?.title}
         onBack={() => {
           setPractice(null)
+          setPracticeWindow(null)
           setScopeAssessment(null)
           setLoading(true)
           setProgress(null)
@@ -303,6 +353,26 @@ function CurriculumUnitsView({
             Objectives supported only by related skills, or not yet supported, do not count toward direct progress.
           </p>
         </section>
+      )}
+
+      {showHistory && progress && (
+        <PersonalizedLearningPlan
+          learnerId={learnerId}
+          published={published}
+          progress={progress}
+          milestones={unitMilestones}
+          onPractice={(target, window) => {
+            setPracticeWindow(window)
+            setPractice(target)
+          }}
+          onStudy={(target, window) => setStudy({ objectiveId: target.objectiveId, preferredSkillId: target.skillId, window })}
+          onRefresh={() => {
+            setLoading(true)
+            setProgress(null)
+            setError(null)
+            setRefresh((previous) => previous + 1)
+          }}
+        />
       )}
 
       {loading && <p>Loading learner progress…</p>}
@@ -368,6 +438,12 @@ function CurriculumUnitsView({
                             {progress && <ObjectiveGoalBadge progress={objectiveGoalProgress(result)} />}
                           </div>
 
+                          {showHistory && (
+                            <button className="text-button study-launch"
+                              onClick={() => setStudy({ objectiveId: objective.objective_id })}>
+                              Study objective
+                            </button>
+                          )}
                           {result?.direct_skill_progress.map((mapping) => (
                             <SkillProgress
                               key={mapping.mapping_id}

@@ -25,6 +25,57 @@ function answerText(entry: PracticeHistoryEntry): string {
   return answer.unit ? `${answer.value} ${answer.unit}` : answer.value
 }
 
+export function PracticeRecapCard({
+  entry, title, target, onPractice,
+}: {
+  entry: PracticeHistoryEntry
+  title: string
+  target?: PracticeTarget | null
+  onPractice?: (target: PracticeTarget) => void
+}) {
+  const outcome = entry.grading_status !== 'verified' ? 'Not graded'
+    : entry.is_correct === true ? 'Correct' : entry.is_correct === false ? 'Needs review' : 'Not graded'
+
+  return (
+    <article className="recap-card">
+      <div className="learner-progress-heading">
+        <span className="progress-note">{entry.activity_type === 'diagnostic' ? 'Diagnostic · ' : ''}{title}</span>
+        <strong className={entry.is_correct ? 'criterion-attained' : undefined}>{outcome}</strong>
+      </div>
+      <h3>{entry.question_content.prompt}</h3>
+      {entry.question_content.instructions.map((instruction, index) => (
+        <p key={index}>{instruction}</p>
+      ))}
+      <p>Your answer: <strong>{answerText(entry)}</strong></p>
+      <p className="progress-note">
+        {entry.assistance_status === 'assisted'
+          ? 'With help'
+          : entry.assistance_status === 'independent'
+            ? 'On your own'
+            : 'Assistance not recorded'}
+        {' · '}
+        {new Date(entry.submitted_at).toLocaleString()}
+      </p>
+      {entry.presentation_status === 'completed' && entry.solution_steps.length > 0 && (
+        <details className="recap-solution">
+          <summary>Review worked solution</summary>
+          <ol>
+            {entry.solution_steps.map((step, index) => <li key={index}>{step}</li>)}
+          </ol>
+        </details>
+      )}
+      {entry.presentation_status === 'active' && (
+        <p className="progress-note">Worked solutions are available after a question is completed.</p>
+      )}
+      {target && onPractice && (
+        <button className="secondary-button practice-launch" onClick={() => onPractice(target)}>
+          Practice similar questions
+        </button>
+      )}
+    </article>
+  )
+}
+
 export function PracticeHistory({
   scope,
   objectiveTitles,
@@ -81,51 +132,14 @@ export function PracticeHistory({
           {state.data.entries.map((entry) => {
             const target = targetForEntry(entry)
             const title = objectiveTitles[entry.objective_id] ?? 'Earlier curriculum activity'
-            const outcome = entry.is_correct === true
-              ? 'Correct'
-              : entry.is_correct === false
-                ? 'Needs review'
-                : 'Not graded'
-
             return (
-              <article className="recap-card" key={entry.assessment_attempt_id}>
-                <div className="learner-progress-heading">
-                  <span className="progress-note">{entry.activity_type === 'diagnostic' ? 'Diagnostic · ' : ''}{title}</span>
-                  <strong className={entry.is_correct ? 'criterion-attained' : undefined}>{outcome}</strong>
-                </div>
-                <h3>{entry.question_content.prompt}</h3>
-                {entry.question_content.instructions.map((instruction) => (
-                  <p key={instruction}>{instruction}</p>
-                ))}
-                <p>Your answer: <strong>{answerText(entry)}</strong></p>
-                <p className="progress-note">
-                  {entry.assistance_status === 'assisted'
-                    ? 'With help'
-                    : entry.assistance_status === 'independent'
-                      ? 'On your own'
-                      : 'Assistance not recorded'}
-                  {' · '}
-                  {new Date(entry.submitted_at).toLocaleString()}
-                </p>
-                {entry.solution_steps.length > 0 && (
-                  <details className="recap-solution">
-                    <summary>Review worked solution</summary>
-                    <ol>
-                      {entry.solution_steps.map((step, index) => (
-                        <li key={index}>{step}</li>
-                      ))}
-                    </ol>
-                  </details>
-                )}
-                {entry.presentation_status === 'active' && (
-                  <p className="progress-note">Worked solutions are available after a question is completed.</p>
-                )}
-                {target && (
-                  <button className="secondary-button practice-launch" onClick={() => onPractice(target)}>
-                    Practice similar questions
-                  </button>
-                )}
-              </article>
+              <PracticeRecapCard
+                key={entry.assessment_attempt_id}
+                entry={entry}
+                title={title}
+                target={target}
+                onPractice={onPractice}
+              />
             )
           })}
 

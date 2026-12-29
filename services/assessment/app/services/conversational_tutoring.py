@@ -314,6 +314,24 @@ def choose_guidance(
     if missed_attempts >= 3:
         return GuidanceDecision("explain_step", "deterministic")
 
+    # A learner explicitly asking for help does not need an LLM classification.
+    # Provide the verified checkpoint's hint; after repeated difficulty explain
+    # the intermediate step using the same bounded assistance policy.
+    normalized = response.strip().casefold().replace("’", "'").rstrip(".!?")
+    if evaluation == "unrecognized" and normalized in {
+        "i'm stuck",
+        "i am stuck",
+        "i don't know",
+        "i do not know",
+        "help",
+        "hint",
+        "i need a hint",
+    }:
+        return GuidanceDecision(
+            "explain_step" if missed_attempts >= 2 else "hint",
+            "deterministic",
+        )
+
     request = GenerationRequest(
         system_prompt=(
             "You are a middle-school Socratic tutoring agent. "

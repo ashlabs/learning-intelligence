@@ -1440,3 +1440,185 @@ button:disabled {
   font-size: 12px;
   color: #4c5d53;
 }
+
+.personalized-learning-plan {
+  margin-top: 24px;
+  padding: 20px;
+  background: #f8faf8;
+  border: 1px solid #d3dfd5;
+  border-radius: 10px;
+}
+
+.learning-plan-heading,
+.learning-plan-item-title,
+.learning-plan-window {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.learning-plan-heading h3,
+.learning-plan-item h4 {
+  margin: 0;
+}
+
+.learning-plan-list {
+  display: grid;
+  gap: 12px;
+}
+
+.learning-plan-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #d3dfd5;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.learning-plan-item-title,
+.learning-plan-window {
+  width: 100%;
+}
+
+.learning-plan-item-title > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.learning-plan-item .progress-note,
+.learning-plan-rationale {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.learning-plan-kind {
+  color: #4c5d53;
+  background: #eef1ee;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.learning-plan-kind-predicted {
+  background: #dcece0;
+  color: #286743;
+}
+
+.learning-plan-window {
+  box-sizing: border-box;
+  align-items: baseline;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #edf2ee;
+  font-size: 14px;
+}
+
+.learning-plan-predictions {
+  width: 100%;
+}
+
+.learning-plan-horizons {
+  display: flex;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.learning-plan-horizons strong {
+  font-size: 20px;
+  color: #286743;
+}
+
+.learning-plan-rationale {
+  font-size: 14px;
+  color: #35483f;
+}
+
+.learning-plan-more {
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .personalized-learning-plan {
+    padding: 16px;
+  }
+}
+
+.practice-window {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid #d3dfd5;
+  border-radius: 8px;
+  background: #f1f5f1;
+}
+
+.practice-window progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #398065;
+}
+
+.practice-window .progress-note {
+  margin: 0;
+}
+
+.practice-window-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.study-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.study-section {
+  padding: 20px;
+  border: 1px solid #d3dfd5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.study-section h3,
+.study-section h4 {
+  margin-top: 0;
+}
+
+.study-section p,
+.study-section li {
+  line-height: 1.55;
+}
+
+.study-section-heading,
+.study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.study-section-heading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.study-section-heading h3 {
+  margin: 0;
+}
+
+.study-launch {
+  margin: 6px 0 10px;
+}

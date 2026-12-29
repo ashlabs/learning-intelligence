@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAnswerFocus } from '../hooks/useAnswerFocus'
 import type { buildDiagnosticPlan } from '../services/diagnostic'
 import {
   requestNextActivity,
@@ -49,6 +50,10 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
   const verified = attempt?.grading_status === 'verified'
   const evidencePending = verified && attempt?.evidence_status === 'pending'
   const question = presentation?.question_content
+  const answerDisabled = busy || Boolean(verified) || Boolean(pendingAnswer)
+  const answerInput = useAnswerFocus(
+    presentation?.presentation_id, attempt?.assessment_attempt_id, answerDisabled,
+  )
 
   function acceptActivity(result: OrchestrationResult) {
     if (result.execution_status === 'generation_pending') {
@@ -249,11 +254,12 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
               </div>
               <form className="question-editor" onSubmit={(event) => { event.preventDefault(); void submit() }}>
                 {presentation.question_type === 'multiple_choice' ? (
-                  <fieldset disabled={busy || Boolean(verified) || Boolean(pendingAnswer)}>
+                  <fieldset disabled={answerDisabled}>
                     <legend>Select your answer</legend>
-                    {question.choices.map((choice) => (
+                    {question.choices.map((choice, choiceIndex) => (
                       <label className="checkbox-label" key={choice.choice_id}>
-                        <input type="radio" name={presentation.presentation_id} value={choice.choice_id}
+                        <input ref={choiceIndex === 0 ? answerInput : undefined} type="radio"
+                          name={presentation.presentation_id} value={choice.choice_id}
                           checked={answer === choice.choice_id} onChange={(event) => setAnswer(event.target.value)} />
                         {choice.text}
                       </label>
@@ -262,7 +268,7 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
                 ) : (
                   <label className="school-field">
                     Answer {question.required_unit && `(${question.required_unit})`}
-                    <input value={answer} disabled={busy || Boolean(verified) || Boolean(pendingAnswer)}
+                    <input ref={answerInput} value={answer} disabled={answerDisabled}
                       onChange={(event) => setAnswer(event.target.value)} />
                   </label>
                 )}

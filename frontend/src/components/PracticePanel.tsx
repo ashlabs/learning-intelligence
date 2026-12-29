@@ -1,4 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useAnswerFocus } from '../hooks/useAnswerFocus'
+import { usePracticeWindowProgress } from '../hooks/usePracticeWindowProgress'
+import { questionTransition } from '../services/questionFlow'
+import { PracticeWindowProgress } from './PracticeWindowProgress'
+import type { PracticeWindow } from '../services/learningPlan'
 import {
   requestNextActivity,
   resumeGeneratedActivity,
@@ -48,6 +53,7 @@ interface Props {
   target: PracticeTarget
   assessmentScope?: 'topic' | 'unit'
   assessmentTitle?: string
+  practiceWindow?: PracticeWindow
   onBack: () => void
 }
 
@@ -64,6 +70,7 @@ export function PracticePanel({
   target,
   assessmentScope,
   assessmentTitle,
+  practiceWindow,
   onBack,
 }: Props) {
   const [difficulty, setDifficulty] =
@@ -94,9 +101,13 @@ export function PracticePanel({
   const [assistance, setAssistance] = useState<AssistanceEvent[]>([])
   const [tutor, setTutor] = useState<TutorSession | null>(null)
   const [tutorResponse, setTutorResponse] = useState('')
+  const [tutorFocusRequest, setTutorFocusRequest] = useState(0)
+  const focusedTutorCompletion = useRef<string | null>(null)
   const [pending, setPending] = useState<PendingAction | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [planEvidenceRefresh, setPlanEvidenceRefresh] = useState(0)
+  const [autoAdvancedAttemptId, setAutoAdvancedAttemptId] = useState<string | null>(null)
 
   const completed =
     attempt?.grading_status === 'verified' &&
@@ -104,8 +115,13 @@ export function PracticePanel({
 
   const generationPending =
     recommendation?.execution_status === 'generation_pending'
-  const activityDisabled =
+  const activityBlocked =
     busy || generationPending || pending !== null || pendingEvidence.length > 0
+  const windowSnapshot = usePracticeWindowProgress(scope.learnerId, practiceWindow, planEvidenceRefresh)
+  const planAllowsPractice = !practiceWindow || (
+    windowSnapshot !== null && 'progress' in windowSnapshot && !windowSnapshot.progress.reviewReady
+  )
+  const activityDisabled = activityBlocked || !planAllowsPractice
 
   function applyRecommendation(result: OrchestrationResult) {
     setRecommendation(result)
@@ -269,10 +285,10 @@ export function PracticePanel({
   })
 
   useEffect(() => {
-    if (started.current) return
+    if (started.current || !planAllowsPractice) return
     started.current = true
     startInitialActivity()
-  }, [])
+  }, [planAllowsPractice])
 
   function continuePractice() {
     if (remainingObjectives.length > 0) {
@@ -285,6 +301,13 @@ export function PracticePanel({
   }
 
   function trackEvidence(result: AssessmentAttempt) {
+    if (
+      practiceWindow &&
+      result.grading_status === 'verified' &&
+      result.evidence_status !== 'pending'
+    ) {
+      setPlanEvidenceRefresh((previous) => previous + 1)
+    }
     setPendingEvidence((previous) => {
       const remaining = previous.filter(
         (item) =>
@@ -329,7 +352,7 @@ export function PracticePanel({
   }
 
   async function execute(action: PendingAction) {
-    if (!presentation || busy || generationPending || completed) return
+    if (!presentation || busy || generationPending || completed || !planAllowsPractice) return
 
     setBusy(true)
     setError('')
@@ -391,12 +414,73 @@ export function PracticePanel({
   }, [tutor, assistance, sideTab])
 
   const question = presentation?.question_content
-  const disabled = busy || generationPending || pending !== null || completed
-  const assessmentFinished = Boolean(
-    assessmentScope && completed && remainingObjectives.length === 0 && !activityDisabled,
+  const disabled = activityDisabled || completed
+  const answerInput = useAnswerFocus(
+    presentation?.presentation_id, attempt?.assessment_attempt_id, disabled,
   )
-  const canContinue = presentation && attempt?.grading_status === 'verified' &&
-    (completed || (!assessmentScope && remainingObjectives.length === 0))
+  const latestTutorTurn = tutor?.turns[tutor.turns.length - 1]
+  const tutorReplyInput = useAnswerFocus(
+    tutor?.presentation_id,
+    latestTutorTurn ? `${latestTutorTurn.request_id}:${tutorFocusRequest}` : undefined,
+    disabled || sideTab !== 'tutor' || tutor?.status !== 'active',
+  )
+  const readyTutorTurnId = tutor?.status === 'ready_for_answer' ? latestTutorTurn?.request_id : undefined
+
+  // Return to the original question when the bounded guided conversation ends.
+  useEffect(() => {
+    if (!readyTutorTurnId || disabled || !answerInput.current ||
+      focusedTutorCompletion.current === readyTutorTurnId) return
+    focusedTutorCompletion.current = readyTutorTurnId
+    answerInput.current.focus()
+    if (answerInput.current.type !== 'radio') answerInput.current.select()
+  }, [readyTutorTurnId, disabled, answerInput])
+
+  function openTutor() {
+    if (disabled || !presentation) return
+    setSideTab('tutor')
+    setTutorFocusRequest((value) => value + 1)
+    if (!tutor) void execute({
+      kind: 'tutor',
+      id: crypto.randomUUID(),
+      expectedTurn: 0,
+      response: null,
+    })
+  }
+
+  function replyToTutor(response: string) {
+    if (disabled || tutor?.status !== 'active' || !response.trim()) return
+    void execute({
+      kind: 'tutor',
+      id: crypto.randomUUID(),
+      expectedTurn: tutor.turns.length,
+      response: response.trim(),
+    })
+  }
+
+  const attemptId = attempt?.assessment_attempt_id
+  const autoAdvanceRequested = Boolean(attemptId && autoAdvancedAttemptId === attemptId)
+  const transition = questionTransition({
+    blocked: activityDisabled,
+    hasPresentation: Boolean(presentation),
+    verified: attempt?.grading_status === 'verified',
+    correct: completed,
+    scopeAssessment: Boolean(assessmentScope),
+    remainingObjectives: remainingObjectives.length,
+    requested: autoAdvanceRequested,
+  })
+
+  const advanceAfterAnswer = useEffectEvent(() => {
+    if (transition !== 'automatic' || !attemptId) return
+    setAutoAdvancedAttemptId(attemptId)
+    continuePractice()
+  })
+
+  useEffect(() => {
+    if (transition !== 'automatic') return
+    const timer = window.setTimeout(() => advanceAfterAnswer(), 650)
+    return () => window.clearTimeout(timer)
+  }, [transition, attemptId])
+
   const firstQuestionUnavailable = !presentation && !busy && !generationPending &&
     (Boolean(error) || recommendation?.execution_status === 'unavailable')
 
@@ -410,11 +494,22 @@ export function PracticePanel({
         {assessmentTitle && <p>{activeTarget.objectiveTitle}</p>}
       </header>
 
+      {practiceWindow && (
+        <PracticeWindowProgress
+          window={practiceWindow}
+          current={windowSnapshot}
+          blocked={activityBlocked}
+          onReview={onBack}
+        />
+      )}
+
       <div className="adaptive-practice-layout">
         <div className="adaptive-practice-main practice-question">
           {!presentation ? (
             <div aria-live="polite">
-              {generationPending ? (
+              {!planAllowsPractice ? (
+                <p>{windowSnapshot ? 'Review your learning plan before continuing.' : 'Checking your practice target…'}</p>
+              ) : generationPending ? (
                 <>
                   <p>Preparing and checking your question…</p>
                   {!busy && (
@@ -483,12 +578,13 @@ export function PracticePanel({
                   <fieldset disabled={disabled}>
                     <legend>Select your answer</legend>
 
-                    {question.choices.map((choice) => (
+                    {question.choices.map((choice, choiceIndex) => (
                       <label
                         className="checkbox-label"
                         key={choice.choice_id}
                       >
                         <input
+                          ref={choiceIndex === 0 ? answerInput : undefined}
                           type="radio"
                           name={`answer-${presentation.presentation_id}`}
                           value={choice.choice_id}
@@ -506,6 +602,7 @@ export function PracticePanel({
                       ? ` (${question.required_unit})`
                       : ''}
                     <input
+                      ref={answerInput}
                       value={answer}
                       maxLength={256}
                       disabled={disabled}
@@ -543,6 +640,14 @@ export function PracticePanel({
                   {completed && attempt.assistance_status === 'assisted' && (
                     <p>Good work with the guidance. Try the next question on your own.</p>
                   )}
+                  {attempt.grading_status === 'verified' && attempt.is_correct === false &&
+                    (!tutor || tutor.status === 'active') && (
+                      <div className="question-actions">
+                        <button className="secondary-button" disabled={disabled} onClick={openTutor}>
+                          {tutor ? 'Continue guided help' : 'Work through this with AI Tutor'}
+                        </button>
+                      </div>
+                    )}
                 </div>
               )}
 
@@ -588,23 +693,27 @@ export function PracticePanel({
             </>
           )}
 
-          {assessmentFinished ? (
+          {transition === 'complete' ? (
             <div className="practice-feedback correct" role="status">
               <strong>Assessment complete</strong>
               <p>You have completed the supported questions in this assessment.</p>
               <button className="primary-button" onClick={onBack}>Return to curriculum</button>
             </div>
-          ) : canContinue && (
+          ) : transition === 'automatic' ? (
+            <p role="status" className="progress-note">Moving to the next question…</p>
+          ) : transition === 'resume' || transition === 'continue_learning' ? (
             <div className="question-actions">
-              <button
-                className={completed ? 'primary-button' : 'secondary-button'}
-                disabled={activityDisabled}
-                onClick={continuePractice}
-              >
-                {completed ? 'Next question' : 'Continue learning'}
+              <button className="secondary-button" onClick={() => {
+                if (transition === 'continue_learning') void advance('adaptive')
+                else continuePractice()
+              }}>
+                {transition === 'continue_learning' ? 'Recommend next learning activity'
+                  : recommendation?.decision.selected.action === 'study_resources' ||
+                    recommendation?.execution_status === 'requires_learner_action'
+                    ? 'Continue learning' : 'Retry loading question'}
               </button>
             </div>
-          )}
+          ) : null}
 
           {generationPending && presentation && (
             <div className="practice-feedback" role="status">
@@ -680,7 +789,10 @@ export function PracticePanel({
               <button
                 type="button"
                 aria-pressed={sideTab === 'tutor'}
-                onClick={() => setSideTab('tutor')}
+                onClick={() => {
+                  setSideTab('tutor')
+                  setTutorFocusRequest((value) => value + 1)
+                }}
               >
                 AI Tutor
               </button>
@@ -697,6 +809,10 @@ export function PracticePanel({
               <section className="practice-tutor-panel" aria-label="AI Tutor">
                 {!tutor && assistance.length === 0 && (
                   <p>Work through the question with guidance when you need it.</p>
+                )}
+
+                {(tutor || assistance.length > 0) && (
+                  <p className="progress-note">Guided answers are recorded as assisted. A fresh independent question checks your understanding.</p>
                 )}
 
                 {(tutor || assistance.length > 0) && (
@@ -752,19 +868,13 @@ export function PracticePanel({
                     onSubmit={(event) => {
                       event.preventDefault()
 
-                      if (disabled || !tutorResponse.trim()) return
-
-                      void execute({
-                        kind: 'tutor',
-                        id: crypto.randomUUID(),
-                        expectedTurn: tutor.turns.length,
-                        response: tutorResponse.trim(),
-                      })
+                      replyToTutor(tutorResponse)
                     }}
                   >
                     <label>
                       Reply to your tutor
                       <input
+                        ref={tutorReplyInput}
                         value={tutorResponse}
                         maxLength={256}
                         disabled={disabled}
@@ -775,14 +885,25 @@ export function PracticePanel({
                       />
                     </label>
 
-                    <button
-                      type="submit"
-                      className="primary-button"
-                      disabled={disabled || !tutorResponse.trim()}
-                    >
-                      Send
-                    </button>
+                    <div className="practice-help-actions">
+                      <button type="button" className="secondary-button" disabled={disabled}
+                        onClick={() => replyToTutor("I'm stuck")}>
+                        I'm stuck
+                      </button>
+                      <button type="submit" className="primary-button" disabled={disabled || !tutorResponse.trim()}>
+                        Send
+                      </button>
+                    </div>
                   </form>
+                )}
+
+                {tutor?.status === 'ready_for_answer' && !completed && (
+                  <button className="primary-button" disabled={disabled} onClick={() => {
+                    answerInput.current?.focus()
+                    if (answerInput.current?.type !== 'radio') answerInput.current?.select()
+                  }}>
+                    Answer the original question
+                  </button>
                 )}
 
                 {presentation && !completed && (
@@ -792,12 +913,7 @@ export function PracticePanel({
                         type="button"
                         className="primary-button"
                         disabled={disabled}
-                        onClick={() => void execute({
-                          kind: 'tutor',
-                          id: crypto.randomUUID(),
-                          expectedTurn: 0,
-                          response: null,
-                        })}
+                        onClick={openTutor}
                       >
                         Ask AI Tutor
                       </button>

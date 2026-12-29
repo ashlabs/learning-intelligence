@@ -213,6 +213,7 @@ export interface LearnerSkillProgress {
   correct_evidence_count: number
   independent_evidence_count: number
   independent_correct_count: number
+  eligible_opportunity_count: number
   current_correct_streak: number
   criterion_attained_at: string | null
   revision: number
@@ -222,7 +223,6 @@ export interface LearnerCanonicalSkillState extends LearnerSkillProgress {
   learner_id: string
   skill_id: string
   skill_code: string
-  eligible_opportunity_count: number
   criterion_attained_opportunity: number | null
   last_evidence_at: string | null
 }
