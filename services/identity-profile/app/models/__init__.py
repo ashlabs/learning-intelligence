@@ -15,10 +15,13 @@ from app.models.learning_context import (
 from app.models.learning_preferences import LearningPreferences
 from app.models.outbox_event import OutboxEvent
 from app.models.school import School, SchoolMembership, SchoolRole
+from app.models.school_class import ClassEnrollment, ClassTeacherAssignment, SchoolClass
 
 __all__ = [
     "Account",
     "AccountStatus",
+    "ClassEnrollment",
+    "ClassTeacherAssignment",
     "Learner",
     "LearnerAccess",
     "LearnerAccessStatus",
@@ -30,6 +33,7 @@ __all__ = [
     "LearningPreferences",
     "OutboxEvent",
     "School",
+    "SchoolClass",
     "SchoolMembership",
     "SchoolRole",
 ]

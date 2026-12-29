@@ -13,6 +13,7 @@ from app.api.learning_context import router as learning_context_router
 from app.api.learning_preferences import (
     router as learning_preferences_router,
 )
+from app.api.school import router as school_router
 from app.core.config import DatabaseSettings
 from app.database.connection import (
     create_database_engine,
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(identity_router)
     application.include_router(account_router)
+    application.include_router(school_router)
     application.include_router(learner_router)
     application.include_router(learning_context_router)
     application.include_router(learning_preferences_router)
