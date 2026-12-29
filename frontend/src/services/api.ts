@@ -218,6 +218,19 @@ export interface LearnerSkillProgress {
   revision: number
 }
 
+export interface LearnerCanonicalSkillState extends LearnerSkillProgress {
+  learner_id: string
+  skill_id: string
+  skill_code: string
+  eligible_opportunity_count: number
+  criterion_attained_opportunity: number | null
+  last_evidence_at: string | null
+}
+
+export function loadLearnerSkills(learnerId: string) {
+  return apiRequest<LearnerCanonicalSkillState[]>(`/api/learner/v1/learners/${learnerId}/skills`)
+}
+
 export interface MappedSkillProgress {
   mapping_id: string
   skill_id: string
@@ -234,6 +247,9 @@ export interface ObjectiveProgress {
 }
 
 export interface CurriculumProgress {
+  learner_id: string
+  context_id: string
+  curriculum_association_id: string
   curriculum_id: string
   curriculum_revision: number
   objectives: ObjectiveProgress[]

@@ -9,6 +9,8 @@ import type {
 } from '../services/api'
 import { keycloak } from '../services/auth'
 import { CurriculumUnits } from './CurriculumUnits'
+import { SharedSkillProfile } from './SharedSkillProfile'
+import type { CurriculumSkillScope } from '../services/sharedSkillProfile'
 
 interface ContextCurricula {
   context: LearningContext
@@ -101,12 +103,26 @@ function StudentCurricula({ learnerId }: { learnerId: string }) {
   if (state.status === 'loading') return <p role="status">Loading your curricula…</p>
   if (state.status === 'error') return <p className="error-message" role="alert">{state.message}</p>
 
-  if (state.groups.length === 0) {
-    return <p className="empty-state">No active learning contexts are configured for you.</p>
-  }
+  const skillScopes: CurriculumSkillScope[] = state.groups.flatMap(({ context, entries }) =>
+    entries.flatMap(({ association, published }) => published ? [{
+      associationId: association.curriculum_association_id,
+      contextId: context.context_id,
+      contextName: context.display_name,
+      curriculumId: published.curriculum.curriculum_id,
+      revision: published.curriculum.draft_revision,
+      title: published.curriculum.title,
+    }] : []),
+  )
+  const coverageIncomplete = state.groups.some(({ error, entries }) =>
+    Boolean(error) || entries.some((entry) => !entry.published),
+  )
 
   return (
     <>
+      <SharedSkillProfile learnerId={learnerId} scopes={skillScopes} coverageIncomplete={coverageIncomplete} />
+      {state.groups.length === 0 && (
+        <p className="empty-state">No active learning contexts are configured for you.</p>
+      )}
       {state.groups.map(({ context, entries, error }) => (
         <section className="workspace-section" key={context.context_id}>
           <h2>{context.display_name}</h2>

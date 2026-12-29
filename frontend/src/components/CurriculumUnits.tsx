@@ -299,7 +299,7 @@ function CurriculumUnitsView({
           </div>
           <p className="progress-note">
             A practice goal is reached after three eligible independent correct answers in a row.
-            Objective progress reflects canonical-skill evidence, not full objective mastery.
+            Canonical skill evidence is shared across your curricula; objective progress is not full objective mastery.
             Objectives supported only by related skills, or not yet supported, do not count toward direct progress.
           </p>
         </section>
