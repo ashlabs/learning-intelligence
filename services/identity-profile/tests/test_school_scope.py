@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.database.base import Base
@@ -12,14 +12,26 @@ from app.main import create_app
 from app.models.account import Account
 from app.models.learner import Learner
 from app.models.learner_access import LearnerAccess, LearnerRole
+from app.models.outbox_event import OutboxEvent
 from app.models.school import School, SchoolMembership, SchoolRole
 from app.models.school_class import ClassEnrollment, ClassTeacherAssignment, SchoolClass
+from app.schemas.events import EventType
+from app.schemas.school import SchoolLearnerCreate
+from app.services.learner import get_learner
 from app.services.school import (
     assign_class_teacher,
     create_school_class,
     list_class_learners,
     list_school_classes,
     list_school_staff,
+)
+from app.services.school_management import (
+    create_enrolled_learner,
+    enroll_school_learner,
+    grant_school_teacher,
+    list_school_learners,
+    remove_class_enrollment,
+    revoke_school_teacher,
 )
 from scripts.seed_school_demo import seed_demo
 
@@ -39,6 +51,7 @@ def session():
             Account.__table__,
             Learner.__table__,
             LearnerAccess.__table__,
+            OutboxEvent.__table__,
             School.__table__,
             SchoolMembership.__table__,
             SchoolClass.__table__,
@@ -212,3 +225,107 @@ def test_demo_seed_rejects_unlinked_and_foreign_enrollment(session, demo):
     session.flush()
     with pytest.raises(ValueError, match="already enrolled"):
         seed_demo(session, admin.account_id, [learner.learner_id])
+
+
+
+def test_onboard_student_and_parent_without_expanding_admin_learning_access(session, demo):
+    school, _, admin, _, _, _, _, classes, _ = demo
+    student = Account(identity_provider_issuer="test", identity_provider_subject="new-student")
+    parent = Account(identity_provider_issuer="test", identity_provider_subject="new-parent")
+    session.add_all([student, parent])
+    session.flush()
+    request = SchoolLearnerCreate(
+        display_name="New synthetic learner",
+        student_account_id=student.account_id,
+        parent_account_id=parent.account_id,
+        timezone="America/Los_Angeles",
+    )
+    learner = create_enrolled_learner(
+        session, admin, school.school_id, classes[0].class_id, request
+    )
+
+    assert get_learner(session, admin, learner.learner_id) is None
+    assert get_learner(session, student, learner.learner_id) is not None
+    assert get_learner(session, parent, learner.learner_id) is not None
+    assert learner.learner_id in {
+        item.learner_id for item in list_school_learners(session, admin, school.school_id)
+    }
+    event = session.scalar(select(OutboxEvent))
+    assert event is not None
+    assert event.event_type == EventType.LEARNER_CREATED.value
+    assert event.payload["data"]["learner_id"] == str(learner.learner_id)
+
+
+def test_onboarding_rejects_wrong_scope_and_uninitialized_accounts(session, demo):
+    school, _, admin, teacher, _, _, _, classes, _ = demo
+    request = SchoolLearnerCreate(
+        display_name="Synthetic learner", student_account_id=uuid4()
+    )
+    with pytest.raises(LookupError):
+        create_enrolled_learner(session, teacher, school.school_id, classes[0].class_id, request)
+    with pytest.raises(LookupError):
+        create_enrolled_learner(session, admin, school.school_id, classes[2].class_id, request)
+    with pytest.raises(LookupError, match="not initialized"):
+        create_enrolled_learner(session, admin, school.school_id, classes[0].class_id, request)
+    assert session.scalar(select(OutboxEvent)) is None
+
+
+def test_enrollment_only_accepts_existing_school_roster_and_preserves_learner(session, demo):
+    school, _, admin, teacher, _, _, _, classes, learner = demo
+    assigned, unassigned, foreign_class = classes
+    unaffiliated = Learner(display_name="Outside learner", timezone="UTC", preferred_language="en")
+    session.add(unaffiliated)
+    session.commit()
+
+    with pytest.raises(LookupError):
+        enroll_school_learner(
+            session, admin, school.school_id, unassigned.class_id, unaffiliated.learner_id
+        )
+    with pytest.raises(LookupError):
+        enroll_school_learner(
+            session, admin, school.school_id, foreign_class.class_id, learner.learner_id
+        )
+    with pytest.raises(LookupError):
+        enroll_school_learner(
+            session, teacher, school.school_id, unassigned.class_id, learner.learner_id
+        )
+
+    for _ in range(2):
+        enroll_school_learner(
+            session, admin, school.school_id, unassigned.class_id, learner.learner_id
+        )
+
+    assert len(list_school_learners(session, admin, school.school_id)) == 1
+    assert len(
+        list_class_learners(session, admin, school.school_id, unassigned.class_id, ADMIN)
+    ) == 1
+
+    remove_class_enrollment(
+        session, admin, school.school_id, unassigned.class_id, learner.learner_id
+    )
+    assert (
+        list_class_learners(session, admin, school.school_id, unassigned.class_id, ADMIN) == []
+    )
+    assert len(list_class_learners(session, admin, school.school_id, assigned.class_id, ADMIN)) == 1
+    assert session.get(Learner, learner.learner_id) is not None
+
+
+def test_teacher_revocation_is_school_local_and_does_not_restore_old_assignments(session, demo):
+    school, other_school, admin, teacher, outsider, _, _, classes, _ = demo
+    with pytest.raises(LookupError):
+        grant_school_teacher(session, teacher, school.school_id, outsider.account_id)
+
+    membership = grant_school_teacher(session, admin, school.school_id, outsider.account_id)
+    assert membership.role == TEACHER
+    assign_class_teacher(
+        session, admin, school.school_id, classes[0].class_id, membership.membership_id
+    )
+    assert len(list_school_classes(session, outsider, school.school_id, TEACHER)) == 1
+
+    revoke_school_teacher(session, admin, school.school_id, outsider.account_id)
+    with pytest.raises(LookupError):
+        list_school_classes(session, outsider, school.school_id, TEACHER)
+    assert list_school_classes(session, outsider, other_school.school_id, TEACHER) == []
+
+    grant_school_teacher(session, admin, school.school_id, outsider.account_id)
+    assert list_school_classes(session, outsider, school.school_id, TEACHER) == []

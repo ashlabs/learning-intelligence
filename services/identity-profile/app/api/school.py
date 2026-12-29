@@ -14,6 +14,7 @@ from app.schemas.school import (
     ClassLearnerResponse,
     SchoolClassCreate,
     SchoolClassResponse,
+    SchoolLearnerCreate,
     SchoolStaffResponse,
 )
 from app.services.school import (
@@ -22,6 +23,14 @@ from app.services.school import (
     list_class_learners,
     list_school_classes,
     list_school_staff,
+)
+from app.services.school_management import (
+    create_enrolled_learner,
+    enroll_school_learner,
+    grant_school_teacher,
+    list_school_learners,
+    remove_class_enrollment,
+    revoke_school_teacher,
 )
 
 router = APIRouter(prefix="/api/v1/schools", tags=["Schools"])
@@ -84,5 +93,82 @@ def get_class_roster(
 ):
     try:
         return list_class_learners(session, account, school_id, class_id, role)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.get("/{school_id}/learners", response_model=list[ClassLearnerResponse])
+def get_school_roster(school_id: UUID, account: CurrentAccount, session: DatabaseSession):
+    try:
+        return list_school_learners(session, account, school_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.post(
+    "/{school_id}/classes/{class_id}/learners",
+    response_model=ClassLearnerResponse,
+    status_code=201,
+)
+def add_new_learner(
+    school_id: UUID,
+    class_id: UUID,
+    request: SchoolLearnerCreate,
+    account: CurrentAccount,
+    session: DatabaseSession,
+):
+    try:
+        return create_enrolled_learner(session, account, school_id, class_id, request)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put("/{school_id}/classes/{class_id}/learners/{learner_id}", status_code=204)
+def enroll_existing_learner(
+    school_id: UUID,
+    class_id: UUID,
+    learner_id: UUID,
+    account: CurrentAccount,
+    session: DatabaseSession,
+):
+    try:
+        enroll_school_learner(session, account, school_id, class_id, learner_id)
+        return Response(status_code=204)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.delete("/{school_id}/classes/{class_id}/learners/{learner_id}", status_code=204)
+def delete_enrollment(
+    school_id: UUID,
+    class_id: UUID,
+    learner_id: UUID,
+    account: CurrentAccount,
+    session: DatabaseSession,
+):
+    try:
+        remove_class_enrollment(session, account, school_id, class_id, learner_id)
+        return Response(status_code=204)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put("/{school_id}/staff/teachers/{account_id}", response_model=SchoolStaffResponse)
+def grant_teacher(
+    school_id: UUID, account_id: UUID, account: CurrentAccount, session: DatabaseSession
+):
+    try:
+        return grant_school_teacher(session, account, school_id, account_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.delete("/{school_id}/staff/teachers/{account_id}", status_code=204)
+def revoke_teacher(
+    school_id: UUID, account_id: UUID, account: CurrentAccount, session: DatabaseSession
+):
+    try:
+        revoke_school_teacher(session, account, school_id, account_id)
+        return Response(status_code=204)
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

@@ -10,7 +10,7 @@ import SchoolDashboard from './components/SchoolDashboard'
 export type AppState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'ready'; learners: LearnerProfile[]; personas: AccountPersona[] }
+  | { status: 'ready'; accountId: string; learners: LearnerProfile[]; personas: AccountPersona[] }
   | { status: 'error'; message: string }
 
 function personaKey(persona: AccountPersona) {
@@ -61,9 +61,19 @@ export default function App({ state }: { state: AppState }) {
         </a>
 
         {state.status === 'ready' && (
-          <button className="secondary-button" onClick={() => void authenticate(signOut)}>
-            Sign out
-          </button>
+          <div className="account-actions">
+            <details className="account-details">
+              <summary>Account details</summary>
+              <div className="account-card">
+                <strong>Account ID</strong>
+                <code>{state.accountId}</code>
+                <p>Share this ID with your school administrator for onboarding.</p>
+              </div>
+            </details>
+            <button className="secondary-button" onClick={() => void authenticate(signOut)}>
+              Sign out
+            </button>
+          </div>
         )}
       </header>
 

@@ -5,8 +5,10 @@ import {
   loadClassRoster,
   loadSchoolClasses,
   loadSchoolStaff,
+  removeClassEnrollment,
 } from '../services/api'
 import type { ClassLearner, SchoolClass, SchoolStaff, StaffPersona } from '../services/api'
+import { LearnerEnrollmentManagement, TeacherAccessManagement } from './SchoolManagement'
 
 type LoadState<T> =
   | { status: 'loading' }
@@ -33,6 +35,8 @@ function ClassRoster({
   const [assignmentMessage, setAssignmentMessage] = useState('')
   const [assignmentError, setAssignmentError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [rosterError, setRosterError] = useState('')
+  const [rosterRevision, setRosterRevision] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -44,7 +48,7 @@ function ClassRoster({
         if (!cancelled) setState({ status: 'error', message: errorMessage(error) })
       })
     return () => { cancelled = true }
-  }, [persona.school_id, persona.role, schoolClass.class_id])
+  }, [persona.school_id, persona.role, schoolClass.class_id, rosterRevision])
 
   async function assignTeacher() {
     if (!selectedTeacher || busy) return
@@ -58,6 +62,26 @@ function ClassRoster({
       setSelectedTeacher('')
     } catch (error: unknown) {
       setAssignmentError(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function refreshRoster() {
+    setRosterError('')
+    setState({ status: 'loading' })
+    setRosterRevision((value) => value + 1)
+  }
+
+  async function removeLearner(learner: ClassLearner) {
+    if (busy || !window.confirm('Remove this class enrollment? Learning records will be preserved.')) return
+    setBusy(true)
+    setRosterError('')
+    try {
+      await removeClassEnrollment(persona.school_id, schoolClass.class_id, learner.learner_id)
+      refreshRoster()
+    } catch (error: unknown) {
+      setRosterError(errorMessage(error))
     } finally {
       setBusy(false)
     }
@@ -94,8 +118,18 @@ function ClassRoster({
         </article>
       )}
 
+      {persona.role === 'administrator' && state.status === 'ready' && (
+        <LearnerEnrollmentManagement
+          schoolId={persona.school_id}
+          classId={schoolClass.class_id}
+          roster={state.data}
+          onChange={refreshRoster}
+        />
+      )}
+
       <div className="workspace-section">
         <h3>Enrolled learners{state.status === 'ready' ? ` (${state.data.length})` : ''}</h3>
+        {rosterError && <p role="alert" className="error-message">{rosterError}</p>}
         {state.status === 'loading' && <p role="status">Loading class roster…</p>}
         {state.status === 'error' && <p role="alert" className="error-message">{state.message}</p>}
         {state.status === 'ready' && state.data.length === 0 && (
@@ -108,7 +142,12 @@ function ClassRoster({
                 <span className="learner-avatar" aria-hidden="true">
                   {learner.display_name.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="row-title">{learner.display_name}</span>
+                <span className="learner-details row-title">{learner.display_name}</span>
+                {persona.role === 'administrator' && (
+                  <button className="secondary-button" disabled={busy} onClick={() => void removeLearner(learner)}>
+                    Remove enrollment
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -213,6 +252,14 @@ export default function SchoolDashboard({ persona }: { persona: StaffPersona }) 
               </div>
             )}
           </div>
+
+          {administrator && (
+            <TeacherAccessManagement
+              schoolId={persona.school_id}
+              teachers={state.data.teachers}
+              onChange={refresh}
+            />
+          )}
 
           {administrator && (
             <article className="curriculum-panel school-management-panel">

@@ -66,11 +66,13 @@ interface LearnerAccess {
   status: 'active' | 'revoked'
 }
 
-export async function loadLearners(): Promise<LearnerProfile[]> {
-  const account = await apiRequest<{ account_id: string }>('/api/identity/v1/accounts/me', {
+export function initializeAccount() {
+  return apiRequest<{ account_id: string }>('/api/identity/v1/accounts/me', {
     method: 'POST',
   })
+}
 
+export async function loadLearners(accountId: string): Promise<LearnerProfile[]> {
   const learners = await apiRequest<Learner[]>('/api/identity/v1/learners')
 
   return Promise.all(learners.map(async (learner) => {
@@ -80,7 +82,7 @@ export async function loadLearners(): Promise<LearnerProfile[]> {
 
     const roles = access
       .filter((grant) =>
-        grant.account_id === account.account_id &&
+        grant.account_id === accountId &&
         grant.learner_id === learner.learner_id &&
         grant.status === 'active',
       )
@@ -315,6 +317,58 @@ export function assignClassTeacher(schoolId: string, classId: string, membership
   return apiRequest<void>(
     `/api/identity/v1/schools/${schoolId}/classes/${classId}/teachers/${membershipId}`,
     { method: 'PUT' },
+    'no-content',
+  )
+}
+
+
+export interface SchoolLearnerCreate {
+  display_name: string
+  student_account_id: string
+  parent_account_id: string | null
+  timezone: string
+  preferred_language: string
+}
+
+export function loadSchoolLearners(schoolId: string) {
+  return apiRequest<ClassLearner[]>(`/api/identity/v1/schools/${schoolId}/learners`)
+}
+
+export function createEnrolledLearner(schoolId: string, classId: string, request: SchoolLearnerCreate) {
+  return apiRequest<ClassLearner>(`/api/identity/v1/schools/${schoolId}/classes/${classId}/learners`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  })
+}
+
+export function enrollSchoolLearner(schoolId: string, classId: string, learnerId: string) {
+  return apiRequest<void>(
+    `/api/identity/v1/schools/${schoolId}/classes/${classId}/learners/${learnerId}`,
+    { method: 'PUT' },
+    'no-content',
+  )
+}
+
+export function removeClassEnrollment(schoolId: string, classId: string, learnerId: string) {
+  return apiRequest<void>(
+    `/api/identity/v1/schools/${schoolId}/classes/${classId}/learners/${learnerId}`,
+    { method: 'DELETE' },
+    'no-content',
+  )
+}
+
+export function grantSchoolTeacher(schoolId: string, accountId: string) {
+  return apiRequest<SchoolStaff>(
+    `/api/identity/v1/schools/${schoolId}/staff/teachers/${encodeURIComponent(accountId)}`,
+    { method: 'PUT' },
+  )
+}
+
+export function revokeSchoolTeacher(schoolId: string, accountId: string) {
+  return apiRequest<void>(
+    `/api/identity/v1/schools/${schoolId}/staff/teachers/${encodeURIComponent(accountId)}`,
+    { method: 'DELETE' },
     'no-content',
   )
 }

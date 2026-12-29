@@ -966,3 +966,74 @@ button:disabled {
 .school-management-panel .primary-button {
   margin-top: 16px;
 }
+
+
+.account-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.account-details {
+  position: relative;
+}
+
+.account-details summary {
+  cursor: pointer;
+  color: #244c40;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.account-card {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  top: 32px;
+  width: min(330px, 85vw);
+  background: #fff;
+  padding: 16px;
+  border: 1px solid #c6cec6;
+  border-radius: 8px;
+}
+
+.account-card code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin-top: 8px;
+}
+
+.account-card p {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.school-management-details {
+  margin-top: 16px;
+  border-top: 1px solid #dedfd8;
+  padding-top: 16px;
+}
+
+.school-management-details summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.school-access-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .account-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .school-access-row .secondary-button {
+    padding: 8px 12px;
+  }
+}
