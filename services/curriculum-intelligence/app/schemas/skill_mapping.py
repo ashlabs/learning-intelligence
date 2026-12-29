@@ -51,6 +51,13 @@ class SkillMappingResponse(SkillMappingReviewContent):
     reviewed_at: datetime | None
 
 
+class SkillMappingSuggestion(BaseModel):
+    """Unapproved recommendation from a still-current successful generation."""
+
+    status: Literal["mapped", "unsupported", "ambiguous"]
+    rationale: NonEmptyText
+
+
 class ObjectiveSkillMappingResponse(BaseModel):
     objective_id: UUID
     title: str
@@ -59,6 +66,7 @@ class ObjectiveSkillMappingResponse(BaseModel):
     reviewed_by_account_id: UUID | None
     reviewed_at: datetime | None
     mappings: list[SkillMappingResponse]
+    ai_suggestion: SkillMappingSuggestion | None = None
 
 
 class CurriculumSkillMappingResponse(BaseModel):

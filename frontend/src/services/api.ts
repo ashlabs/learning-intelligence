@@ -36,7 +36,16 @@ export async function apiRequest<T>(
   })
 
   if (!response.ok) {
-    throw new Error(`API request failed (HTTP ${response.status})`)
+    let message = `API request failed (HTTP ${response.status})`
+    if (response.headers.get('content-type')?.includes('application/json')) {
+      const body = await response.json().catch(() => null) as {
+        detail?: string | { message?: string }
+      } | null
+      const detail = body?.detail
+      if (typeof detail === 'string') message = detail
+      else if (detail && typeof detail.message === 'string') message = detail.message
+    }
+    throw new Error(message)
   }
 
   if (responseMode === 'no-content') {

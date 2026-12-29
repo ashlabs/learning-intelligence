@@ -8,6 +8,7 @@ from app.generation.skill_mapping import (
     create_skill_mapping_batches,
 )
 from app.generation.skill_mapping_validation import (
+    reconcile_skill_mapping_resolutions,
     validate_skill_mapping_batch,
     validate_skill_mapping_input,
 )
@@ -126,6 +127,50 @@ def test_invalid_mapping(generation_input, resolution, mappings, error):
         )
 
 
+@pytest.mark.parametrize(
+    "resolution,mappings",
+    [
+        ("mapped", []),
+        ("mapped", [("MATH-003", "supporting")]),
+        ("unsupported", [("MATH-003", "direct")]),
+        ("unsupported", [("MATH-003", "partial")]),
+    ],
+)
+def test_reconcile_contradictory_resolution(generation_input, resolution, mappings):
+    output = make_output(make_result(resolution=resolution, mappings=mappings))
+    original = output.model_copy(deep=True)
+
+    reconciled, corrections = reconcile_skill_mapping_resolutions(output)
+
+    assert output == original
+    assert reconciled.results[0].suggested_resolution == "ambiguous"
+    assert reconciled.results[0].mappings == original.results[0].mappings
+    assert "Human review required" in reconciled.results[0].resolution_rationale
+    assert reconciled.results[1] == original.results[1]
+    assert len(corrections) == 1
+    assert corrections[0]["objective_id"] == "O001"
+    assert corrections[0]["original_resolution"] == resolution
+    assert corrections[0]["corrected_resolution"] == "ambiguous"
+    validate_skill_mapping_batch(generation_input, reconciled)
+
+
+def test_reconcile_preserves_consistent_resolutions(generation_input):
+    output = make_output(make_result())
+    reconciled, corrections = reconcile_skill_mapping_resolutions(output)
+
+    assert reconciled == output
+    assert corrections == []
+    validate_skill_mapping_batch(generation_input, reconciled)
+
+
+def test_reconcile_does_not_bypass_unknown_skill_validation(generation_input):
+    output = make_output(make_result(mappings=[("UNKNOWN", "supporting")]))
+    reconciled, _ = reconcile_skill_mapping_resolutions(output)
+
+    with pytest.raises(CurriculumValidationError, match="Unknown canonical skill"):
+        validate_skill_mapping_batch(generation_input, reconciled)
+
+
 @pytest.mark.parametrize("violation", ["missing", "duplicate", "unknown"])
 def test_objective_coverage(generation_input, violation):
     output = make_output(make_result())
@@ -217,6 +262,35 @@ def test_generation_with_corrective_retry(generation_input):
     ]
 
     assert "Unknown canonical skill" in provider.requests[1].user_prompt
+
+
+def test_generation_records_reconciled_resolution(generation_input):
+    provider = FakeProvider(
+        [
+            [make_result(mappings=[("MATH-003", "supporting")])],
+            [make_result("O002", "unsupported", [])],
+        ]
+    )
+    generator = SkillMappingGenerator(
+        provider,
+        CurriculumGenerationSettings(
+            skill_mapping_batch_size=1,
+            max_corrective_retries=0,
+        ),
+    )
+
+    result = generator.generate(generation_input)
+
+    assert len(provider.requests) == 2
+    assert result.results[0].suggested_resolution == "ambiguous"
+    assert result.results[0].mappings[0].alignment_type == "supporting"
+    assert generator.diagnostics[0]["output"]["results"][0]["suggested_resolution"] == "mapped"
+    assert (
+        generator.diagnostics[0]["reconciled_output"]["results"][0]["suggested_resolution"]
+        == "ambiguous"
+    )
+    assert generator.diagnostics[0]["reconciliation_corrections"][0]["objective_id"] == "O001"
+    assert generator.diagnostics[0]["status"] == "succeeded"
 
 
 def test_generation_retry_exhaustion(generation_input):

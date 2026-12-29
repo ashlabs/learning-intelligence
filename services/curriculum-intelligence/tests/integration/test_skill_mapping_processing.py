@@ -1,5 +1,6 @@
 """Integration tests for skill mapping generation and review."""
 
+from datetime import timedelta
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -9,8 +10,10 @@ from sqlalchemy import select
 from app.generation.skill_mapping import SkillMappingGenerationResult
 from app.models.canonical_skill import CanonicalSkill, CanonicalSkillStatus
 from app.models.curriculum_processing_job import ProcessingStatus
-from app.models.learning_objective import MappingResolutionStatus
+from app.models.learning_objective import LearningObjective, MappingResolutionStatus
 from app.models.skill_mapping import MappingMethod, MappingReviewStatus
+from app.models.topic import Topic
+from app.models.unit import Unit
 from app.schemas.curriculum import CurriculumCreate
 from app.schemas.curriculum_structure import CurriculumStructureUpdate
 from app.schemas.skill_mapping import ObjectiveSkillMappingReview, SkillMappingReviewContent
@@ -193,6 +196,100 @@ def test_skill_mapping_generation(database_session, draft):
     assert mapping.review_status == MappingReviewStatus.PROPOSED
     assert mapping.reviewed_at is None
     assert graph.objectives[2].mappings == []
+    assert [objective.ai_suggestion.status for objective in graph.objectives] == [
+        "mapped", "mapped", "unsupported",
+    ]
+
+
+def test_suggestions_survive_other_reviews_and_unrelated_revisions(database_session, draft):
+    session = database_session
+    account_id, curriculum = draft
+    schedule(session, draft)
+    assert (
+        process_next_skill_mapping_generation(session, fake_generator(session))
+        == SkillMappingProcessingResult.SUCCEEDED
+    )
+
+    original = get_mappings(session, draft)
+    objective = original.objectives[0]
+    mapping = objective.mappings[0]
+
+    review_objective_skill_mappings(
+        session,
+        account_id,
+        curriculum.curriculum_id,
+        objective.objective_id,
+        ObjectiveSkillMappingReview(
+            expected_revision=original.draft_revision,
+            resolution_status="mapped",
+            resolution_rationale="Reviewed the direct alignment.",
+            mappings=[
+                {
+                    "skill_id": mapping.skill_id,
+                    "alignment_type": mapping.alignment_type,
+                    "rationale": mapping.rationale,
+                    "review_status": "approved",
+                }
+            ],
+        ),
+    )
+
+    # A curriculum metadata edit changes the revision but not the mapping input.
+    curriculum.title = "Renamed mathematics curriculum"
+    curriculum.draft_revision += 1
+    session.commit()
+
+    updated = get_mappings(session, draft)
+    assert updated.objectives[0].ai_suggestion is None
+    assert updated.objectives[0].resolution_status == MappingResolutionStatus.MAPPED
+    assert updated.objectives[1].ai_suggestion == original.objectives[1].ai_suggestion
+    assert updated.objectives[2].ai_suggestion == original.objectives[2].ai_suggestion
+
+
+@pytest.mark.parametrize("changed_entity", ["objective", "topic", "unit", "catalog"])
+def test_suggestions_withheld_for_changed_generation_inputs(database_session, draft, changed_entity):
+    session = database_session
+    _, curriculum = draft
+    job = schedule(session, draft)
+    assert (
+        process_next_skill_mapping_generation(session, fake_generator(session))
+        == SkillMappingProcessingResult.SUCCEEDED
+    )
+
+    graph = get_mappings(session, draft)
+    objective = session.get(LearningObjective, graph.objectives[2].objective_id)
+    topic = session.get(Topic, objective.topic_id)
+    unit = session.get(Unit, topic.unit_id)
+    changed_at = job.completed_at + timedelta(seconds=1)
+
+    # The fixture keeps an outer transaction open, so explicitly simulate later timestamps.
+    session.commit()
+    if changed_entity == "objective":
+        objective.description = "Changed learning expectation."
+        objective.updated_at = changed_at
+    elif changed_entity == "topic":
+        topic.title = "Changed topic context"
+        topic.updated_at = changed_at
+    elif changed_entity == "unit":
+        unit.title = "Changed unit context"
+        unit.updated_at = changed_at
+    else:
+        skill = session.scalar(
+            select(CanonicalSkill).where(CanonicalSkill.skill_code == "MATH-003")
+        )
+        skill.description = "Changed canonical skill definition."
+        skill.updated_at = changed_at
+
+    curriculum.draft_revision += 1
+    session.commit()
+
+    updated = get_mappings(session, draft)
+    assert updated.objectives[2].ai_suggestion is None
+    if changed_entity == "objective":
+        assert updated.objectives[0].ai_suggestion is not None
+        assert updated.objectives[1].ai_suggestion is not None
+    else:
+        assert all(objective.ai_suggestion is None for objective in updated.objectives)
 
 
 def test_regeneration_preserves_reviewed_objectives(

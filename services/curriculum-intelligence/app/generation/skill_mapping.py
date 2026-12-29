@@ -6,6 +6,7 @@ from time import perf_counter
 from app.core.config import CurriculumGenerationSettings
 from app.generation.recovery import generate_with_validation
 from app.generation.skill_mapping_validation import (
+    reconcile_skill_mapping_resolutions,
     validate_skill_mapping_batch,
     validate_skill_mapping_input,
 )
@@ -98,6 +99,7 @@ class SkillMappingGenerator:
                 max_corrective_retries=self.settings.max_corrective_retries,
                 diagnostics=self.diagnostics,
                 stage=f"skill-mapping-batch-{number}",
+                reconciler=reconcile_skill_mapping_resolutions,
             )
 
             output = SkillMappingGenerationOutput.model_validate(result.output.model_dump())

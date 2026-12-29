@@ -3,12 +3,17 @@ import {
   activeJob,
   consistentRevision,
   createCurriculum,
+  currentMappingSuggestions,
   extractCurriculumSource,
   generateCurriculumStage,
   hasActiveJob,
   loadCurricula,
   loadCurriculumWorkbench,
   loadExtractedText,
+  saveSelectedReviews,
+  saveCurriculumPrerequisites,
+  saveCurriculumStructure,
+  transitionCurriculum,
   updateCurriculum,
   uploadCurriculumSource,
 } from '../services/curriculum'
@@ -17,10 +22,14 @@ import type {
   CurriculumRecord,
   CurriculumStatus,
   CurriculumWorkbenchData,
+  CurriculumTransition,
+  AuthoringObjective,
   GenerationStage,
   ProcessingJob,
   SourceWithJob,
+  SelectedReview,
 } from '../services/curriculum'
+import { MappingEditor, PrerequisiteEditor, StructureEditor } from './CurriculumReview'
 
 type LoadState<T> =
   | { status: 'loading' }
@@ -191,6 +200,8 @@ function CurriculumWorkbench({
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [reviewView, setReviewView] = useState<'structure' | 'prerequisites' | 'mappings' | null>(null)
+  const [prerequisitesReviewedRevision, setPrerequisitesReviewedRevision] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -264,6 +275,76 @@ function CurriculumWorkbench({
     if (objective.objective_id !== null) titleById[objective.objective_id] = objective.title
   }
   const reviewedMappings = mappings.objectives.some((objective) => objective.mappings.length > 0 || objective.resolution_status !== 'pending')
+  const savedObjectives = objectives.filter((objective): objective is AuthoringObjective & { objective_id: string } =>
+    objective.objective_id !== null,
+  )
+  const lockedObjectiveIds = new Set([
+    ...mappings.objectives.filter((objective) => objective.mappings.length > 0).map((objective) => objective.objective_id),
+    ...prerequisites.prerequisites.flatMap((prerequisite) => [prerequisite.objective_id, prerequisite.prerequisite_objective_id]),
+  ])
+
+  function lifecycle(transition: CurriculumTransition) {
+    if (disabled) return
+    if (transition === 'approve' && (!readiness.ready || prerequisitesReviewedRevision !== revision)) return
+    if (transition === 'submit-for-review' && !readiness.ready) return
+    if (transition === 'approve' && !window.confirm('Publish this reviewed curriculum? Its content will become immutable.')) return
+    if (transition === 'archive' && !window.confirm('Archive this published curriculum without deleting its history?')) return
+    void mutate(async () => {
+      await transitionCurriculum(curriculumId, revision, transition)
+      setPrerequisitesReviewedRevision(null)
+    })
+  }
+
+  async function saveReviews(reviews: SelectedReview[]) {
+    await mutate(async () => {
+      const result = await saveSelectedReviews(curriculumId, revision, reviews)
+      if (result.status === 'failed') {
+        if (result.saved > 0) {
+          setReviewView(null)
+          refresh()
+        }
+        throw new Error(`Saved ${result.saved} of ${reviews.length} selected reviews. ${messageFor(result.error)}`)
+      }
+      setReviewView(null)
+    })
+  }
+
+  if (reviewView && isDraft) {
+    return (
+      <section>
+        <button className="text-button" disabled={busy} onClick={() => {
+          if (window.confirm('Return to curriculum? Unsaved review changes will be discarded.')) {
+            setReviewView(null)
+            setActionError('')
+          }
+        }}>← Curriculum</button>
+        <div className="page-heading">
+          <h1>{curriculum.title}</h1>
+          <p>Draft · Revision {revision}</p>
+        </div>
+        {actionError && <p role="alert" className="error-message">{actionError}</p>}
+        {busy && <p role="status">Saving review…</p>}
+        <article className="curriculum-panel">
+          <h3>{reviewView === 'structure' ? 'Edit curriculum structure' : reviewView === 'prerequisites' ? 'Review prerequisites' : 'Review skill mappings'}</h3>
+          {reviewView === 'structure' && <StructureEditor key={revision} units={structure.units}
+            lockedObjectiveIds={lockedObjectiveIds} disabled={disabled}
+            onSave={(units) => void mutate(async () => {
+              await saveCurriculumStructure(curriculumId, revision, units)
+              setReviewView(null)
+            })} />}
+          {reviewView === 'prerequisites' && <PrerequisiteEditor key={revision} objectives={savedObjectives}
+            prerequisites={prerequisites.prerequisites} disabled={disabled}
+            onSave={(relationships) => void mutate(async () => {
+              await saveCurriculumPrerequisites(curriculumId, revision, relationships)
+              setReviewView(null)
+            })} />}
+          {reviewView === 'mappings' && <MappingEditor key={revision} objectives={savedObjectives}
+            mappings={mappings.objectives} suggestions={currentMappingSuggestions(data)} disabled={disabled}
+            onSave={(reviews) => void saveReviews(reviews)} />}
+        </article>
+      </section>
+    )
+  }
 
   function generate(stage: GenerationStage, existing: boolean) {
     if (!isDraft || disabled) return
@@ -359,7 +440,11 @@ function CurriculumWorkbench({
       </article>
 
       <article className="curriculum-panel">
-        <h3>Curriculum structure</h3>
+        <div className="authoring-row">
+          <h3>Curriculum structure</h3>
+          {isDraft && <button className="secondary-button" disabled={disabled}
+            onClick={() => { setActionError(''); setReviewView('structure') }}>Edit structure</button>}
+        </div>
         <p>{structure.units.length} units · {objectives.length} learning objectives</p>
         {structure.units.map((unit, unitIndex) => (
           <details key={unit.unit_id ?? unitIndex} className="curriculum-unit">
@@ -385,6 +470,8 @@ function CurriculumWorkbench({
 
       <details className="curriculum-panel">
         <summary className="authoring-summary">Prerequisites ({prerequisites.prerequisites.length})</summary>
+        {isDraft && <button className="secondary-button review-actions" disabled={disabled || savedObjectives.length === 0}
+          onClick={() => { setActionError(''); setReviewView('prerequisites') }}>Review prerequisites</button>}
         {prerequisites.prerequisites.length === 0 && <p>No prerequisite relationships recorded.</p>}
         {prerequisites.prerequisites.map((item) => (
           <div className="authoring-objective" key={item.prerequisite_id}>
@@ -397,6 +484,8 @@ function CurriculumWorkbench({
 
       <details className="curriculum-panel">
         <summary className="authoring-summary">Canonical skill mappings ({mappings.objectives.length} objectives)</summary>
+        {isDraft && <button className="secondary-button review-actions" disabled={disabled || mappings.objectives.length === 0}
+          onClick={() => { setActionError(''); setReviewView('mappings') }}>Review skill mappings</button>}
         {mappings.objectives.map((objective) => (
           <div className="authoring-objective" key={objective.objective_id}>
             <strong>{objective.title}</strong>
@@ -425,6 +514,31 @@ function CurriculumWorkbench({
               ))}
             </ul>
           )}
+          {isDraft ? (
+            <button className="primary-button review-actions" disabled={disabled || !readiness.ready}
+              onClick={() => lifecycle('submit-for-review')}>Submit for review</button>
+          ) : (
+            <>
+              <label className="review-check">
+                <input type="checkbox" disabled={disabled} checked={prerequisitesReviewedRevision === revision}
+                  onChange={(event) => setPrerequisitesReviewedRevision(event.target.checked ? revision : null)} />
+                I have reviewed the prerequisite graph and confirm this curriculum is ready for publication.
+              </label>
+              <div className="authoring-actions review-actions">
+                <button className="secondary-button" disabled={disabled} onClick={() => lifecycle('return-to-draft')}>Return to draft</button>
+                <button className="primary-button" disabled={disabled || !readiness.ready || prerequisitesReviewedRevision !== revision}
+                  onClick={() => lifecycle('approve')}>Publish curriculum</button>
+              </div>
+            </>
+          )}
+        </article>
+      )}
+      {curriculum.status === 'approved' && (
+        <article className="curriculum-panel">
+          <h3>Published curriculum</h3>
+          <p>This revision is immutable. Archiving retains its history.</p>
+          <button className="secondary-button review-actions" disabled={disabled}
+            onClick={() => lifecycle('archive')}>Archive curriculum</button>
         </article>
       )}
     </section>

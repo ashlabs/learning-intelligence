@@ -1129,3 +1129,55 @@ button:disabled {
   background: #f1f5f1;
   border-radius: 4px;
 }
+
+.review-unit,
+.review-topic {
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid #dedfd8;
+  border-radius: 6px;
+}
+
+.review-unit summary,
+.review-topic summary,
+.authoring-objective summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.review-actions {
+  margin-top: 16px;
+}
+
+.review-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.review-check input {
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.review-toolbar {
+  align-items: flex-end;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 12px 0;
+  border-bottom: 1px solid #dedfd8;
+}
+
+.review-toolbar .school-field {
+  margin-top: 0;
+}
+
+.group-review-title {
+  margin: 0 0 8px;
+  color: #244c40;
+}

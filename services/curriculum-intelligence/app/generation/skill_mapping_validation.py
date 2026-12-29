@@ -5,9 +5,53 @@ from collections import Counter
 from app.generation.validation import CurriculumValidationError
 from app.models.skill_mapping import AlignmentType
 from app.schemas.skill_mapping_generation import (
+    ObjectiveSkillMappingResult,
     SkillMappingGenerationInput,
     SkillMappingGenerationOutput,
 )
+
+
+def has_assessable_alignment(result: ObjectiveSkillMappingResult) -> bool:
+    """Determine whether a proposed alignment is direct or partial."""
+    return any(
+        mapping.alignment_type in {AlignmentType.DIRECT, AlignmentType.PARTIAL}
+        for mapping in result.mappings
+    )
+
+
+def reconcile_skill_mapping_resolutions(
+    output: SkillMappingGenerationOutput,
+) -> tuple[SkillMappingGenerationOutput, list[dict]]:
+    """Flag contradictory resolution labels for human review, retaining all proposals."""
+    reconciled = output.model_copy(deep=True)
+    corrections = []
+
+    for result in reconciled.results:
+        has_alignment = has_assessable_alignment(result)
+
+        if result.suggested_resolution == "mapped" and not has_alignment:
+            reason = "Mapped objective has no direct or partial alignment."
+        elif result.suggested_resolution == "unsupported" and has_alignment:
+            reason = "Unsupported objective has a direct or partial alignment."
+        else:
+            continue
+
+        corrections.append(
+            {
+                "type": "inconsistent_resolution_flagged",
+                "objective_id": result.objective_id,
+                "original_resolution": result.suggested_resolution,
+                "corrected_resolution": "ambiguous",
+                "reason": reason,
+            }
+        )
+
+        result.suggested_resolution = "ambiguous"
+        result.resolution_rationale = (
+            f"{reason} Human review required. Original rationale: {result.resolution_rationale}"
+        )
+
+    return reconciled, corrections
 
 
 def validate_skill_mapping_input(
@@ -57,14 +101,7 @@ def validate_skill_mapping_batch(
 
             seen.add(mapping.skill_code)
 
-        has_alignment = any(
-            mapping.alignment_type
-            in {
-                AlignmentType.DIRECT,
-                AlignmentType.PARTIAL,
-            }
-            for mapping in result.mappings
-        )
+        has_alignment = has_assessable_alignment(result)
 
         if result.suggested_resolution == "mapped" and not has_alignment:
             raise CurriculumValidationError("Mapped objective requires direct or partial alignment")

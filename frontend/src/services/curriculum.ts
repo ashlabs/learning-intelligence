@@ -108,6 +108,7 @@ export interface ObjectiveMapping {
   resolution_rationale: string | null
   reviewed_at: string | null
   mappings: SkillMapping[]
+  ai_suggestion?: MappingSuggestion | null
 }
 
 export interface CurriculumSkillMappings {
@@ -122,6 +123,45 @@ export interface CurriculumReadiness {
   issues: { code: string; message: string; objective_ids: string[] }[]
 }
 
+export type PrerequisiteReview = Pick<Prerequisite,
+  'objective_id' | 'prerequisite_objective_id' | 'dependency_type' | 'rationale' | 'source_references'>
+
+export type MappingReview = Pick<SkillMapping,
+  'skill_id' | 'alignment_type' | 'rationale' | 'review_status'>
+
+export interface ObjectiveReview {
+  resolution_status: 'mapped' | 'unsupported'
+  resolution_rationale: string
+  mappings: MappingReview[]
+}
+
+export interface SelectedReview {
+  objectiveId: string
+  review: ObjectiveReview
+}
+
+export interface MappingSuggestion {
+  status: 'mapped' | 'unsupported' | 'ambiguous'
+  rationale: string
+}
+
+export interface MappingReviewDraft {
+  resolution: ObjectiveReview['resolution_status'] | ''
+  rationale: string
+  mappings: SkillMapping[]
+  selected: boolean
+  bulkExcluded: boolean
+}
+
+export interface CanonicalSkill {
+  skill_id: string
+  skill_code: string
+  name: string
+  description: string
+  subject: string
+  status: string
+}
+
 export type GenerationStage = 'structure' | 'prerequisites' | 'skill-mappings'
 
 export interface ProcessingJob {
@@ -131,6 +171,11 @@ export interface ProcessingJob {
   input_revision: number
   error_code: string | null
   error_message: string | null
+  completed_at?: string | null
+  diagnostics?: {
+    result_revision?: number
+    suggested_resolutions?: Record<string, MappingSuggestion>
+  }
 }
 
 export interface SourceWithJob {
@@ -163,6 +208,73 @@ export function consistentRevision(data: CurriculumWorkbenchData) {
     .every((part) => part.draft_revision === revision)
 }
 
+export function currentMappingSuggestions(data: CurriculumWorkbenchData) {
+  const suggestions = new Map<string, MappingSuggestion>()
+  if (!consistentRevision(data)) return suggestions
+
+  for (const objective of data.mappings.objectives) {
+    if (objective.reviewed_at || objective.resolution_status !== 'pending') continue
+    const suggestion = objective.ai_suggestion
+    if (suggestion && ['mapped', 'unsupported', 'ambiguous'].includes(suggestion.status) &&
+      typeof suggestion.rationale === 'string' && suggestion.rationale.trim()) {
+      suggestions.set(objective.objective_id, suggestion)
+    }
+  }
+  return suggestions
+}
+
+export function recommendedObjectiveReview(
+  objective: ObjectiveMapping, suggestion: MappingSuggestion | undefined,
+): ObjectiveReview | null {
+  if (!suggestion || suggestion.status === 'ambiguous' || !suggestion.rationale.trim() ||
+    objective.reviewed_at || objective.resolution_status !== 'pending') return null
+  if (objective.mappings.some((mapping) =>
+    mapping.review_status !== 'proposed' || mapping.skill_status !== 'active' || !mapping.rationale.trim(),
+  )) return null
+  if (new Set(objective.mappings.map((mapping) => mapping.skill_id)).size !== objective.mappings.length) return null
+
+  const hasAlignment = objective.mappings.some((mapping) =>
+    mapping.alignment_type === 'direct' || mapping.alignment_type === 'partial',
+  )
+  if ((suggestion.status === 'mapped') !== hasAlignment) return null
+
+  return {
+    resolution_status: suggestion.status,
+    resolution_rationale: suggestion.rationale,
+    mappings: objective.mappings.map(({ skill_id, alignment_type, rationale }) => ({
+      skill_id, alignment_type, rationale, review_status: 'approved' as const,
+    })),
+  }
+}
+
+export function acceptMappingRecommendation(
+  objective: ObjectiveMapping, recommendation: ObjectiveReview,
+): MappingReviewDraft {
+  return {
+    resolution: recommendation.resolution_status,
+    rationale: recommendation.resolution_rationale,
+    mappings: objective.mappings.map((mapping) => ({ ...mapping, review_status: 'approved' as const })),
+    selected: true,
+    bulkExcluded: false,
+  }
+}
+
+export function groupReviewCandidates(
+  objectives: ObjectiveMapping[],
+  suggestions: Map<string, MappingSuggestion>,
+  drafts: MappingReviewDraft[],
+  group: ObjectiveReview['resolution_status'],
+  displayedObjectiveIds: Set<string>,
+) {
+  return objectives.flatMap((objective, index) => {
+    const draft = drafts[index]
+    if (!draft || draft.selected || draft.bulkExcluded || !displayedObjectiveIds.has(objective.objective_id)) return []
+    const recommendation = recommendedObjectiveReview(objective, suggestions.get(objective.objective_id))
+    if (!recommendation || recommendation.resolution_status !== group) return []
+    return [{ index, draft: acceptMappingRecommendation(objective, recommendation) }]
+  })
+}
+
 export function loadCurricula(offset = 0, status?: CurriculumStatus) {
   const query = new URLSearchParams({ limit: '20', offset: String(offset) })
   if (status) query.set('status', status)
@@ -184,6 +296,69 @@ export function updateCurriculum(id: string, revision: number, metadata: Curricu
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...metadata, expected_revision: revision }),
+  })
+}
+
+export function saveCurriculumStructure(id: string, revision: number, units: AuthoringUnit[]) {
+  return apiRequest<CurriculumStructure>(`${ROOT}/${id}/structure`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expected_revision: revision, units }),
+  })
+}
+
+export function saveCurriculumPrerequisites(id: string, revision: number, prerequisites: PrerequisiteReview[]) {
+  return apiRequest<PrerequisiteGraph>(`${ROOT}/${id}/prerequisites`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      expected_revision: revision,
+      prerequisites: prerequisites.map(({ objective_id, prerequisite_objective_id, dependency_type, rationale, source_references }) => ({
+        objective_id, prerequisite_objective_id, dependency_type, rationale, source_references,
+      })),
+    }),
+  })
+}
+
+export function loadCanonicalSkills() {
+  return apiRequest<CanonicalSkill[]>('/api/curriculum/v1/canonical-skills?status=active')
+}
+
+export function reviewObjectiveMappings(
+  id: string, objectiveId: string, revision: number, review: ObjectiveReview,
+) {
+  return apiRequest<CurriculumSkillMappings>(`${ROOT}/${id}/objectives/${objectiveId}/skill-mappings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...review, expected_revision: revision }),
+  })
+}
+
+export async function saveSelectedReviews(id: string, revision: number, reviews: SelectedReview[]) {
+  let currentRevision = revision
+  let saved = 0
+  try {
+    for (const { objectiveId, review } of reviews) {
+      const response = await reviewObjectiveMappings(id, objectiveId, currentRevision, review)
+      currentRevision = response.draft_revision
+      saved += 1
+    }
+    return { status: 'succeeded' as const, saved }
+  } catch (error: unknown) {
+    return { status: 'failed' as const, saved, error }
+  }
+}
+
+export type CurriculumTransition = 'submit-for-review' | 'return-to-draft' | 'approve' | 'archive'
+
+export function transitionCurriculum(id: string, revision: number, transition: CurriculumTransition) {
+  return apiRequest<CurriculumRecord>(`${ROOT}/${id}/${transition}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      expected_revision: revision,
+      ...(transition === 'approve' ? { prerequisites_reviewed: true } : {}),
+    }),
   })
 }
 

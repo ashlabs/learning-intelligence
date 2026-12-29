@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,19 +11,27 @@ from app.generation.skill_mapping import SkillMappingGenerationResult
 from app.generation.skill_mapping_validation import validate_skill_mapping_batch
 from app.generation.validation import CurriculumValidationError
 from app.models.canonical_skill import CanonicalSkill, CanonicalSkillStatus
-from app.models.curriculum import Curriculum
-from app.models.learning_objective import MappingResolutionStatus
+from app.models.curriculum import Curriculum, CurriculumStatus
+from app.models.curriculum_processing_job import (
+    CurriculumProcessingJob,
+    ProcessingOperation,
+    ProcessingStatus,
+)
+from app.models.learning_objective import LearningObjective, MappingResolutionStatus
 from app.models.skill_mapping import (
     AlignmentType,
     MappingMethod,
     MappingReviewStatus,
     SkillMapping,
 )
+from app.models.topic import Topic
+from app.models.unit import Unit
 from app.schemas.skill_mapping import (
     CurriculumSkillMappingResponse,
     ObjectiveSkillMappingResponse,
     ObjectiveSkillMappingReview,
     SkillMappingResponse,
+    SkillMappingSuggestion,
 )
 from app.schemas.skill_mapping_generation import SkillMappingGenerationOutput
 from app.services.canonical_skill import list_canonical_skills
@@ -53,6 +62,54 @@ def load_skill_mapping_entities(
     return {(mapping.objective_id, mapping.skill_id): mapping for mapping in mappings}
 
 
+def current_skill_mapping_suggestions(
+    job: CurriculumProcessingJob | None,
+    units: dict[UUID, Unit],
+    topics: dict[UUID, Topic],
+    objectives: dict[UUID, LearningObjective],
+    skills: dict[UUID, CanonicalSkill],
+) -> dict[UUID, SkillMappingSuggestion]:
+    """Retain suggestions when their actual objective and catalog inputs remain current."""
+    if job is None or job.status != ProcessingStatus.SUCCEEDED or job.completed_at is None:
+        return {}
+
+    recorded = job.diagnostics.get("suggested_resolutions")
+    recorded_skills = job.diagnostics.get("skill_identifiers")
+    if not isinstance(recorded, dict) or not isinstance(recorded_skills, dict):
+        return {}
+
+    active_skills = [
+        skill for skill in skills.values() if skill.status == CanonicalSkillStatus.ACTIVE
+    ]
+    if recorded_skills != {skill.skill_code: str(skill.skill_id) for skill in active_skills}:
+        return {}
+    if any(skill.updated_at > job.completed_at for skill in active_skills):
+        return {}
+
+    result = {}
+    for objective in objectives.values():
+        if (
+            objective.mapping_resolution_status != MappingResolutionStatus.PENDING
+            or objective.mapping_reviewed_at is not None
+        ):
+            continue
+
+        topic = topics[objective.topic_id]
+        unit = units[topic.unit_id]
+        if max(objective.updated_at, topic.updated_at, unit.updated_at) > job.completed_at:
+            continue
+
+        suggestion = recorded.get(str(objective.objective_id))
+        if suggestion is None:
+            continue
+        try:
+            result[objective.objective_id] = SkillMappingSuggestion.model_validate(suggestion)
+        except ValidationError:
+            continue
+
+    return result
+
+
 def get_curriculum_skill_mappings(
     session: Session,
     account_id: UUID,
@@ -65,6 +122,27 @@ def get_curriculum_skill_mappings(
     units, topics, objectives = load_structure_entities(session, curriculum_id)
 
     skills = {skill.skill_id: skill for skill in list_canonical_skills(session)}
+
+    suggestions = {}
+    if curriculum.status == CurriculumStatus.DRAFT:
+        latest_successful_job = session.scalar(
+            select(CurriculumProcessingJob)
+            .where(
+                CurriculumProcessingJob.curriculum_id == curriculum_id,
+                CurriculumProcessingJob.operation_type
+                == ProcessingOperation.SKILL_MAPPING_GENERATION,
+                CurriculumProcessingJob.status == ProcessingStatus.SUCCEEDED,
+                CurriculumProcessingJob.completed_at.is_not(None),
+            )
+            .order_by(
+                CurriculumProcessingJob.completed_at.desc(),
+                CurriculumProcessingJob.job_id.desc(),
+            )
+            .limit(1)
+        )
+        suggestions = current_skill_mapping_suggestions(
+            latest_successful_job, units, topics, objectives, skills
+        )
 
     mappings = load_skill_mapping_entities(session, set(objectives))
 
@@ -110,6 +188,7 @@ def get_curriculum_skill_mappings(
                 reviewed_by_account_id=objective.mapping_reviewed_by_account_id,
                 reviewed_at=objective.mapping_reviewed_at,
                 mappings=mappings_by_objective.get(objective.objective_id, []),
+                ai_suggestion=suggestions.get(objective.objective_id),
             )
             for objective in ordered
         ],
