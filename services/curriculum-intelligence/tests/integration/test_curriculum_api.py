@@ -1390,3 +1390,116 @@ def test_association_rejects_invalid_dates(
     )
 
     assert response.status_code == 422
+
+
+def test_class_assignment_requires_staff_scope(
+    client, association_context, approved_curriculum_for_association
+):
+    context, url = association_context
+    context.school_class_id = uuid4()
+    payload = {"curriculum_id": approved_curriculum_for_association["curriculum_id"]}
+    response = client.post(url, json=payload)
+    assert response.status_code == 403
+
+    context.can_manage_school_assignment = True
+    assigned = client.post(url, json=payload)
+    assert assigned.status_code == 201
+
+    # Student/parent access permits reading the assigned publication, not assigning.
+    context.can_manage_school_assignment = False
+    assert client.get(url).json() == [assigned.json()]
+    association_id = assigned.json()["curriculum_association_id"]
+    assert client.get(f"{url}/{association_id}/published").status_code == 200
+    assert client.post(url, json=payload).status_code == 403
+
+
+def test_unit_milestones_at_school_assignment(
+    client, association_context, approved_curriculum_for_association
+):
+    context, url = association_context
+    curriculum_id = approved_curriculum_for_association["curriculum_id"]
+    published = client.get(f"{BASE_URL}/{curriculum_id}/published").json()
+    unit_id = published["structure"]["units"][0]["unit_id"]
+    valid = {"unit_id": unit_id, "target_date": "2027-01-15"}
+    payload = {
+        "curriculum_id": curriculum_id,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-31",
+        "unit_milestones": [valid],
+    }
+
+    assert client.post(url, json=payload).status_code == 403
+    context.school_class_id = uuid4()
+    context.can_manage_school_assignment = True
+
+    for milestones in (
+        [valid, valid],
+        [{"unit_id": str(uuid4()), "target_date": "2027-01-15"}],
+        [{"unit_id": unit_id, "target_date": "2026-12-31"}],
+        [{"unit_id": unit_id, "target_date": "2027-02-01"}],
+    ):
+        response = client.post(url, json={**payload, "unit_milestones": milestones})
+        assert response.status_code == 422
+
+    assigned = client.post(url, json=payload)
+    assert assigned.status_code == 201
+    assert assigned.json()["unit_milestones"] == [valid]
+    association_id = assigned.json()["curriculum_association_id"]
+    assert client.get(f"{url}/{association_id}/published").json()["association"][
+        "unit_milestones"
+    ] == [valid]
+
+
+def test_update_unit_milestones_requires_class_scope(
+    client, application, association_context, approved_curriculum_for_association
+):
+    context, url = association_context
+    context.school_class_id = uuid4()
+    context.can_manage_school_assignment = True
+    curriculum_id = approved_curriculum_for_association["curriculum_id"]
+    published = client.get(f"{BASE_URL}/{curriculum_id}/published").json()
+    unit_id = published["structure"]["units"][0]["unit_id"]
+    response = client.post(
+        url,
+        json={
+            "curriculum_id": curriculum_id,
+            "start_date": "2027-01-01",
+            "end_date": "2027-01-31",
+        },
+    )
+    assert response.status_code == 201
+    association_id = response.json()["curriculum_association_id"]
+    endpoint = f"{url}/{association_id}/milestones"
+    milestones = [{"unit_id": unit_id, "target_date": "2027-01-20"}]
+    payload = {"unit_milestones": milestones}
+
+    invalid = client.patch(
+        endpoint, json={"unit_milestones": [{"unit_id": unit_id, "target_date": "2027-02-01"}]}
+    )
+    assert invalid.status_code == 422
+    assert client.patch(endpoint, json=payload).json()["unit_milestones"] == milestones
+
+    context.can_manage_school_assignment = False
+    assert client.patch(endpoint, json={"unit_milestones": []}).status_code == 403
+    assert client.get(f"{url}/{association_id}").json()["unit_milestones"] == milestones
+
+    # An educator from another verified class context cannot modify this assignment.
+    other_context = context.model_copy(
+        update={
+            "context_id": uuid4(),
+            "school_class_id": uuid4(),
+            "can_manage_school_assignment": True,
+        }
+    )
+    application.dependency_overrides[get_verified_learner_context] = lambda: other_context
+    other_endpoint = (
+        f"/api/v1/learners/{other_context.learner_id}/contexts/{other_context.context_id}"
+        f"/curriculum-associations/{association_id}/milestones"
+    )
+    assert client.patch(other_endpoint, json=payload).status_code == 404
+
+    context.can_manage_school_assignment = True
+    application.dependency_overrides[get_verified_learner_context] = lambda: context
+    cleared = client.patch(endpoint, json={"unit_milestones": []})
+    assert cleared.status_code == 200
+    assert cleared.json()["unit_milestones"] == []

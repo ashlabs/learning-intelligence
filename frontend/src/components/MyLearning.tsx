@@ -5,6 +5,7 @@ import type {
   LearnerProfile,
   LearningContext,
   PublishedCurriculum,
+  UnitMilestone,
 } from '../services/api'
 import { keycloak } from '../services/auth'
 import { CurriculumUnits } from './CurriculumUnits'
@@ -18,6 +19,7 @@ interface ContextCurricula {
 interface SelectedCurriculum {
   context: LearningContext
   associationId: string
+  unitMilestones: UnitMilestone[]
   published: PublishedCurriculum
 }
 
@@ -88,6 +90,7 @@ function StudentCurricula({ learnerId }: { learnerId: string }) {
             contextId={selected.context.context_id}
             associationId={selected.associationId}
             published={selected.published}
+            unitMilestones={selected.unitMilestones}
             showHistory
           />
         </article>
@@ -120,11 +123,14 @@ function StudentCurricula({ learnerId }: { learnerId: string }) {
                     <>
                       <h3>{published.curriculum.title}</h3>
                       <p>{published.curriculum.subject} · {published.structure.units.length} units</p>
+                      {association.start_date && <p>Starts: {association.start_date}</p>}
+                      {association.end_date && <p>Target completion: {association.end_date}</p>}
                       <button
                         className="secondary-button"
                         onClick={() => setSelected({
                           context,
                           associationId: association.curriculum_association_id,
+                          unitMilestones: association.unit_milestones ?? [],
                           published,
                         })}
                       >

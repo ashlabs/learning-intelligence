@@ -29,6 +29,7 @@ class LearningContextResponse(BaseModel):
 
     context_id: UUID
     learner_id: UUID
+    school_class_id: UUID | None = None
     display_name: str
     context_type: LearningContextType
     provider_name: str | None

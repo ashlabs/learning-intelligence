@@ -119,6 +119,9 @@ def update_learning_context(
         if context is None:
             raise LookupError("Learning context not found")
 
+        if context.school_class_id is not None:
+            raise ValueError("School class contexts are managed by the institution")
+
         values = request.model_dump(exclude_unset=True)
 
         previous_status = context.status

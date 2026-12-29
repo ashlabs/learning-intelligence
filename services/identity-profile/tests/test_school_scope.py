@@ -12,12 +12,20 @@ from app.main import create_app
 from app.models.account import Account
 from app.models.learner import Learner
 from app.models.learner_access import LearnerAccess, LearnerRole
+from app.models.learning_context import LearningContext, LearningContextType
 from app.models.outbox_event import OutboxEvent
 from app.models.school import School, SchoolMembership, SchoolRole
 from app.models.school_class import ClassEnrollment, ClassTeacherAssignment, SchoolClass
 from app.schemas.events import EventType
+from app.schemas.learning_context import LearningContextUpdate
 from app.schemas.school import SchoolLearnerCreate
 from app.services.learner import get_learner
+from app.services.learning_context import (
+    create_learning_context,
+    get_learning_context,
+    list_learning_contexts,
+    update_learning_context,
+)
 from app.services.school import (
     assign_class_teacher,
     create_school_class,
@@ -25,6 +33,7 @@ from app.services.school import (
     list_school_classes,
     list_school_staff,
 )
+from app.services.school_learning_context import resolve_class_context
 from app.services.school_management import (
     create_enrolled_learner,
     enroll_school_learner,
@@ -57,6 +66,7 @@ def session():
             SchoolClass.__table__,
             ClassTeacherAssignment.__table__,
             ClassEnrollment.__table__,
+            LearningContext.__table__,
         ],
     )
     try:
@@ -329,3 +339,65 @@ def test_teacher_revocation_is_school_local_and_does_not_restore_old_assignments
 
     grant_school_teacher(session, admin, school.school_id, outsider.account_id)
     assert list_school_classes(session, outsider, school.school_id, TEACHER) == []
+
+
+def test_class_context_idempotence_and_personal_isolation(session, demo):
+    school, _, admin, teacher, outsider, _, _, classes, learner = demo
+    assigned, unassigned, _ = classes
+    learner_id = learner.learner_id
+    school_id = school.school_id
+    class_id = assigned.class_id
+    session.add(
+        LearnerAccess(
+            account_id=outsider.account_id, learner_id=learner_id, role=LearnerRole.STUDENT
+        )
+    )
+    session.commit()
+    personal = create_learning_context(
+        session, outsider, learner_id, "Personal", LearningContextType.SELF_DIRECTED
+    )
+    assert resolve_class_context(session, teacher, school_id, class_id, learner_id, TEACHER) is None
+    context = resolve_class_context(
+        session, teacher, school_id, class_id, learner_id, TEACHER, create=True
+    )
+    assert context.school_class_id == class_id
+    assert context.context_id != personal.context_id
+    assert resolve_class_context(
+        session, admin, school_id, class_id, learner_id, ADMIN, create=True
+    ).context_id == context.context_id
+    assert get_learner(session, teacher, learner_id) is None
+    assert get_learning_context(session, teacher, learner_id, personal.context_id) is None
+    assert {item.context_id for item in list_learning_contexts(session, outsider, learner_id)} == {
+        personal.context_id, context.context_id
+    }
+    with pytest.raises(ValueError, match="managed by the institution"):
+        update_learning_context(
+            session, outsider, learner_id, context.context_id,
+            LearningContextUpdate(display_name="Changed"),
+        )
+    for account, requested_class, role in (
+        (teacher, unassigned.class_id, TEACHER),
+        (teacher, class_id, ADMIN),
+        (outsider, class_id, TEACHER),
+        (admin, unassigned.class_id, ADMIN),
+    ):
+        with pytest.raises(LookupError):
+            resolve_class_context(
+                session, account, school_id, requested_class, learner_id, role, create=True
+            )
+
+
+def test_class_context_access_revoked_on_unenrollment(session, demo):
+    school, _, admin, teacher, _, _, _, classes, learner = demo
+    assigned, _, _ = classes
+    context = resolve_class_context(
+        session, teacher, school.school_id, assigned.class_id, learner.learner_id,
+        TEACHER, create=True,
+    )
+    context_id = context.context_id
+    remove_class_enrollment(session, admin, school.school_id, assigned.class_id, learner.learner_id)
+    with pytest.raises(LookupError):
+        resolve_class_context(
+            session, teacher, school.school_id, assigned.class_id, learner.learner_id, TEACHER
+        )
+    assert session.get(LearningContext, context_id) is not None

@@ -104,6 +104,7 @@ export async function loadLearners(accountId: string): Promise<LearnerProfile[]>
 export interface LearningContext {
   context_id: string
   learner_id: string
+  school_class_id?: string | null
   display_name: string
   context_type: string
   provider_name: string | null
@@ -111,10 +112,19 @@ export interface LearningContext {
   status: 'active' | 'archived'
 }
 
+export interface UnitMilestone {
+  unit_id: string
+  target_date: string
+}
+
 export interface CurriculumAssociation {
   curriculum_association_id: string
   curriculum_id: string
+  learning_context_id: string
   status: string
+  unit_milestones?: UnitMilestone[]
+  start_date?: string | null
+  end_date?: string | null
 }
 
 export interface LearningObjective {
@@ -164,12 +174,14 @@ export function loadContexts(learnerId: string) {
 export async function loadAssociatedCurricula(
   learnerId: string,
   contextId: string,
+  scope?: ClassAssignmentScope,
 ): Promise<CurriculumEntry[]> {
   const path =
     `/api/curriculum/v1/learners/${learnerId}/contexts/` +
     `${contextId}/curriculum-associations`
 
-  const associations = await apiRequest<CurriculumAssociation[]>(path)
+  const query = scope ? schoolScopeQuery(scope) : ''
+  const associations = await apiRequest<CurriculumAssociation[]>(path + query)
 
   return Promise.all(
     associations.map(async (association) => {
@@ -177,7 +189,7 @@ export async function loadAssociatedCurricula(
         const response = await apiRequest<{
           published: PublishedCurriculum
         }>(
-          `${path}/${association.curriculum_association_id}/published`,
+          `${path}/${association.curriculum_association_id}/published${query}`,
         )
 
         return {
@@ -380,4 +392,72 @@ export function revokeSchoolTeacher(schoolId: string, accountId: string) {
     { method: 'DELETE' },
     'no-content',
   )
+}
+
+export interface ClassAssignmentScope {
+  schoolId: string
+  classId: string
+  role: SchoolRole
+}
+
+function schoolScopeQuery(scope: ClassAssignmentScope) {
+  return '?' + new URLSearchParams({
+    school_id: scope.schoolId, class_id: scope.classId, role: scope.role,
+  })
+}
+
+function schoolContextPath(scope: ClassAssignmentScope, learnerId: string) {
+  return `/api/identity/v1/schools/${scope.schoolId}/classes/${scope.classId}` +
+    `/learners/${learnerId}/learning-context?role=${scope.role}`
+}
+
+export function loadSchoolContext(scope: ClassAssignmentScope, learnerId: string) {
+  return apiRequest<LearningContext | null>(schoolContextPath(scope, learnerId))
+}
+
+export async function assignClassCurriculum(
+  scope: ClassAssignmentScope,
+  learnerId: string,
+  curriculumId: string,
+  startDate: string,
+  endDate: string,
+  unitMilestones: UnitMilestone[] = [],
+) {
+  const context = await apiRequest<LearningContext>(schoolContextPath(scope, learnerId), {
+    method: 'PUT',
+  })
+  const path = `/api/curriculum/v1/learners/${learnerId}/contexts/${context.context_id}` +
+    '/curriculum-associations' + schoolScopeQuery(scope)
+  return apiRequest<CurriculumAssociation>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      curriculum_id: curriculumId,
+      start_date: startDate || null,
+      end_date: endDate || null,
+      unit_milestones: unitMilestones,
+    }),
+  })
+}
+
+export function loadPublishedCurriculum(curriculumId: string) {
+  return apiRequest<PublishedCurriculum>(
+    `/api/curriculum/v1/curricula/${curriculumId}/published`,
+  )
+}
+
+export function saveUnitMilestones(
+  scope: ClassAssignmentScope,
+  learnerId: string,
+  association: CurriculumAssociation,
+  milestones: UnitMilestone[],
+) {
+  const path = `/api/curriculum/v1/learners/${learnerId}/contexts/${association.learning_context_id}` +
+    `/curriculum-associations/${association.curriculum_association_id}/milestones` +
+    schoolScopeQuery(scope)
+  return apiRequest<CurriculumAssociation>(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ unit_milestones: milestones }),
+  })
 }

@@ -81,12 +81,16 @@ function CurriculumBrowser({
                   {published.curriculum.draft_revision}
                 </p>
 
+                {association.start_date && <p>Starts: {association.start_date}</p>}
+                {association.end_date && <p>Target completion: {association.end_date}</p>}
+
                 <CurriculumUnits
   key={`${association.curriculum_association_id}-${published.curriculum.draft_revision}`}
   learnerId={learnerId}
   contextId={context.context_id}
   associationId={association.curriculum_association_id}
   published={published}
+  unitMilestones={association.unit_milestones}
 />
               </>
             ) : (

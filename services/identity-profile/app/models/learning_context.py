@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -30,6 +30,13 @@ class LearningContext(Base):
     """Provider-specific educational environment for a learner."""
 
     __tablename__ = "learning_contexts"
+    __table_args__ = (
+        UniqueConstraint("school_class_id", "learner_id", name="uq_learning_context_class_learner"),
+    )
+
+    school_class_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("identity_profile.school_classes.class_id"), nullable=True
+    )
 
     context_id: Mapped[UUID] = mapped_column(
         primary_key=True,

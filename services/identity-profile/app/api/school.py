@@ -10,6 +10,7 @@ from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.models.account import Account
 from app.models.school import SchoolRole
+from app.schemas.learning_context import LearningContextResponse
 from app.schemas.school import (
     ClassLearnerResponse,
     SchoolClassCreate,
@@ -24,6 +25,7 @@ from app.services.school import (
     list_school_classes,
     list_school_staff,
 )
+from app.services.school_learning_context import resolve_class_context
 from app.services.school_management import (
     create_enrolled_learner,
     enroll_school_learner,
@@ -170,5 +172,43 @@ def revoke_teacher(
     try:
         revoke_school_teacher(session, account, school_id, account_id)
         return Response(status_code=204)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.get(
+    "/{school_id}/classes/{class_id}/learners/{learner_id}/learning-context",
+    response_model=LearningContextResponse | None,
+)
+def retrieve_class_context(
+    school_id: UUID,
+    class_id: UUID,
+    learner_id: UUID,
+    role: SchoolRole,
+    account: CurrentAccount,
+    session: DatabaseSession,
+):
+    try:
+        return resolve_class_context(session, account, school_id, class_id, learner_id, role)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put(
+    "/{school_id}/classes/{class_id}/learners/{learner_id}/learning-context",
+    response_model=LearningContextResponse,
+)
+def ensure_class_context(
+    school_id: UUID,
+    class_id: UUID,
+    learner_id: UUID,
+    role: SchoolRole,
+    account: CurrentAccount,
+    session: DatabaseSession,
+):
+    try:
+        return resolve_class_context(
+            session, account, school_id, class_id, learner_id, role, create=True
+        )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

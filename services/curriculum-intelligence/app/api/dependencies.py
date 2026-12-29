@@ -1,6 +1,6 @@
 """Shared API authorization dependencies."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import Depends, HTTPException
@@ -23,6 +23,7 @@ from app.integrations.identity_profile import (
     VerifiedLearnerContext,
     resolve_active_account,
     resolve_learner_context,
+    resolve_school_learner_context,
 )
 
 
@@ -81,6 +82,9 @@ def get_verified_learner_context(
     context_id: UUID,
     account: Annotated[ActiveAccount, Depends(get_active_account)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    school_id: UUID | None = None,
+    class_id: UUID | None = None,
+    role: Literal["teacher", "administrator"] | None = None,
 ) -> VerifiedLearnerContext:
     """Authorize the requested learner-context relationship."""
     if credentials is None:
@@ -89,7 +93,22 @@ def get_verified_learner_context(
             detail="Invalid or missing access token",
         )
 
+    if any(value is not None for value in (school_id, class_id, role)) and not (
+        school_id is not None and class_id is not None and role is not None
+    ):
+        raise HTTPException(status_code=422, detail="Complete school scope is required")
+
     try:
+        if school_id is not None and class_id is not None and role is not None:
+            return resolve_school_learner_context(
+                credentials.credentials,
+                IdentityProfileSettings(),
+                learner_id,
+                context_id,
+                school_id,
+                class_id,
+                role,
+            )
         return resolve_learner_context(
             credentials.credentials,
             IdentityProfileSettings(),

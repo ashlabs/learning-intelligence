@@ -4,6 +4,7 @@ import type {
   CurriculumProgress,
   MappedSkillProgress,
   PublishedCurriculum,
+  UnitMilestone,
 } from '../services/api'
 import { PracticeHistory } from './PracticeHistory'
 import type { PracticeHistoryEntry } from '../services/assessment'
@@ -16,6 +17,7 @@ interface Props {
   associationId: string
   published: PublishedCurriculum
   showHistory?: boolean
+  unitMilestones?: UnitMilestone[]
 }
 
 // The authoritative Learner Intelligence criterion is three consecutive
@@ -89,6 +91,7 @@ export function CurriculumUnits({
   associationId,
   published,
   showHistory = false,
+  unitMilestones = [],
 }: Props) {
   const [progress, setProgress] =
     useState<CurriculumProgress | null>(null)
@@ -258,9 +261,10 @@ export function CurriculumUnits({
           topic.objectives.map((objective) => objective.objective_id),
         ))
 
+        const milestone = unitMilestones.find((item) => item.unit_id === unit.unit_id)
         return (
           <details className="curriculum-unit" key={unit.unit_id} open>
-            <summary>{unit.title}</summary>
+            <summary>{unit.title}{milestone && ` · Target: ${milestone.target_date}`}</summary>
             {showHistory && unitTarget && (
               <div className="scope-assessment-actions">
                 <button
