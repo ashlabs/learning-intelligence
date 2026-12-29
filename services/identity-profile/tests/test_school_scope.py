@@ -11,6 +11,7 @@ from app.database.base import Base
 from app.main import create_app
 from app.models.account import Account
 from app.models.learner import Learner
+from app.models.learner_access import LearnerAccess, LearnerRole
 from app.models.school import School, SchoolMembership, SchoolRole
 from app.models.school_class import ClassEnrollment, ClassTeacherAssignment, SchoolClass
 from app.services.school import (
@@ -20,6 +21,7 @@ from app.services.school import (
     list_school_classes,
     list_school_staff,
 )
+from scripts.seed_school_demo import seed_demo
 
 ADMIN = SchoolRole.ADMINISTRATOR
 TEACHER = SchoolRole.TEACHER
@@ -36,6 +38,7 @@ def session():
         tables=[
             Account.__table__,
             Learner.__table__,
+            LearnerAccess.__table__,
             School.__table__,
             SchoolMembership.__table__,
             SchoolClass.__table__,
@@ -173,3 +176,39 @@ def test_revocation_and_inactive_classes(session, demo):
 def test_school_endpoints_require_authentication():
     with TestClient(create_app()) as client:
         assert client.get(f"/api/v1/schools/{uuid4()}/classes?role=teacher").status_code == 401
+
+def test_demo_seed_is_idempotent(session):
+    account = Account(identity_provider_issuer="test", identity_provider_subject="demo")
+    learner = Learner(display_name="Synthetic learner", timezone="UTC", preferred_language="en")
+    session.add_all([account, learner])
+    session.flush()
+    session.add(
+        LearnerAccess(
+            account_id=account.account_id, learner_id=learner.learner_id, role=LearnerRole.STUDENT
+        )
+    )
+    session.flush()
+
+    school_id, class_id = seed_demo(session, account.account_id, [learner.learner_id])
+    assert seed_demo(session, account.account_id, [learner.learner_id]) == (school_id, class_id)
+    assert len(list_school_staff(session, account, school_id)) == 2
+    assert len(list_school_classes(session, account, school_id, TEACHER)) == 1
+    assert [
+        p.learner_id
+        for p in list_class_learners(session, account, school_id, class_id, ADMIN)
+    ] == [learner.learner_id]
+
+
+def test_demo_seed_rejects_unlinked_and_foreign_enrollment(session, demo):
+    _, _, admin, _, _, _, _, _, learner = demo
+    with pytest.raises(ValueError, match="not accessible"):
+        seed_demo(session, admin.account_id, [learner.learner_id])
+
+    session.add(
+        LearnerAccess(
+            account_id=admin.account_id, learner_id=learner.learner_id, role=LearnerRole.PARENT
+        )
+    )
+    session.flush()
+    with pytest.raises(ValueError, match="already enrolled"):
+        seed_demo(session, admin.account_id, [learner.learner_id])

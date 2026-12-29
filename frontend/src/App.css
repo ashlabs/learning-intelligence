@@ -914,3 +914,55 @@ button:disabled {
     position: static;
   }
 }
+
+
+.persona-navigation {
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.persona-navigation button {
+  text-align: left;
+}
+
+.school-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+
+.school-stat {
+  margin-top: 0;
+}
+
+.school-stat strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 32px;
+  color: #244c40;
+}
+
+.school-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  color: #20352e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.school-field input,
+.school-field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #c6cec6;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+
+.school-management-panel .primary-button {
+  margin-top: 16px;
+}

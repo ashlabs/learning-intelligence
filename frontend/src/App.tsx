@@ -1,26 +1,47 @@
 import { useState } from 'react'
-import type { LearnerProfile } from './services/api'
+import type { AccountPersona, LearnerProfile } from './services/api'
 import { signIn, signOut } from './services/auth'
 import './App.css'
 import LearnerBrowser from './components/LearnerBrowser'
 import MyLearning from './components/MyLearning'
 import QuestionBank from './components/QuestionBank'
+import SchoolDashboard from './components/SchoolDashboard'
 
 export type AppState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'ready'; learners: LearnerProfile[] }
+  | { status: 'ready'; learners: LearnerProfile[]; personas: AccountPersona[] }
   | { status: 'error'; message: string }
+
+function personaKey(persona: AccountPersona) {
+  return `${persona.role}:${persona.school_id ?? 'personal'}`
+}
+
+function personaLabel(persona: AccountPersona) {
+  const label = {
+    student: 'Learner',
+    parent: 'Parent',
+    teacher: 'Teacher',
+    administrator: 'Administrator',
+  }[persona.role]
+
+  return persona.school_name ? `${label} · ${persona.school_name}` : label
+}
 
 export default function App({ state }: { state: AppState }) {
   const [actionError, setActionError] = useState('')
-  const [workspace, setWorkspace] = useState<'learning' | 'managed' | 'questions' | null>(null)
+  const [workspace, setWorkspace] = useState<string | null>(null)
   const learners = state.status === 'ready' ? state.learners : []
+  const personas = state.status === 'ready' ? state.personas : []
   const students = learners.filter((learner) =>
     learner.status === 'active' && learner.access_roles.includes('student'),
   )
   const managed = learners.filter((learner) => learner.access_roles.includes('parent'))
-  const activeWorkspace = workspace ?? (students.length > 0 ? 'learning' : 'managed')
+  const preferred = personas.find((persona) => persona.role === 'student' && students.length > 0)
+    ?? personas.find((persona) => persona.role === 'parent')
+    ?? personas[0]
+  const activePersona = personas.find((persona) => personaKey(persona) === workspace) ?? preferred
+  const showQuestions = workspace === 'questions'
 
   async function authenticate(action: () => Promise<void>) {
     setActionError('')
@@ -75,36 +96,31 @@ export default function App({ state }: { state: AppState }) {
 
         {state.status === 'ready' && (
           <>
-            <nav className="workspace-navigation" aria-label="Workspace">
-              {students.length > 0 && (
+            <nav className="workspace-navigation persona-navigation" aria-label="Workspaces">
+              {personas.map((persona) => (
                 <button
-                  aria-pressed={activeWorkspace === 'learning'}
-                  onClick={() => setWorkspace('learning')}
+                  key={personaKey(persona)}
+                  aria-pressed={!showQuestions && activePersona === persona}
+                  onClick={() => setWorkspace(personaKey(persona))}
                 >
-                  My Learning
+                  {personaLabel(persona)}
                 </button>
-              )}
-
-              {(managed.length > 0 || students.length === 0) && (
-                <button
-                  aria-pressed={activeWorkspace === 'managed'}
-                  onClick={() => setWorkspace('managed')}
-                >
-                  Managed learners
-                </button>
-              )}
-
+              ))}
               <button
-                aria-pressed={activeWorkspace === 'questions'}
+                aria-pressed={showQuestions}
                 onClick={() => setWorkspace('questions')}
               >
                 Question Bank
               </button>
             </nav>
 
-            {activeWorkspace === 'learning' && <MyLearning learners={students} />}
-            {activeWorkspace === 'managed' && <LearnerBrowser learners={managed} />}
-            {activeWorkspace === 'questions' && <QuestionBank />}
+            {showQuestions ? <QuestionBank /> : (
+              activePersona?.role === 'student' ? <MyLearning learners={students} />
+                : activePersona?.role === 'parent' ? <LearnerBrowser learners={managed} />
+                  : activePersona?.role === 'teacher' || activePersona?.role === 'administrator'
+                    ? <SchoolDashboard key={personaKey(activePersona)} persona={activePersona} />
+                    : <p className="empty-state">No learning or school role is assigned to this account.</p>
+            )}
           </>
         )}
 

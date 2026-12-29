@@ -13,6 +13,7 @@ export interface Learner {
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
+  responseMode: 'json' | 'no-content' = 'json',
 ): Promise<T> {
   if (!keycloak.authenticated) {
     throw new Error('Authentication required')
@@ -36,6 +37,13 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     throw new Error(`API request failed (HTTP ${response.status})`)
+  }
+
+  if (responseMode === 'no-content') {
+    if (response.status !== 204) {
+      throw new Error('Expected an empty API response')
+    }
+    return undefined as T
   }
 
   if (!response.headers.get('content-type')?.includes('application/json')) {
@@ -240,5 +248,73 @@ export function loadLearningPace(
 ) {
   return apiRequest<LearningPacePrediction>(
     `/api/learner/v1/learners/${learnerId}/skills/${skillCode}/prediction`,
+  )
+}
+
+export type SchoolRole = 'teacher' | 'administrator'
+
+export interface StaffPersona {
+  role: SchoolRole
+  school_id: string
+  school_name: string
+}
+
+export type AccountPersona = StaffPersona | {
+  role: LearnerRole
+  school_id: null
+  school_name: null
+}
+
+export interface SchoolClass {
+  class_id: string
+  school_id: string
+  display_name: string
+  is_active: boolean
+}
+
+export interface SchoolStaff {
+  membership_id: string
+  account_id: string
+  role: SchoolRole
+}
+
+export interface ClassLearner {
+  learner_id: string
+  display_name: string
+}
+
+export function loadPersonas() {
+  return apiRequest<AccountPersona[]>('/api/identity/v1/accounts/me/personas')
+}
+
+export function loadSchoolClasses(schoolId: string, role: SchoolRole) {
+  return apiRequest<SchoolClass[]>(
+    `/api/identity/v1/schools/${schoolId}/classes?role=${role}`,
+  )
+}
+
+export function loadSchoolStaff(schoolId: string) {
+  return apiRequest<SchoolStaff[]>(`/api/identity/v1/schools/${schoolId}/staff`)
+}
+
+export function loadClassRoster(schoolId: string, classId: string, role: SchoolRole) {
+  return apiRequest<ClassLearner[]>(
+    `/api/identity/v1/schools/${schoolId}/classes/${classId}/learners?role=${role}`,
+  )
+}
+
+export function createSchoolClass(schoolId: string, displayName: string) {
+  return apiRequest<SchoolClass>(`/api/identity/v1/schools/${schoolId}/classes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ display_name: displayName }),
+  })
+}
+
+export function assignClassTeacher(schoolId: string, classId: string, membershipId: string) {
+  return apiRequest<void>(
+    `/api/identity/v1/schools/${schoolId}/classes/${classId}/teachers/${membershipId}`,
+    { method: 'PUT' },
+    'no-content',
   )
 }

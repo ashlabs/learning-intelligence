@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import type { AppState } from './App'
 import { initializeAuth } from './services/auth'
-import { loadLearners } from './services/api'
+import { loadLearners, loadPersonas } from './services/api'
 import './index.css'
 
 const root = createRoot(document.getElementById('root')!)
@@ -28,7 +28,8 @@ async function bootstrap() {
     }
 
     const learners = await loadLearners()
-    render({ status: 'ready', learners })
+    const personas = await loadPersonas()
+    render({ status: 'ready', learners, personas })
   } catch (error) {
     render({
       status: 'error',
