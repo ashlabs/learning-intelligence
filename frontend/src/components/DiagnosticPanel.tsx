@@ -18,6 +18,7 @@ import type { PracticeTarget } from './PracticePanel'
 interface Props {
   scope: PresentationScope
   revision: number
+  assignedTitle?: string
   plan: ReturnType<typeof buildDiagnosticPlan>
   onBack: () => void
   onPractice: (target: PracticeTarget) => void
@@ -33,7 +34,7 @@ function messageFor(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to complete the request.'
 }
 
-export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: Props) {
+export function DiagnosticPanel({ scope, revision, plan, assignedTitle, onBack, onPractice }: Props) {
   const [phase, setPhase] = useState<'intro' | 'question' | 'summary'>('intro')
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Result[]>([])
@@ -199,12 +200,12 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
     <section className="practice-panel">
       <header className="practice-heading">
         <button className="text-button" disabled={busy} onClick={onBack}>← Back to curriculum</button>
-        <h2>Diagnostic assessment</h2>
+        <h2>{assignedTitle ?? 'Diagnostic assessment'}</h2>
       </header>
 
       {phase === 'intro' && (
         <article className="curriculum-panel">
-          <h3>Check your starting point</h3>
+          <h3>{assignedTitle ? 'Complete your assigned skill check' : 'Check your starting point'}</h3>
           <p>One new standard-difficulty question for each of {targets.length} supported skills.
             Answer without assistance; a wrong answer is fine and helps identify what to practice.</p>
           {unsupportedObjectives > 0 && (
@@ -213,7 +214,7 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
           )}
           <p className="progress-note">This is a short skill check, not a mastery score for the full curriculum.</p>
           <button className="primary-button" disabled={!targets.length} onClick={() => void prepare(0)}>
-            Start diagnostic
+            {assignedTitle ? 'Start check' : 'Start diagnostic'}
           </button>
         </article>
       )}
@@ -298,7 +299,8 @@ export function DiagnosticPanel({ scope, revision, plan, onBack, onPractice }: P
 
       {phase === 'summary' && (
         <article className="curriculum-panel">
-          <h3>Diagnostic results</h3>
+          <h3>{assignedTitle ? 'This attempt’s results' : 'Diagnostic results'}</h3>
+          {assignedTitle && <p className="progress-note">Return to the curriculum to view the recorded assigned check results. Only qualifying responses within the assignment window count.</p>}
           {completed.length > 0
             ? <p><strong>{correct.length} of {completed.length}</strong> verified responses correct.</p>
             : <p>No verified responses recorded.</p>}

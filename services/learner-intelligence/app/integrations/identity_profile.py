@@ -1,5 +1,6 @@
 """Client for Identity and Profile service authorization."""
 
+from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
@@ -81,6 +82,7 @@ class LearningContextReference(BaseModel):
 
     context_id: UUID
     learner_id: UUID
+    school_class_id: UUID | None = None
     status: Literal["active", "archived"]
 
 
@@ -179,5 +181,49 @@ def resolve_learner_context(
         learner_id=learner_id,
         context_id=context_id,
         learner_status=learner.status,
+        context_status=context.status,
+    )
+
+
+@dataclass(frozen=True)
+class SchoolProgressScope:
+    school_id: UUID
+    class_id: UUID
+    role: Literal["teacher", "administrator"]
+
+
+def resolve_school_learner_context(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    learner_id: UUID,
+    context_id: UUID,
+    scope: SchoolProgressScope,
+) -> VerifiedLearnerContext:
+    """Authorize a read of the learner's actual class context, not personal contexts."""
+    url = (
+        f"{settings.base_url.rstrip('/')}/api/v1/schools/{scope.school_id}"
+        f"/classes/{scope.class_id}/learners/{learner_id}/learning-context?role={scope.role}"
+    )
+    data = _retrieve_authorized_resource(access_token, settings, url)
+    if data is None:
+        raise LearnerContextNotFoundError()
+    try:
+        context = LearningContextReference.model_validate(data)
+    except ValidationError:
+        raise IdentityProfileUnavailableError() from None
+
+    if (
+        context.learner_id != learner_id
+        or context.context_id != context_id
+        or context.school_class_id != scope.class_id
+        or context.status != "active"
+    ):
+        raise LearnerContextNotFoundError()
+
+    # Identity checks the active learner, enrollment, institution and staff role.
+    return VerifiedLearnerContext(
+        learner_id=learner_id,
+        context_id=context_id,
+        learner_status="active",
         context_status=context.status,
     )

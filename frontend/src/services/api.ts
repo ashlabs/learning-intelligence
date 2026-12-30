@@ -269,6 +269,20 @@ export function loadCurriculumProgress(
   )
 }
 
+export function loadSchoolCurriculumProgress(
+  scope: ClassAssignmentScope,
+  learnerId: string,
+  contextId: string,
+  associationId: string,
+) {
+  const query = new URLSearchParams({
+    context_id: contextId, school_id: scope.schoolId, class_id: scope.classId, role: scope.role,
+  })
+  return apiRequest<CurriculumProgress>(
+    `/api/learner/v1/learners/${learnerId}/curriculum-associations/${associationId}/school-progress?${query}`,
+  )
+}
+
 export interface LearningPacePrediction {
   skill_code: string
   state_revision: number | null
@@ -476,4 +490,35 @@ export function saveUnitMilestones(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ unit_milestones: milestones }),
   })
+}
+
+export interface ParentAccess {
+  learner_access_id: string
+  account_id: string
+  learner_id: string
+  role: 'parent'
+  status: 'active' | 'revoked'
+}
+
+function parentAccessPath(schoolId: string, learnerId: string) {
+  return `/api/identity/v1/schools/${encodeURIComponent(schoolId)}/learners/${encodeURIComponent(learnerId)}/parents`
+}
+
+export function loadSchoolParentAccess(schoolId: string, learnerId: string) {
+  return apiRequest<ParentAccess[]>(parentAccessPath(schoolId, learnerId))
+}
+
+export function linkSchoolParent(schoolId: string, learnerId: string, parentAccountId: string) {
+  return apiRequest<ParentAccess>(
+    `${parentAccessPath(schoolId, learnerId)}/${encodeURIComponent(parentAccountId)}`,
+    { method: 'PUT' },
+  )
+}
+
+export function revokeSchoolParent(schoolId: string, learnerId: string, parentAccountId: string) {
+  return apiRequest<void>(
+    `${parentAccessPath(schoolId, learnerId)}/${encodeURIComponent(parentAccountId)}`,
+    { method: 'DELETE' },
+    'no-content',
+  )
 }

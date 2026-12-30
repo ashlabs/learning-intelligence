@@ -3,13 +3,15 @@
 import json
 from dataclasses import dataclass
 from random import Random
+from time import monotonic
+from uuid import UUID
 
 from pydantic import TypeAdapter
 
 from app.core.config import AssessmentGenerationSettings
 from app.integrations.curriculum_grounding import GroundingExcerpt
 from app.integrations.curriculum_intelligence import ResolvedAuthoringContext
-from app.llm.provider import GenerationRequest, LLMOutputError, LLMProvider
+from app.llm.provider import GenerationRequest, LLMOutputError, LLMProvider, LLMProviderError
 from app.schemas.assessment_item import AssessmentItemDraft
 from app.schemas.math_item import MathItemCandidate
 from app.schemas.math_problem import (
@@ -353,6 +355,14 @@ class StandardProblemExhaustedError(LLMOutputError):
 
 
 @dataclass(frozen=True, slots=True)
+class VerifiedStandardTemplate:
+    """A form previously admitted for the exact authorized assignment scope."""
+
+    item_id: UUID
+    variant: int
+
+
+@dataclass(frozen=True, slots=True)
 class GeneratedCandidate:
     draft: AssessmentItemDraft
     metadata: dict
@@ -545,6 +555,8 @@ def select_unused_standard_problem(
     source_aliases: tuple[str, ...],
     excluded_signatures: frozenset[str],
     seed: int,
+    *,
+    allow_compatible_forms: bool = True,
 ) -> tuple[StandardNumericParameters, QuestionProposal]:
     """Keep the model's form, and deterministically vary parameters if needed."""
     def construct(parameters: StandardNumericParameters) -> QuestionProposal:
@@ -566,7 +578,8 @@ def select_unused_standard_problem(
     )
     variants = (
         proposal.variant,
-        *(variant for variant in compatible_group if variant != proposal.variant),
+        *(variant for variant in compatible_group
+          if allow_compatible_forms and variant != proposal.variant),
     )
     pairs = [(a, b) for a in range(1, 21) for b in range(1, 21)]
     Random(seed).shuffle(pairs)
@@ -657,6 +670,7 @@ class QuestionGenerator:
         seed: int | None = None,
         avoid_problems: tuple[dict, ...] = (),
         existing_problem_signatures: frozenset[str] = frozenset(),
+        verified_templates: tuple[VerifiedStandardTemplate, ...] = (),
     ) -> GeneratedCandidate:
         if not 1 <= attempt <= 1 + self.settings.max_corrective_retries:
             raise ValueError("Generation attempt limit exceeded")
@@ -736,18 +750,35 @@ class QuestionGenerator:
         )
         effective_seed = (seed if seed is not None else self.settings.seed) + attempt - 1
 
-        result = self.provider.generate(
-            GenerationRequest(
-                system_prompt=system_prompt,
-                user_prompt=json.dumps(context, ensure_ascii=False),
-                response_schema=response_schema,
-                temperature=self.settings.temperature,
-                max_output_tokens=self.settings.max_output_tokens,
-                seed=effective_seed,
+        started = monotonic()
+        fallback_reason = None
+        try:
+            result = self.provider.generate(
+                GenerationRequest(
+                    system_prompt=system_prompt,
+                    user_prompt=json.dumps(context, ensure_ascii=False),
+                    response_schema=response_schema,
+                    temperature=self.settings.temperature,
+                    max_output_tokens=self.settings.max_output_tokens,
+                    seed=effective_seed,
+                )
             )
-        )
+            proposal = result.output
+            if standard_catalogue and not isinstance(proposal, StandardNumericParameters):
+                raise LLMOutputError("Invalid standard numeric parameter schema")
 
-        proposal = result.output
+        except LLMProviderError as error:
+            # Only a standard numeric form already verified in this exact
+            # curriculum revision/objective/skill may be used without a model.
+            if not standard_catalogue or not verified_templates:
+                raise
+            result = None
+            proposal = None
+            fallback_reason = (
+                "invalid_model_output" if isinstance(error, LLMOutputError)
+                else "provider_unavailable"
+            )
+
         model_answer = None
 
         if (
@@ -762,31 +793,66 @@ class QuestionGenerator:
 
         catalogue_metadata = {}
         if standard_catalogue:
-            if not isinstance(proposal, StandardNumericParameters):
-                raise LLMOutputError("Invalid standard numeric parameter schema")
-
-            model_parameters = proposal
             signatures = excluded_problem_signatures(
                 avoid_problems, existing_problem_signatures
             )
             # These references are frozen, authorized objective context, not
             # a claim that the generated mathematical values occur in the source.
-            selected_parameters, proposal = select_unused_standard_problem(
-                model_parameters,
-                snapshot.skill_code,
-                tuple(aliases)[:32],
-                signatures,
-                effective_seed,
-            )
-            catalogue_metadata = {
-                "generation_strategy": "constrained_standard_numeric",
+            source_aliases = tuple(aliases)[:32]
+            if fallback_reason is not None:
+                random = Random(effective_seed)
+                for template in verified_templates:
+                    if type(template.variant) is not int or not 1 <= template.variant <= 4:
+                        continue
+                    parameters = StandardNumericParameters(
+                        magnitude_a=random.randint(1, 20),
+                        magnitude_b=random.randint(1, 20),
+                        variant=template.variant,
+                    )
+                    try:
+                        selected_parameters, proposal = select_unused_standard_problem(
+                            parameters, snapshot.skill_code, source_aliases,
+                            signatures, effective_seed, allow_compatible_forms=False,
+                        )
+                    except StandardProblemExhaustedError:
+                        continue
+                    catalogue_metadata = {
+                        "generation_strategy": "verified_standard_template_fallback",
+                        "fallback_reason": fallback_reason,
+                        "fallback_reference_item_id": str(template.item_id),
+                        "requested_model": self.settings.model,
+                        "model_parameters": None,
+                        "novelty_adjusted": selected_parameters != parameters,
+                    }
+                    break
+                else:
+                    if fallback_reason == "provider_unavailable":
+                        raise LLMProviderError(
+                            "Provider unavailable and no unused previously verified form"
+                        )
+                    raise StandardProblemExhaustedError(
+                        "No unused problem in previously verified standard forms"
+                    )
+            else:
+                if not isinstance(proposal, StandardNumericParameters):
+                    raise LLMOutputError("Invalid standard numeric parameter schema")
+                model_parameters = proposal
+                selected_parameters, proposal = select_unused_standard_problem(
+                    model_parameters, snapshot.skill_code, source_aliases,
+                    signatures, effective_seed,
+                )
+                catalogue_metadata = {
+                    "generation_strategy": "constrained_standard_numeric",
+                    "model_parameters": model_parameters.model_dump(mode="json"),
+                    "novelty_adjusted": selected_parameters != model_parameters,
+                }
+
+            catalogue_metadata.update({
                 "template_variant": selected_parameters.variant,
                 "source_selection_method": "approved_objective_context",
-                "model_parameters": model_parameters.model_dump(mode="json"),
                 "selected_parameters": selected_parameters.model_dump(mode="json"),
-                "novelty_adjusted": selected_parameters != model_parameters,
                 "excluded_signature_count": len(signatures),
-            }
+            })
         elif standard_fraction:
             if not isinstance(proposal, response_schema):
                 raise LLMOutputError("Invalid fraction proposal schema")
@@ -848,8 +914,8 @@ class QuestionGenerator:
         return GeneratedCandidate(
             draft=draft,
             metadata={
-                "provider": "ollama",
-                "model": result.model,
+                "provider": "ollama" if result is not None else "deterministic_template",
+                "model": result.model if result is not None else None,
                 "prompt_version": (
                     STANDARD_NUMERIC_PROMPT_VERSION
                     if standard_catalogue
@@ -861,10 +927,10 @@ class QuestionGenerator:
                 "excluded_problem_count": len(avoid_problems),
                 "attempt": attempt,
                 "seed": effective_seed,
-                "temperature": self.settings.temperature,
-                "input_tokens": result.input_tokens,
-                "output_tokens": result.output_tokens,
-                "elapsed_seconds": result.elapsed_seconds,
+                "temperature": self.settings.temperature if result is not None else None,
+                "input_tokens": result.input_tokens if result is not None else None,
+                "output_tokens": result.output_tokens if result is not None else None,
+                "elapsed_seconds": result.elapsed_seconds if result is not None else monotonic() - started,
                 "target_concept": proposal.target_concept,
                 "grounding_mode": (
                     "source_excerpts" if selected_excerpts else "published_objective"

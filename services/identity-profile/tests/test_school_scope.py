@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.database.base import Base
 from app.main import create_app
-from app.models.account import Account
+from app.models.account import Account, AccountStatus
 from app.models.learner import Learner
-from app.models.learner_access import LearnerAccess, LearnerRole
+from app.models.learner_access import LearnerAccess, LearnerAccessStatus, LearnerRole
 from app.models.learning_context import LearningContext, LearningContextType
 from app.models.outbox_event import OutboxEvent
 from app.models.school import School, SchoolMembership, SchoolRole
@@ -20,6 +20,7 @@ from app.schemas.events import EventType
 from app.schemas.learning_context import LearningContextUpdate
 from app.schemas.school import SchoolLearnerCreate
 from app.services.learner import get_learner
+from app.services.persona import list_account_personas
 from app.services.learning_context import (
     create_learning_context,
     get_learning_context,
@@ -41,6 +42,11 @@ from app.services.school_management import (
     list_school_learners,
     remove_class_enrollment,
     revoke_school_teacher,
+)
+from app.services.school_parent_access import (
+    grant_school_parent_access,
+    list_school_parent_access,
+    revoke_school_parent_access,
 )
 from scripts.seed_school_demo import seed_demo
 
@@ -401,3 +407,147 @@ def test_class_context_access_revoked_on_unenrollment(session, demo):
             session, teacher, school.school_id, assigned.class_id, learner.learner_id, TEACHER
         )
     assert session.get(LearningContext, context_id) is not None
+
+
+def test_existing_learner_parent_grant_revoke_and_relink(session, demo):
+    school, _, admin, _, student, _, _, _, learner = demo
+    parent = Account(identity_provider_issuer="test", identity_provider_subject="parent-new")
+    session.add(parent)
+    session.flush()
+    student_access = LearnerAccess(
+        account_id=student.account_id, learner_id=learner.learner_id, role=LearnerRole.STUDENT,
+    )
+    session.add(student_access)
+    session.commit()
+    context = create_learning_context(
+        session, student, learner.learner_id, "Personal", LearningContextType.SELF_DIRECTED,
+    )
+    learner_id, school_id, parent_id, context_id = (
+        learner.learner_id, school.school_id, parent.account_id, context.context_id,
+    )
+    assert get_learner(session, parent, learner_id) is None
+
+    link = grant_school_parent_access(session, admin, school_id, learner_id, parent_id)
+    link_id = link.learner_access_id
+    assert grant_school_parent_access(session, admin, school_id, learner_id, parent_id).learner_access_id == link_id
+    assert get_learner(session, parent, learner_id) is not None
+    unrelated = Learner(display_name="Unrelated learner", timezone="UTC", preferred_language="en")
+    session.add(unrelated)
+    session.flush()
+    assert get_learner(session, parent, unrelated.learner_id) is None
+    assert get_learning_context(session, parent, learner_id, context_id) is not None
+    assert any(persona.role == "parent" for persona in list_account_personas(session, parent))
+    # Management does not itself establish a personal learning relationship.
+    assert get_learner(session, admin, learner_id) is None
+    assert len(list_school_parent_access(session, admin, school_id, learner_id)) == 1
+
+    for _ in range(2):
+        revoke_school_parent_access(session, admin, school_id, learner_id, parent_id)
+    assert get_learner(session, parent, learner_id) is None
+    assert get_learning_context(session, parent, learner_id, context_id) is None
+    assert all(persona.role != "parent" for persona in list_account_personas(session, parent))
+    relationship = list_school_parent_access(session, admin, school_id, learner_id)[0]
+    assert relationship.status == LearnerAccessStatus.REVOKED
+    assert relationship.learner_access_id == link_id
+    assert student_access.status == LearnerAccessStatus.ACTIVE
+    assert session.get(LearningContext, context_id) is not None
+    assert session.get(Learner, learner_id) is not None
+
+    relinked = grant_school_parent_access(session, admin, school_id, learner_id, parent_id)
+    assert relinked.status == LearnerAccessStatus.ACTIVE
+    assert relinked.learner_access_id == link_id
+
+
+def test_parent_access_requires_authorized_administrator_and_local_roster(session, demo):
+    school, other_school, admin, teacher, outsider, _, _, _, learner = demo
+    session.add(SchoolMembership(
+        account_id=outsider.account_id, school_id=other_school.school_id, role=ADMIN,
+    ))
+    session.commit()
+    learner_id = learner.learner_id
+
+    for actor, school_id in (
+        (teacher, school.school_id),
+        (outsider, school.school_id),
+        (outsider, other_school.school_id),
+        (admin, other_school.school_id),
+    ):
+        with pytest.raises(LookupError):
+            list_school_parent_access(session, actor, school_id, learner_id)
+        with pytest.raises(LookupError):
+            grant_school_parent_access(session, actor, school_id, learner_id, teacher.account_id)
+        with pytest.raises(LookupError):
+            revoke_school_parent_access(session, actor, school_id, learner_id, teacher.account_id)
+
+    with pytest.raises(LookupError, match="active roster"):
+        grant_school_parent_access(session, admin, school.school_id, uuid4(), teacher.account_id)
+    with pytest.raises(LookupError, match="not initialized"):
+        grant_school_parent_access(session, admin, school.school_id, learner_id, uuid4())
+    with pytest.raises(LookupError, match="different administrator"):
+        grant_school_parent_access(session, admin, school.school_id, learner_id, admin.account_id)
+    teacher.status = AccountStatus.SUSPENDED
+    session.commit()
+    with pytest.raises(LookupError, match="not initialized or active"):
+        grant_school_parent_access(session, admin, school.school_id, learner_id, teacher.account_id)
+    assert list_school_parent_access(session, admin, school.school_id, learner_id) == []
+
+
+def test_parent_access_management_denied_after_unenrollment(session, demo):
+    school, _, admin, teacher, _, _, _, classes, learner = demo
+    learner_id = learner.learner_id
+    grant_school_parent_access(session, admin, school.school_id, learner_id, teacher.account_id)
+    remove_class_enrollment(session, admin, school.school_id, classes[0].class_id, learner_id)
+
+    with pytest.raises(LookupError):
+        list_school_parent_access(session, admin, school.school_id, learner_id)
+    with pytest.raises(LookupError):
+        revoke_school_parent_access(session, admin, school.school_id, learner_id, teacher.account_id)
+    assert get_learner(session, teacher, learner_id) is not None
+
+
+def test_multi_institution_learner_cannot_have_global_parent_access_changed(session, demo):
+    school, _, admin, teacher, _, _, _, classes, learner = demo
+    foreign_class = classes[2]
+    learner_id = learner.learner_id
+    session.add(ClassEnrollment(class_id=foreign_class.class_id, learner_id=learner_id))
+    session.commit()
+
+    with pytest.raises(LookupError, match="cannot be managed"):
+        list_school_parent_access(session, admin, school.school_id, learner_id)
+    with pytest.raises(LookupError, match="cannot be managed"):
+        grant_school_parent_access(session, admin, school.school_id, learner_id, teacher.account_id)
+    with pytest.raises(LookupError, match="cannot be managed"):
+        revoke_school_parent_access(session, admin, school.school_id, learner_id, teacher.account_id)
+
+
+def test_prior_foreign_school_context_blocks_global_parent_change(session, demo):
+    school, _, admin, teacher, _, _, _, classes, learner = demo
+    session.add(LearningContext(
+        learner_id=learner.learner_id, school_class_id=classes[2].class_id,
+        display_name="Prior school", context_type=LearningContextType.SCHOOL,
+    ))
+    session.commit()
+    with pytest.raises(LookupError, match="cannot be managed"):
+        grant_school_parent_access(session, admin, school.school_id, learner.learner_id, teacher.account_id)
+
+
+def test_parent_revocation_does_not_revoke_student_role(session, demo):
+    school, _, admin, _, student, _, _, _, learner = demo
+    session.add(LearnerAccess(
+        account_id=student.account_id, learner_id=learner.learner_id, role=LearnerRole.STUDENT,
+    ))
+    session.commit()
+    grant_school_parent_access(session, admin, school.school_id, learner.learner_id, student.account_id)
+    revoke_school_parent_access(session, admin, school.school_id, learner.learner_id, student.account_id)
+    assert get_learner(session, student, learner.learner_id) is not None
+    roles = [persona.role for persona in list_account_personas(session, student)]
+    assert "student" in roles
+    assert "parent" not in roles
+
+
+def test_parent_management_endpoints_require_authentication():
+    path = f"/api/v1/schools/{uuid4()}/learners/{uuid4()}/parents"
+    with TestClient(create_app()) as client:
+        assert client.get(path).status_code == 401
+        assert client.put(f"{path}/{uuid4()}").status_code == 401
+        assert client.delete(f"{path}/{uuid4()}").status_code == 401

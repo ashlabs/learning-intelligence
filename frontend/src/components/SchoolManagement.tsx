@@ -7,6 +7,7 @@ import {
   revokeSchoolTeacher,
 } from '../services/api'
 import type { ClassLearner, SchoolStaff } from '../services/api'
+import { ParentAccessManagement } from './ParentAccessManagement'
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to complete request'
@@ -211,6 +212,7 @@ export function LearnerEnrollmentManagement({
           </button>
         </form>
       </details>
+      <ParentAccessManagement schoolId={schoolId} roster={roster} />
       {actionError && <p className="error-message" role="alert">{actionError}</p>}
     </article>
   )

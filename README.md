@@ -19,7 +19,13 @@ The MVP targets middle-school mathematics. It was evaluated with two published c
 - Recommend subsequent practice, difficulty adjustments, reassessment, or tutoring within bounded policies. Request new verified items when appropriate and fail safely when generation is unavailable.
 - Browse curricula, practice, track progress, and revisit prior practice through a responsive learner-facing application.
 
-Curriculum publication and setup operations are supported by the authenticated APIs. The frontend prioritizes the learner practice experience.
+The evaluated MVP used authenticated APIs for curriculum publication and setup, with a learner-focused frontend. The school-demo refinement adds role-specific school management, curriculum authoring and assignment, learner diagnostics and progress, educator and parent views, and demo feedback.
+
+## School demonstration
+
+See the [School demo runbook](docs/school-demo-readiness.md) and [synthetic Grade 7 syllabus](docs/demo/synthetic-grade-7-mathematics.txt) for preparation, persona walkthroughs and focused validation. Use fictional identities and synthetic data only.
+
+The demonstration refinement is separate from the academic submission baseline (`main`, commit `4357bfc`). The evaluation results below describe the previously evaluated capstone implementation, not a new school trial or proof of educational effectiveness.
 
 ## Integrated architecture
 

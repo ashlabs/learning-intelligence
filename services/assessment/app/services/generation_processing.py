@@ -16,9 +16,11 @@ from app.schemas.question_generation import QuestionGenerationSnapshot
 from app.services.item_admission import create_item_draft, verify_item_draft
 from app.services.question_generation import (
     SKILL_POLICIES,
+    STANDARD_NUMERIC_PROMPT_VERSION,
     STANDARD_NUMERIC_VARIANTS,
     QuestionGenerator,
     StandardProblemExhaustedError,
+    VerifiedStandardTemplate,
 )
 
 
@@ -136,6 +138,7 @@ def process_next_generation(
     # Keep the prompt inventory small, but compare constrained numeric problems
     # against every existing validated or retired signature in the same scope.
     existing_problem_signatures = frozenset()
+    verified_templates: list[VerifiedStandardTemplate] = []
     if (
         request.question_type.value == "numeric"
         and request.difficulty.value == "standard"
@@ -154,6 +157,35 @@ def process_next_generation(
             ).all()
             if signature is not None
         )
+
+        # Reuse only a model-selected form already independently verified
+        # for the identical revision, objective, skill and response format.
+        # Retired items and fallback-generated items cannot seed this list.
+        template_rows = session.execute(
+            select(AssessmentItem.item_id, AssessmentItem.generation_metadata)
+            .where(
+                AssessmentItem.curriculum_id == request.curriculum_id,
+                AssessmentItem.curriculum_revision == request.curriculum_revision,
+                AssessmentItem.objective_id == request.objective_id,
+                AssessmentItem.skill_id == request.skill_id,
+                AssessmentItem.difficulty == request.difficulty,
+                AssessmentItem.question_type == request.question_type,
+                AssessmentItem.origin == ItemOrigin.AI_GENERATED,
+                AssessmentItem.status == ItemStatus.VALIDATED,
+                AssessmentItem.generation_metadata["generation_strategy"].as_string()
+                == "constrained_standard_numeric",
+                AssessmentItem.generation_metadata["prompt_version"].as_string()
+                == STANDARD_NUMERIC_PROMPT_VERSION,
+            )
+            .order_by(AssessmentItem.created_at.desc(), AssessmentItem.item_id.desc())
+            .limit(32)
+        )
+        seen_variants = set()
+        for item_id, metadata in template_rows:
+            variant = (metadata or {}).get("template_variant")
+            if type(variant) is int and 1 <= variant <= 4 and variant not in seen_variants:
+                verified_templates.append(VerifiedStandardTemplate(item_id, variant))
+                seen_variants.add(variant)
 
     # No transaction or database lock remains open during inference.
     session.commit()
@@ -197,6 +229,7 @@ def process_next_generation(
                 seed=seed,
                 avoid_problems=tuple(avoid_problems),
                 existing_problem_signatures=existing_problem_signatures,
+                verified_templates=tuple(verified_templates),
             )
 
         except StandardProblemExhaustedError as error:

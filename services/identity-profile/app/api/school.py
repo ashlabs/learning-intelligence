@@ -10,6 +10,7 @@ from app.api.dependencies import get_active_account
 from app.database.dependencies import get_database_session
 from app.models.account import Account
 from app.models.school import SchoolRole
+from app.schemas.learner_access import LearnerAccessResponse
 from app.schemas.learning_context import LearningContextResponse
 from app.schemas.school import (
     ClassLearnerResponse,
@@ -33,6 +34,11 @@ from app.services.school_management import (
     list_school_learners,
     remove_class_enrollment,
     revoke_school_teacher,
+)
+from app.services.school_parent_access import (
+    grant_school_parent_access,
+    list_school_parent_access,
+    revoke_school_parent_access,
 )
 
 router = APIRouter(prefix="/api/v1/schools", tags=["Schools"])
@@ -210,5 +216,41 @@ def ensure_class_context(
         return resolve_class_context(
             session, account, school_id, class_id, learner_id, role, create=True
         )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.get("/{school_id}/learners/{learner_id}/parents", response_model=list[LearnerAccessResponse])
+def retrieve_parents(
+    school_id: UUID, learner_id: UUID, account: CurrentAccount, session: DatabaseSession,
+):
+    try:
+        return list_school_parent_access(session, account, school_id, learner_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.put(
+    "/{school_id}/learners/{learner_id}/parents/{parent_account_id}",
+    response_model=LearnerAccessResponse,
+)
+def link_parent(
+    school_id: UUID, learner_id: UUID, parent_account_id: UUID,
+    account: CurrentAccount, session: DatabaseSession,
+):
+    try:
+        return grant_school_parent_access(session, account, school_id, learner_id, parent_account_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.delete("/{school_id}/learners/{learner_id}/parents/{parent_account_id}", status_code=204)
+def unlink_parent(
+    school_id: UUID, learner_id: UUID, parent_account_id: UUID,
+    account: CurrentAccount, session: DatabaseSession,
+):
+    try:
+        revoke_school_parent_access(session, account, school_id, learner_id, parent_account_id)
+        return Response(status_code=204)
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

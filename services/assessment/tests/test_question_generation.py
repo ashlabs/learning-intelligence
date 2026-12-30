@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app.core.config import AssessmentGenerationSettings
 from app.integrations.curriculum_grounding import GroundingExcerpt
-from app.llm.provider import GenerationResult, LLMOutputError
+from app.llm.provider import GenerationResult, LLMOutputError, LLMProviderError
 from app.models.assessment_item import ItemDifficulty, ItemQuestionType
 from app.schemas.assessment_item import SourceSegmentReference
 from app.schemas.question_generation import (
@@ -28,6 +28,7 @@ from app.services.math_verification import MathVerificationEngine
 from app.services.question_generation import (
     QuestionGenerator,
     StandardProblemExhaustedError,
+    VerifiedStandardTemplate,
     STANDARD_NUMERIC_VARIANTS,
     excluded_problem_signatures,
     normalize_fraction_proposal,
@@ -507,3 +508,91 @@ def test_exhausted_conversion_form_does_not_switch_to_unrequested_format():
     excluded = _all_signatures("MATH-001", (1, 3))
     with pytest.raises(StandardProblemExhaustedError, match="No unused standard problem"):
         select_unused_standard_problem(parameters, "MATH-001", (), excluded, seed=42)
+
+
+@pytest.mark.parametrize("skill_code", sorted(STANDARD_NUMERIC_VARIANTS))
+@pytest.mark.parametrize("failure, reason", [
+    (LLMProviderError, "provider_unavailable"),
+    (LLMOutputError, "invalid_model_output"),
+])
+def test_verified_standard_template_recovers_with_fresh_verified_question(
+    snapshot, skill_code, failure, reason,
+):
+    snapshot = snapshot.model_copy(update={
+        "skill_code": skill_code,
+        "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+    })
+    prior = VerifiedStandardTemplate(uuid4(), 2)
+    service, provider = generator()
+    provider.generate.side_effect = failure("Test generation failure")
+    parameters = StandardNumericParameters(magnitude_a=7, magnitude_b=9, variant=2)
+    existing = normalize_standard_numeric_parameters(
+        parameters, skill_code, "Previous", (),
+    ).candidate.problem
+    exclusions = frozenset({math_problem_signature(existing)})
+
+    result = service.propose(
+        snapshot, attempt=1, seed=42, verified_templates=(prior,),
+        existing_problem_signatures=exclusions,
+    )
+
+    provider.generate.assert_called_once()
+    assert result.metadata["provider"] == "deterministic_template"
+    assert result.metadata["model"] is None
+    assert result.metadata["fallback_reason"] == reason
+    assert result.metadata["fallback_reference_item_id"] == str(prior.item_id)
+    assert result.metadata["generation_strategy"] == "verified_standard_template_fallback"
+    assert result.metadata["selected_parameters"]["variant"] == prior.variant
+    assert math_problem_signature(result.draft.candidate.problem) not in exclusions
+    assert result.draft.source_references == tuple(excerpt.reference for excerpt in snapshot.excerpts)
+    assert classify_math_difficulty(result.draft.candidate, skill_code) == ItemDifficulty.STANDARD
+    assert MathVerificationEngine().verify_item(result.draft.candidate).status == "validated"
+
+
+def test_no_verified_template_fails_closed(snapshot):
+    snapshot = snapshot.model_copy(update={
+        "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+    })
+    service, provider = generator()
+    provider.generate.side_effect = LLMProviderError("Offline")
+    with pytest.raises(LLMProviderError, match="Offline"):
+        service.propose(snapshot, attempt=1)
+
+
+def test_verified_standard_template_cannot_change_requested_difficulty(snapshot):
+    service, provider = generator()
+    provider.generate.side_effect = LLMProviderError("Offline")
+    with pytest.raises(LLMProviderError, match="Offline"):
+        service.propose(snapshot, attempt=1, verified_templates=(VerifiedStandardTemplate(uuid4(), 1),))
+
+
+def test_exhausted_verified_form_does_not_switch_to_unverified_forms(snapshot):
+    snapshot = snapshot.model_copy(update={
+        "skill_code": "MATH-001",
+        "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+    })
+    service, provider = generator()
+    provider.generate.side_effect = LLMOutputError("Invalid")
+    excluded = _all_signatures("MATH-001", (1,))
+    with pytest.raises(StandardProblemExhaustedError, match="previously verified standard forms"):
+        service.propose(
+            snapshot, attempt=1, seed=42,
+            verified_templates=(VerifiedStandardTemplate(uuid4(), 1),),
+            existing_problem_signatures=excluded,
+        )
+
+
+def test_exhausted_fallback_during_provider_outage_is_fatal(snapshot):
+    snapshot = snapshot.model_copy(update={
+        "skill_code": "MATH-001",
+        "request": snapshot.request.model_copy(update={"difficulty": ItemDifficulty.STANDARD}),
+    })
+    service, provider = generator()
+    provider.generate.side_effect = LLMProviderError("Offline")
+    excluded = _all_signatures("MATH-001", (1,))
+    with pytest.raises(LLMProviderError, match="Provider unavailable and no unused"):
+        service.propose(
+            snapshot, attempt=1, seed=42,
+            verified_templates=(VerifiedStandardTemplate(uuid4(), 1),),
+            existing_problem_signatures=excluded,
+        )

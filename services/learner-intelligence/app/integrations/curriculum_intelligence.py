@@ -1,11 +1,13 @@
 """Authorized integration with Curriculum Intelligence."""
 
+from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx2
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import CurriculumIntelligenceSettings
+from app.integrations.identity_profile import SchoolProgressScope
 
 
 class CurriculumIntegrationError(Exception):
@@ -65,12 +67,21 @@ def resolve_associated_curriculum(
     learner_id: UUID,
     context_id: UUID,
     association_id: UUID,
+    *,
+    school_scope: SchoolProgressScope | None = None,
 ) -> AssociatedCurriculum:
     url = (
         f"{settings.base_url.rstrip('/')}/api/v1"
         f"/learners/{learner_id}/contexts/{context_id}"
         f"/curriculum-associations/{association_id}/published"
     )
+
+    if school_scope is not None:
+        url += "?" + urlencode({
+            "school_id": str(school_scope.school_id),
+            "class_id": str(school_scope.class_id),
+            "role": school_scope.role,
+        })
 
     try:
         response = httpx2.get(

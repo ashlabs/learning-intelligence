@@ -1,0 +1,41 @@
+Grade 7 Mathematics — Synthetic Demonstration Syllabus
+
+Subject: Mathematics
+Level: Grade 7
+Purpose: Practice with numbers, expressions, equations and measurement.
+
+Unit 1: Signed Numbers
+Topic 1.1: Addition and Subtraction of Integers
+Learning objective: Add and subtract positive and negative integers.
+Success criteria: Apply sign rules and calculate the correct result of integer addition and subtraction.
+
+Topic 1.2: Multiplication and Division of Integers
+Learning objective: Multiply and divide signed integers, with nonzero divisors and integer quotients.
+Success criteria: Determine the sign and magnitude of the product or quotient.
+
+Unit 2: Rational Numbers
+Topic 2.1: Fractions, Decimals and Percents
+Learning objective: Convert equivalent fractions, terminating decimals and percentages.
+Success criteria: Express the same quantity accurately in each representation.
+
+Topic 2.2: Addition and Subtraction of Fractions
+Learning objective: Add and subtract fractions with common or different denominators.
+Success criteria: Use a common denominator when necessary and simplify the result.
+
+Topic 2.3: Multiplication and Division of Fractions
+Learning objective: Multiply and divide fractions.
+Success criteria: Apply the correct operation, avoid zero divisors and simplify the result.
+
+Unit 3: Expressions and Equations
+Topic 3.1: Order of Operations
+Learning objective: Evaluate numerical expressions using the conventional order of operations.
+Success criteria: Evaluate parentheses first and apply the precedence of multiplication, division, addition and subtraction correctly.
+
+Topic 3.2: One-Step and Two-Step Equations
+Learning objective: Solve linear equations requiring one or two operations to isolate an unknown.
+Success criteria: Apply inverse operations and check the solution by substitution.
+
+Unit 4: Measurement
+Topic 4.1: Unit Conversion
+Learning objective: Convert quantities between compatible measurement units using conversion factors.
+Success criteria: Apply the appropriate conversion factor and express the result in the requested unit.

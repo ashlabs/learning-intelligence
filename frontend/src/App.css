@@ -1622,3 +1622,58 @@ button:disabled {
 .study-launch {
   margin: 6px 0 10px;
 }
+
+.class-progress-summary {
+  margin: 18px 0;
+}
+
+.class-progress-summary .school-stat {
+  padding: 14px;
+  border: 1px solid #d3dfd5;
+  background: #f8faf8;
+  border-radius: 8px;
+}
+
+.class-progress-bar {
+  width: 100%;
+  height: 10px;
+  accent-color: #398065;
+}
+
+.class-progress-table-wrap {
+  overflow-x: auto;
+}
+
+.class-progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.class-progress-table th,
+.class-progress-table td {
+  padding: 12px;
+  vertical-align: top;
+  border-bottom: 1px solid #dedfd8;
+}
+
+.class-progress-table th {
+  background: #f1f5f1;
+}
+
+.class-progress-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.class-check-in {
+  color: #8a541a;
+}
+
+.class-unit-progress {
+  margin: 20px 0;
+}
+
+.class-unit-progress .curriculum-goal {
+  margin: 14px 0;
+}

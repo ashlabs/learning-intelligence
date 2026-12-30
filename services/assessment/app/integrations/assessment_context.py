@@ -1,6 +1,7 @@
 """Resolve the authorized learner assessment scope."""
 
 from dataclasses import dataclass
+from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx2
@@ -20,8 +21,10 @@ from app.integrations.identity_profile import (
     IdentityProfileUnavailableError,
     LearnerContextAccessDeniedError,
     LearnerContextNotFoundError,
+    SchoolCheckScope,
     require_student_access,
     resolve_learner_context,
+    resolve_school_learner_context,
 )
 from app.schemas.assessment_presentation import AssessmentPresentationRequest
 from app.services.item_admission import ResolvedAssessmentScope
@@ -55,16 +58,21 @@ def resolve_associated_curriculum(
     association_id: UUID,
     *,
     student_account_id: UUID | None = None,
+    school_scope: SchoolCheckScope | None = None,
 ) -> AssociatedCurriculum:
     """Authorize an active learner and associated published curriculum."""
 
     try:
-        context = resolve_learner_context(
-            access_token,
-            IdentityProfileSettings(),
-            learner_id,
-            context_id,
-        )
+        if school_scope is not None:
+            if student_account_id is not None:
+                raise CurriculumIntegrationError(403, "Staff cannot participate as a student")
+            context = resolve_school_learner_context(
+                access_token, IdentityProfileSettings(), learner_id, context_id, school_scope,
+            )
+        else:
+            context = resolve_learner_context(
+                access_token, IdentityProfileSettings(), learner_id, context_id,
+            )
 
         if student_account_id is not None:
             require_student_access(
@@ -93,6 +101,13 @@ def resolve_associated_curriculum(
         f"/learners/{learner_id}/contexts/{context_id}"
         f"/curriculum-associations/{association_id}/published"
     )
+
+    if school_scope is not None:
+        url += "?" + urlencode({
+            "school_id": str(school_scope.school_id),
+            "class_id": str(school_scope.class_id),
+            "role": school_scope.role,
+        })
 
     try:
         response = httpx2.get(

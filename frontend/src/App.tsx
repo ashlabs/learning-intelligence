@@ -7,6 +7,7 @@ import MyLearning from './components/MyLearning'
 import QuestionBank from './components/QuestionBank'
 import SchoolDashboard from './components/SchoolDashboard'
 import CurriculumManager from './components/CurriculumManager'
+import { DemoFeedback } from './components/DemoFeedback'
 
 export type AppState =
   | { status: 'loading' }
@@ -139,6 +140,7 @@ export default function App({ state }: { state: AppState }) {
                     ? <SchoolDashboard key={personaKey(activePersona)} persona={activePersona} />
                     : <p className="empty-state">No learning or school role is assigned to this account.</p>
             )}
+            {activePersona && !showQuestions && !showCurricula && <DemoFeedback key={personaKey(activePersona)} perspective={activePersona.role} />}
           </>
         )}
 

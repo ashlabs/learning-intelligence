@@ -12,9 +12,11 @@ import type {
 } from '../services/api'
 import { PracticeHistory } from './PracticeHistory'
 import { StudyPanel } from './StudyPanel'
+import { AssignedChecks } from './AssignedChecks'
+import { assignedCheckPlan } from '../services/assignedChecks'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { buildDiagnosticPlan } from '../services/diagnostic'
-import type { PracticeHistoryEntry } from '../services/assessment'
+import type { AssignedCheck, PracticeHistoryEntry } from '../services/assessment'
 import { PracticePanel } from './PracticePanel'
 import type { PracticeTarget } from './PracticePanel'
 
@@ -38,7 +40,7 @@ function SkillProgress({
 }: {
   mapping: MappedSkillProgress
   alignment: 'Direct' | 'Partial'
-  onPractice: () => void
+  onPractice?: () => void
 }) {
   const state = mapping.state
   const reached = Boolean(state?.criterion_attained_at)
@@ -62,9 +64,11 @@ function SkillProgress({
         max={PRACTICE_GOAL}
         aria-label={alignment === 'Partial' ? 'Related skill practice goal' : 'Skill practice goal'}
       />
-      <button className="secondary-button practice-launch" onClick={onPractice}>
-        {reached ? 'Practice again' : started ? 'Continue practice' : 'Start practice'}
-      </button>
+      {onPractice && (
+        <button className="secondary-button practice-launch" onClick={onPractice}>
+          {reached ? 'Practice again' : started ? 'Continue practice' : 'Start practice'}
+        </button>
+      )}
     </div>
   )
 }
@@ -120,6 +124,7 @@ function CurriculumUnitsView({
   const [refresh, setRefresh] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [diagnosticOpen, setDiagnosticOpen] = useState(false)
+  const [assignedCheck, setAssignedCheck] = useState<AssignedCheck | null>(null)
   const [study, setStudy] = useState<{
     objectiveId: string
     preferredSkillId?: string
@@ -260,15 +265,17 @@ function CurriculumUnitsView({
     )
   }
 
-  const diagnosticPlan = progress ? buildDiagnosticPlan(progress, published) : null
+  const diagnosticPlan = assignedCheck ? assignedCheckPlan(assignedCheck, revision) : progress ? buildDiagnosticPlan(progress, published) : null
   if (diagnosticOpen && diagnosticPlan) {
     return (
       <DiagnosticPanel
         scope={{ learnerId, contextId, associationId }}
         revision={revision}
         plan={diagnosticPlan}
+        assignedTitle={assignedCheck?.title}
         onBack={() => {
           setDiagnosticOpen(false)
+          setAssignedCheck(null)
           setLoading(true)
           setProgress(null)
           setError(null)
@@ -276,6 +283,7 @@ function CurriculumUnitsView({
         }}
         onPractice={(target) => {
           setDiagnosticOpen(false)
+          setAssignedCheck(null)
           setPractice(target)
         }}
       />
@@ -324,7 +332,7 @@ function CurriculumUnitsView({
       {showHistory && (
         <div className="curriculum-actions">
           <button className="primary-button" disabled={!diagnosticPlan?.targets.length}
-            onClick={() => setDiagnosticOpen(true)}>
+            onClick={() => { setAssignedCheck(null); setDiagnosticOpen(true) }}>
             Take diagnostic assessment
           </button>
           <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
@@ -332,6 +340,9 @@ function CurriculumUnitsView({
           </button>
         </div>
       )}
+
+      {showHistory && <AssignedChecks scope={{ learnerId, contextId, associationId }} revision={revision}
+        onStart={(check) => { setAssignedCheck(check); setDiagnosticOpen(true) }} />}
 
       {progress && (
         <section className="curriculum-progress-overview" aria-label="Curriculum progress">
@@ -449,13 +460,13 @@ function CurriculumUnitsView({
                               key={mapping.mapping_id}
                               mapping={mapping}
                               alignment="Direct"
-                              onPractice={() => setPractice({
+                              onPractice={showHistory ? () => setPractice({
                                 objectiveId: objective.objective_id,
                                 objectiveTitle: objective.title,
                                 skillId: mapping.skill_id,
                                 skillCode: mapping.skill_code,
                                 alignment: 'Direct',
-                              })}
+                              }) : undefined}
                             />
                           ))}
 
@@ -464,13 +475,13 @@ function CurriculumUnitsView({
                               key={mapping.mapping_id}
                               mapping={mapping}
                               alignment="Partial"
-                              onPractice={() => setPractice({
+                              onPractice={showHistory ? () => setPractice({
                                 objectiveId: objective.objective_id,
                                 objectiveTitle: objective.title,
                                 skillId: mapping.skill_id,
                                 skillCode: mapping.skill_code,
                                 alignment: 'Partial',
-                              })}
+                              }) : undefined}
                             />
                           ))}
                         </li>

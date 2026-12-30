@@ -1,5 +1,5 @@
 import { apiRequest } from './api'
-import type { PublishedCurriculum } from './api'
+import type { ClassAssignmentScope, PublishedCurriculum } from './api'
 
 export type OwnedCurriculum = PublishedCurriculum['curriculum']
 
@@ -329,4 +329,51 @@ export function requestPracticeTutoring(
       response,
     },
   )
+}
+
+export interface AssignedCheckTarget {
+  objective_id: string
+  objective_title: string
+  skill_id: string
+  skill_code: string
+  alignment: 'direct' | 'partial'
+  outcome: 'correct' | 'incorrect' | 'unassessed'
+  evidence_pending: boolean
+}
+
+export interface AssignedCheck {
+  check_id: string
+  title: string
+  curriculum_revision: number
+  assigned_at: string
+  closed_at: string | null
+  current_revision: boolean
+  checked: number
+  correct: number
+  targets: AssignedCheckTarget[]
+}
+
+function checkPath(scope: PresentationScope) {
+  return `/api/assessment/v1/learners/${scope.learnerId}/contexts/${scope.contextId}/curriculum-associations/${scope.associationId}`
+}
+
+function schoolCheckQuery(scope: ClassAssignmentScope) {
+  return new URLSearchParams({ school_id: scope.schoolId, class_id: scope.classId, role: scope.role })
+}
+
+export function loadAssignedChecks(scope: PresentationScope) {
+  return apiRequest<AssignedCheck[]>(`${checkPath(scope)}/assigned-checks`)
+}
+
+export function loadSchoolChecks(staff: ClassAssignmentScope, scope: PresentationScope) {
+  return apiRequest<AssignedCheck[]>(`${checkPath(scope)}/school-checks?${schoolCheckQuery(staff)}`)
+}
+
+export function assignSchoolCheck(staff: ClassAssignmentScope, scope: PresentationScope, title: string, revision: number) {
+  return postRequest<AssignedCheck>(`${checkPath(scope)}/school-checks?${schoolCheckQuery(staff)}`,
+    { title, curriculum_revision: revision })
+}
+
+export function closeSchoolCheck(staff: ClassAssignmentScope, scope: PresentationScope, checkId: string) {
+  return postRequest<AssignedCheck>(`${checkPath(scope)}/school-checks/${checkId}/close?${schoolCheckQuery(staff)}`, {})
 }

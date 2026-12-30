@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.assessment_attempt import AssessmentAttempt
 from app.models.assessment_presentation import AssessmentPresentation
 from app.models.assistance_event import AssistanceEvent
+from app.models.assigned_check import AssignedCheck
 from app.models.processed_deletion_event import ProcessedDeletionEvent
 from app.schemas.deletion_event import (
     DeletionRequestEvent,
@@ -60,6 +61,11 @@ def process_deletion_request(
     )
 
     session.flush()
+
+    checks = delete(AssignedCheck).where(AssignedCheck.learner_id == learner_id)
+    if context_id is not None:
+        checks = checks.where(AssignedCheck.context_id == context_id)
+    session.execute(checks)
 
     statement = select(AssessmentPresentation.presentation_id).where(
         AssessmentPresentation.learner_id == learner_id

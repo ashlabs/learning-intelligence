@@ -9,6 +9,7 @@ import {
 } from '../services/api'
 import type { ClassLearner, SchoolClass, SchoolStaff, StaffPersona } from '../services/api'
 import { ClassCurriculumAssignments } from './ClassCurriculumAssignments'
+import { ClassProgressDashboard } from './ClassProgressDashboard'
 import { LearnerEnrollmentManagement, TeacherAccessManagement } from './SchoolManagement'
 
 type LoadState<T> =
@@ -125,6 +126,13 @@ function ClassRoster({
           classId={schoolClass.class_id}
           roster={state.data}
           onChange={refreshRoster}
+        />
+      )}
+
+      {state.status === 'ready' && (
+        <ClassProgressDashboard
+          scope={{ schoolId: persona.school_id, classId: schoolClass.class_id, role: persona.role }}
+          learners={state.data}
         />
       )}
 

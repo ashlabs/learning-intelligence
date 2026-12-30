@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadCurriculumProgress, loadLearnerSkills } from '../services/api'
 import { loadCanonicalSkills } from '../services/curriculum'
+import { parentRecommendations } from '../services/parentRecommendations'
 import { buildSharedSkillProfile, verifyCurriculumProgressScope } from '../services/sharedSkillProfile'
 import type {
   CurriculumSkillScope,
@@ -44,7 +45,7 @@ async function loadProfile(
   }
 }
 
-function SkillCard({ skill, incomplete }: { skill: SharedSkill; incomplete: boolean }) {
+function SkillCard({ skill, incomplete, parent }: { skill: SharedSkill; incomplete: boolean; parent: boolean }) {
   const state = skill.state
   const reached = Boolean(state?.criterion_attained_at)
   const started = Boolean(state?.total_evidence_count)
@@ -100,7 +101,8 @@ function SkillCard({ skill, incomplete }: { skill: SharedSkill; incomplete: bool
         <p className="progress-note">
           {incomplete
             ? 'No alignment in curricula loaded so far.'
-            : 'No alignment in your current active curricula. Existing evidence is retained.'}
+            : parent ? 'No alignment in current active curricula. Existing evidence is retained.'
+              : 'No alignment in your current active curricula. Existing evidence is retained.'}
         </p>
       )}
     </article>
@@ -111,10 +113,12 @@ export function SharedSkillProfile({
   learnerId,
   scopes,
   coverageIncomplete,
+  viewer = 'learner',
 }: {
   learnerId: string
   scopes: CurriculumSkillScope[]
   coverageIncomplete: boolean
+  viewer?: 'learner' | 'parent'
 }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [refresh, setRefresh] = useState(0)
@@ -133,7 +137,13 @@ export function SharedSkillProfile({
 
   return (
     <section className="curriculum-panel shared-skill-profile" aria-label="Shared skill progress">
-      <h2>My shared skills</h2>
+      <div className="learner-progress-heading">
+        <h2>{viewer === 'parent' ? 'Unified skill progress' : 'My shared skills'}</h2>
+        {viewer === 'parent' && <button className="secondary-button" disabled={state.status === 'loading'} onClick={() => {
+          setState({ status: 'loading' })
+          setRefresh((previous) => previous + 1)
+        }}>Refresh progress</button>}
+      </div>
       {state.status === 'loading' && <p role="status">Loading skill progress…</p>}
       {state.status === 'error' && (
         <>
@@ -147,8 +157,8 @@ export function SharedSkillProfile({
       {state.status === 'ready' && (
         <>
           <p className="progress-note">
-            Your skill goals and evidence are retained across curricula.
-            Direct and related alignments remain separate; a goal does not establish full objective mastery.
+            {viewer === 'parent' ? 'Skill goals and evidence are retained across this learner’s curricula.' : 'Your skill goals and evidence are retained across curricula.'}
+            {' '}Direct and related alignments remain separate; a goal does not establish full objective mastery.
           </p>
           {state.incomplete && (
             <p className="progress-note" role="status">
@@ -167,6 +177,7 @@ export function SharedSkillProfile({
                 <div><strong>{state.profile.sharedSkills}</strong><span>Skills shared across curricula</span></div>
                 <div><strong>{state.profile.sharedDirectGoalsReached}</strong><span>Shared direct goals reached</span></div>
               </div>
+              {viewer === 'parent' && <ParentRecommendations profile={state.profile} incomplete={state.incomplete} />}
               <details className="shared-skill-details">
                 <summary>View shared skill profile</summary>
                 <p className="progress-note">
@@ -174,7 +185,7 @@ export function SharedSkillProfile({
                 </p>
                 <div className="shared-skill-grid">
                   {state.profile.skills.map((skill) => (
-                    <SkillCard key={skill.skillId} skill={skill} incomplete={state.incomplete} />
+                    <SkillCard key={skill.skillId} skill={skill} incomplete={state.incomplete} parent={viewer === 'parent'} />
                   ))}
                 </div>
               </details>
@@ -182,6 +193,37 @@ export function SharedSkillProfile({
           )}
         </>
       )}
+    </section>
+  )
+}
+
+function ParentRecommendations({ profile, incomplete }: { profile: Profile; incomplete: boolean }) {
+  const recommendations = parentRecommendations(profile)
+  return (
+    <section className="workspace-section" aria-label="Parent recommendations">
+      <h3>Suggested next steps</h3>
+      {recommendations.length === 0 ? (
+        <p className="progress-note">{incomplete
+          ? 'No recommendations based on the curriculum coverage currently available.'
+          : 'No unfinished mapped practice goals in the available profile. Review the learner’s curricula for other learning objectives.'}</p>
+      ) : (
+        <ul className="learner-list">
+          {recommendations.slice(0, 3).map(({ skill, action, detail, alignment }) => (
+            <li key={skill.skillId} className="learner-row">
+              <div className="learner-details">
+                <strong>{skill.skillName} · {action}</strong>
+                <span className="progress-note">{alignment === 'direct' ? 'Direct skill' : 'Related skill only'} · {
+                  [...new Set(skill.curricula.filter((curriculum) =>
+                    alignment === 'related' || curriculum.directObjectives > 0,
+                  ).map((curriculum) => curriculum.title))].join(', ')
+                }</span>
+                <span>{detail}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="progress-note">Suggestions use available independent practice evidence and current mappings; they are not grades, risk labels or predictions of mastery.</p>
     </section>
   )
 }

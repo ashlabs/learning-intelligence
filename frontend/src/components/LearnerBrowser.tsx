@@ -9,6 +9,7 @@ import type {
   LearningContext,
 } from '../services/api'
 import { CurriculumUnits } from './CurriculumUnits'
+import { ParentSkillOverview } from './ParentSkillOverview'
 
 type LoadState<T> =
   | { status: 'loading' }
@@ -123,6 +124,9 @@ function ContextBrowser({
 
     loadContexts(learner.learner_id)
       .then((data) => {
+        if (data.some((context) => context.learner_id !== learner.learner_id)) {
+          throw new Error('Learning context scope mismatch')
+        }
         if (!cancelled) setState({ status: 'ready', data })
       })
       .catch((error: unknown) => {
@@ -156,6 +160,9 @@ function ContextBrowser({
         />
       ) : (
         <div className="workspace-section">
+          {state.status === 'ready' && learner.status === 'active' && (
+            <ParentSkillOverview learnerId={learner.learner_id} contexts={state.data} />
+          )}
           <h2>Learning contexts</h2>
 
           {state.status === 'loading' && <p role="status">Loading contexts…</p>}
@@ -218,7 +225,7 @@ export default function LearnerBrowser({
     <section>
       <div className="page-heading">
         <h1>Parent dashboard</h1>
-        <p>Select a linked learner to explore their curricula.</p>
+        <p>Select a linked learner to view their skill progress, recommendations and curricula.</p>
       </div>
 
       {learners.length === 0 ? (
