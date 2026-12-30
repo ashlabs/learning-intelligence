@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useWorkspaceNavigation } from '../services/workspaceNavigation'
+import { classSelectionSearch, readClassSelection } from '../services/workspaceRoutes'
+import { createPortal } from 'react-dom'
 import {
   loadAssociatedCurricula, loadSchoolContext, loadSchoolCurriculumProgress,
 } from '../services/api'
@@ -6,11 +9,18 @@ import type {
   ClassAssignmentScope, ClassLearner,
 } from '../services/api'
 import {
-  classCurriculumGroups, classProgressMatches, curriculumGroupKey, summarizeClassLearner,
+  classCurriculumGroups, classProgressMatches, curriculumGroupKey,
 } from '../services/classProgress'
 import type { ClassAssignmentProgress, ClassLearnerProgress } from '../services/classProgress'
 import { ClassAssignedChecks } from './ClassAssignedChecks'
 import type { ClassCheckRecipient } from './ClassAssignedChecks'
+import { CurriculumNavigation } from './CurriculumNavigation'
+import { buildCurriculumNavigation, classNavigationRows, findNavigationNode } from '../services/curriculumNavigation'
+import type { NavigationSelection } from '../services/curriculumNavigation'
+import { teacherProgressRows, teacherProgressSummary } from '../services/teacherOverview'
+import { TeacherClassOverview } from './TeacherClassOverview'
+
+export type TeacherClassView = 'overview' | 'checks' | 'assignments' | 'learners'
 
 async function loadLearnerClassProgress(
   scope: ClassAssignmentScope,
@@ -59,15 +69,24 @@ function localToday() {
 }
 
 export function ClassProgressDashboard({
-  scope, learners,
+  scope, learners, navigationHost, teacherView, onTeacherViewChange,
 }: {
   scope: ClassAssignmentScope
   learners: ClassLearner[]
+  navigationHost?: HTMLElement | null
+  teacherView?: TeacherClassView
+  onTeacherViewChange?: (view: TeacherClassView) => void
 }) {
   const { schoolId, classId, role } = scope
   const [records, setRecords] = useState<ClassLearnerProgress[] | null>(null)
   const [refresh, setRefresh] = useState(0)
-  const [selectedKey, setSelectedKey] = useState('')
+  const { parts, go, search } = useWorkspaceNavigation()
+  const { group: selectedKey, selection: navigationSelection } = readClassSelection(search)
+  function updateSelection(groupKey: string, selection: NavigationSelection | null, overview = false) {
+    const target = overview ? ['classes', classId, role === 'teacher' ? 'overview' : 'progress'] : parts
+    go(target, classSelectionSearch(groupKey, selection))
+  }
+  const progressSection = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -86,15 +105,17 @@ export function ClassProgressDashboard({
     return () => { cancelled = true }
   }, [schoolId, classId, role, learners, refresh])
 
-  const groups = classCurriculumGroups(records ?? [])
-  const selected = groups.find((group) => curriculumGroupKey(group) === selectedKey) ?? groups[0]
+  const groups = useMemo(() => classCurriculumGroups(records ?? []), [records])
+  const selected = selectedKey ? groups.find((group) => curriculumGroupKey(group) === selectedKey) : groups[0]
   const recipients = useMemo<ClassCheckRecipient[]>(() => {
     if (!selected || !records) return []
     return records.flatMap((record) => {
       if (record.unavailable) return []
-      const matches = record.assignments.filter((assignment) => assignment.published &&
+      const active = record.assignments.filter((assignment) => assignment.association.status === 'active')
+      const matches = active.filter((assignment) => assignment.published &&
         curriculumGroupKey(assignment.published) === curriculumGroupKey(selected))
-      if (matches.length !== 1) return []
+      if (matches.length !== 1 || active.some((assignment) => !assignment.published &&
+        assignment.association.curriculum_id === selected.curriculum.curriculum_id)) return []
       const entry = matches[0]
       return [{
         learnerId: record.learner.learner_id,
@@ -105,38 +126,97 @@ export function ClassProgressDashboard({
       }]
     })
   }, [selected, records])
-  const rows = selected && records ? records.map((record) => {
-    const matches = record.assignments.filter((item) =>
-      item.published && curriculumGroupKey(item.published) === curriculumGroupKey(selected),
-    )
-    const entry = matches.length === 1 ? matches[0] : undefined
-    const unknown = record.unavailable || matches.length > 1 || Boolean(
-      record.assignments.find((item) => item.association.curriculum_id === selected.curriculum.curriculum_id && !item.published),
-    )
-    const analysis = !unknown && entry?.progress && entry.published
-      ? summarizeClassLearner(entry.published, entry.progress, entry.association, localToday()) : null
-    const status = analysis ? 'ready'
-      : unknown || entry ? 'unavailable'
-        : record.assignments.some((item) => item.association.curriculum_id === selected.curriculum.curriculum_id)
-          ? 'different_revision' : 'not_assigned'
-    return { learner: record.learner, analysis, status }
-  }) : []
+  const selection = selected && selectedKey === curriculumGroupKey(selected) ? navigationSelection : null
+  const today = localToday()
+  const rows = useMemo(() => selected && records ? teacherProgressRows(records, selected, selection, today) : [],
+    [selected, records, selection, today])
   const ready = rows.flatMap((row) => row.analysis ? [row.analysis] : [])
-  const totalDirect = ready.reduce((sum, item) => sum + item.summary.directObjectives, 0)
-  const totalReached = ready.reduce((sum, item) => sum + item.summary.counts.reached, 0)
-  const reviews = ready.filter((item) => item.intervention.priority === 'review').length
-  const unavailable = rows.filter((row) => row.status === 'unavailable').length
+  const { total: totalDirect, reached: totalReached, checkIns: reviews, unavailable } = teacherProgressSummary(rows)
   const anyFailures = records?.some((record) => record.unavailable ||
     record.assignments.some((item) => !item.published || !item.progress))
+  const treeGroups = useMemo(() => groups.map((group) => {
+    const available = classNavigationRows(records ?? [], group)
+      .filter((row) => row.status === 'ready' || row.status === 'unavailable')
+    return {
+      key: curriculumGroupKey(group),
+      context: `Revision ${group.curriculum.draft_revision}`,
+      root: buildCurriculumNavigation(group, available.map((row) => row.progress),
+        available.flatMap((row) => row.entry ? [row.entry.association] : []), true),
+    }
+  }), [groups, records])
+  const selectedTree = selected && treeGroups.find((group) => group.key === curriculumGroupKey(selected))
+  const selectedContent = selectedTree && selection ? findNavigationNode(selectedTree.root, selection) : undefined
+
+  function selectNode(groupKey: string, next: NavigationSelection) {
+    updateSelection(groupKey, next, true)
+    const target = progressSection.current ?? document.getElementById('workspace-main')
+    target?.scrollIntoView({ block: 'start' })
+  }
+
+  const navigation = navigationHost && records !== null && createPortal(
+    <CurriculumNavigation teacher groups={treeGroups}
+      selected={selected ? { groupKey: curriculumGroupKey(selected), ...(selection ?? {
+        kind: 'curriculum' as const, id: selected.curriculum.curriculum_id,
+      }) } : undefined}
+      onSelect={({ groupKey, kind, id }) => selectNode(groupKey, { kind, id })} />,
+    navigationHost,
+  )
+
+  function refreshProgress() {
+    setRecords(null)
+    setRefresh((value) => value + 1)
+  }
+
+  if (teacherView) {
+    const checks = teacherView === 'checks'
+    if (teacherView === 'assignments' || teacherView === 'learners') return <>{navigation}</>
+    return <>
+      {navigation}
+      <section className="teacher-progress-workspace class-progress-dashboard" ref={progressSection}>
+        <div className="teacher-view-toolbar">
+          {selected ? <label className="teacher-curriculum-picker">Curriculum
+            <select value={curriculumGroupKey(selected)} onChange={(event) => {
+              updateSelection(event.target.value, null)
+            }}>
+              {groups.map((group) => <option key={curriculumGroupKey(group)} value={curriculumGroupKey(group)}>
+                {group.curriculum.title} · Revision {group.curriculum.draft_revision}
+              </option>)}
+            </select>
+          </label> : <h3>{checks ? 'Assigned skill checks' : 'Class learning progress'}</h3>}
+          <button className="secondary-button" disabled={records === null} onClick={refreshProgress}>Refresh progress</button>
+        </div>
+        {records !== null && selectedKey && !selected && <p role="alert">This curriculum revision is not available in the class. <button className="text-button" onClick={() => go(parts)}>View available curricula</button></p>}
+        {records !== null && navigationSelection && selected && !selectedContent && <p role="alert">The selected content is not available in this revision. <button className="text-button" onClick={() => updateSelection(curriculumGroupKey(selected), null)}>View whole curriculum</button></p>}
+        {records === null ? <p role="status">Loading authorized class progress…</p> : !learners.length ?
+          <p>No enrolled learners in this class.</p> : !selected ? <>
+            <p>{anyFailures ? 'Curriculum progress is unavailable. Refresh to try again.'
+              : 'Assign a published curriculum to see class progress.'}</p>
+            <button className="primary-button" onClick={() => onTeacherViewChange?.('assignments')}>Manage curriculum assignments</button>
+          </> : navigationSelection && !selectedContent ? null : checks ? <>
+            <p className="progress-note">Checks apply to the whole published curriculum revision, not the selected tree node. {recipients.length} of {learners.length} enrolled learners have an unambiguous current assignment.</p>
+            <ClassAssignedChecks key={curriculumGroupKey(selected)} scope={scope} recipients={recipients} compact />
+          </> : <>
+            {selectedContent && selectedContent.kind !== 'curriculum' && (
+              <div className="teacher-scope-selection">
+                <div><h3>{selectedContent.title}</h3>{selectedContent.target && <p className="progress-note">{selectedContent.target}</p>}</div>
+                <button className="text-button" onClick={() => updateSelection(curriculumGroupKey(selected), null)}>View whole curriculum</button>
+              </div>
+            )}
+            <TeacherClassOverview key={curriculumGroupKey(selected)} rows={rows} published={selected} today={today}
+              scoped={Boolean(selectedContent && selectedContent.kind !== 'curriculum')}
+              onSelect={(next) => selectNode(curriculumGroupKey(selected), next)}
+              onChecks={() => onTeacherViewChange?.('checks')} />
+          </>}
+      </section>
+    </>
+  }
 
   return (
-    <section className="curriculum-panel class-progress-dashboard">
+    <section className="curriculum-panel class-progress-dashboard" ref={progressSection}>
+      {navigation}
       <div className="learner-progress-heading">
         <h3>Class learning progress</h3>
-        <button className="secondary-button" disabled={records === null} onClick={() => {
-          setRecords(null)
-          setRefresh((value) => value + 1)
-        }}>Refresh progress</button>
+        <button className="secondary-button" disabled={records === null} onClick={refreshProgress}>Refresh progress</button>
       </div>
       {!learners.length ? <p>Enroll learners to view class progress.</p>
         : records === null ? <p role="status">Loading authorized class progress…</p>
@@ -146,7 +226,7 @@ export function ClassProgressDashboard({
               <>
                 <label className="school-field">
                   Curriculum
-                  <select value={curriculumGroupKey(selected)} onChange={(event) => setSelectedKey(event.target.value)}>
+                  <select value={curriculumGroupKey(selected)} onChange={(event) => { updateSelection(event.target.value, null) }}>
                     {groups.map((group) => (
                       <option key={curriculumGroupKey(group)} value={curriculumGroupKey(group)}>
                         {group.curriculum.title} · Revision {group.curriculum.draft_revision}
@@ -155,10 +235,16 @@ export function ClassProgressDashboard({
                   </select>
                 </label>
 
+                {selectedContent && selectedContent.kind !== 'curriculum' && (
+                  <div className="learner-progress-heading class-tree-selection">
+                    <div><h4>{selectedContent.title}</h4><p className="progress-note">{selectedContent.target ?? 'Selected curriculum content'}</p></div>
+                    <button className="text-button" onClick={() => updateSelection(curriculumGroupKey(selected), null)}>View whole curriculum</button>
+                  </div>
+                )}
                 <div className="school-summary class-progress-summary">
                   <div className="school-stat"><p>Progress available</p><strong>{ready.length}/{learners.length}</strong></div>
                   <div className="school-stat"><p>Direct objective goals reached</p><strong>{totalDirect ? `${totalReached}/${totalDirect}` : '—'}</strong></div>
-                  <div className="school-stat"><p>Suggested check-ins</p><strong>{reviews}</strong></div>
+                  <div className="school-stat"><p>Curriculum-wide check-ins</p><strong>{reviews}</strong></div>
                 </div>
                 {totalDirect > 0 && (
                   <progress className="class-progress-bar" aria-label="Class direct objective goals reached"
@@ -171,7 +257,7 @@ export function ClassProgressDashboard({
                 </p>
                 {unavailable > 0 && <p role="status">{unavailable} learner records unavailable; not counted as incomplete.</p>}
 
-                <h4>Educator check-ins</h4>
+                <h4>Educator check-ins (whole curriculum)</h4>
                 <div className="class-progress-table-wrap">
                   <table className="class-progress-table">
                     <thead><tr><th>Learner</th><th>Direct goals</th><th>Suggested next step</th></tr></thead>
@@ -181,7 +267,7 @@ export function ClassProgressDashboard({
                         a.learner.display_name.localeCompare(b.learner.display_name)).map((row) => (
                         <tr key={row.learner.learner_id}>
                           <td>{row.learner.display_name}</td>
-                          <td>{row.analysis?.summary.directObjectives ? `${row.analysis.summary.counts.reached}/${row.analysis.summary.directObjectives}` : '—'}</td>
+                          <td>{row.metric.total ? `${row.metric.reached}/${row.metric.total}` : '—'}</td>
                           <td>{row.analysis ? (
                             <>
                               <strong className={row.analysis.intervention.priority === 'review' ? 'class-check-in' : undefined}>
@@ -198,7 +284,7 @@ export function ClassProgressDashboard({
                   </table>
                 </div>
 
-                <details className="class-unit-progress">
+                {(!selection || selection.kind === 'curriculum') && <details className="class-unit-progress">
                   <summary>Class progress by unit</summary>
                   {selected.structure.units.map((unit) => {
                     const unitSummaries = ready.flatMap((item) => item.units.filter((entry) => entry.unitId === unit.unit_id))
@@ -211,7 +297,8 @@ export function ClassProgressDashboard({
                       </div>
                     )
                   })}
-                </details>
+                </details>}
+                {selection && selection.kind !== 'curriculum' && <p className="progress-note">Assigned checks below apply to the whole selected published curriculum revision.</p>}
                 <ClassAssignedChecks key={curriculumGroupKey(selected)} scope={scope} recipients={recipients} />
                 <p className="progress-note">Recommendations are evidence-based suggestions for educators, not predictions or student risk labels.</p>
               </>

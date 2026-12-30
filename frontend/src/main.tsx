@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { BrowserRouter } from 'react-router-dom'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import type { AppState } from './App'
@@ -11,7 +12,7 @@ const root = createRoot(document.getElementById('root')!)
 function render(state: AppState) {
   root.render(
     <StrictMode>
-      <App state={state} />
+      <BrowserRouter key={state.status}><App state={state} /></BrowserRouter>
     </StrictMode>,
   )
 }

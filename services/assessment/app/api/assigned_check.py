@@ -41,12 +41,12 @@ def scoped_checks(learner_id: UUID, context_id: UUID, association_id: UUID):
 
 def authorize(
     session, access_token, learner_id, context_id, association_id,
-    *, scope=None, student_account_id=None,
+    *, scope=None, student_account_id=None, parent_account_id=None,
 ):
     with presentation_errors():
         associated = resolve_associated_curriculum(
             access_token, learner_id, context_id, association_id,
-            student_account_id=student_account_id, school_scope=scope,
+            student_account_id=student_account_id, parent_account_id=parent_account_id, school_scope=scope,
         )
     if scope_has_been_deleted(session, learner_id, context_id):
         raise HTTPException(404, "Learning scope not found")
@@ -130,6 +130,23 @@ def list_student_checks(
     associated = authorize(
         session, access_token, learner_id, context_id, association_id,
         student_account_id=account.account_id,
+    )
+    checks = session.scalars(
+        scoped_checks(learner_id, context_id, association_id)
+        .order_by(AssignedCheck.assigned_at.desc()).limit(20)
+    )
+    return [summarize_check(session, check, associated.published.curriculum.draft_revision) for check in checks]
+
+
+@router.get("/parent-checks", response_model=list[AssignedCheckResponse])
+def list_parent_checks(
+    learner_id: UUID, context_id: UUID, association_id: UUID,
+    session: DatabaseSession, account: AuthorizedAccount, access_token: AccessToken,
+):
+    """Read the linked learner's formative results without participation privileges."""
+    associated = authorize(
+        session, access_token, learner_id, context_id, association_id,
+        parent_account_id=account.account_id,
     )
     checks = session.scalars(
         scoped_checks(learner_id, context_id, association_id)

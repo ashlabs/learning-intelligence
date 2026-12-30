@@ -2,7 +2,7 @@
 
 This runbook covers the demonstration refinement, not a new academic evaluation.
 The submission-ready baseline is commit `4357bfc` on `main`. Keep this
-refinement on `feature/school-demo-readiness` until separately approved.
+refinement on `feature/school-demo-readiness` and subsequent UX changes on `feature/school-demo-ux` until separately approved.
 Use fictional identities, the synthetic syllabus and locally generated demo
 records; never use actual student records or credentials in screenshots or exports.
 
@@ -175,3 +175,21 @@ This prototype is suitable for a synthetic local demonstration, not a production
 school deployment. Full institutional privacy and safeguarding review, guardian
 verification, operational hardening, larger catalogs, empirical assessment
 calibration and formal evaluation of educational effectiveness remain future work.
+
+## 7. UX refinement and local validation
+
+The UX refinement introduces:
+
+- A consistent white-first interface and role-specific workspaces.
+- Collapsible curriculum trees with progress and milestone indicators.
+- Learner, teacher, parent and administrator dashboards.
+- URL-based navigation and authorized persona switching.
+- A guided curriculum authoring and publication workflow.
+- Automatic extraction after document upload and grouped mapping review.
+
+Local validation confirmed successful navigation and the reviewed
+workflows across all four personas. Persona switching reloads the
+workspace to refresh authorization and prevent stale dashboard rendering.
+
+This is functional smoke testing, not a new academic evaluation,
+production certification or formal school trial.

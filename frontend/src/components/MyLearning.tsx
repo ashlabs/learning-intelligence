@@ -1,28 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { loadAssociatedCurricula, loadContexts } from '../services/api'
 import type {
   CurriculumEntry,
+  CurriculumProgress,
   LearnerProfile,
   LearningContext,
-  PublishedCurriculum,
-  UnitMilestone,
 } from '../services/api'
 import { keycloak } from '../services/auth'
 import { CurriculumUnits } from './CurriculumUnits'
 import { SharedSkillProfile } from './SharedSkillProfile'
-import type { CurriculumSkillScope } from '../services/sharedSkillProfile'
+import { LearnerHome } from './LearnerHome'
+import { verifiedHomeProjection } from '../services/learnerHome'
+import type { HomeActivity, HomeCurriculum } from '../services/learnerHome'
+import type { CurriculumSkillScope, SharedSkillProfile as Profile } from '../services/sharedSkillProfile'
+import { CurriculumNavigation } from './CurriculumNavigation'
+import { useWorkspaceNavigation } from '../services/workspaceNavigation'
+import { activitySearch, readActivity, routeSelection, selectionParts } from '../services/workspaceRoutes'
+import type { ActivityRoute } from '../services/workspaceRoutes'
+import type { PracticeWindow } from '../services/learningPlan'
+import { buildCurriculumNavigation, findNavigationNode } from '../services/curriculumNavigation'
+import type { NavigationSelection } from '../services/curriculumNavigation'
 
 interface ContextCurricula {
   context: LearningContext
   entries: CurriculumEntry[]
   error: string | null
-}
-
-interface SelectedCurriculum {
-  context: LearningContext
-  associationId: string
-  unitMilestones: UnitMilestone[]
-  published: PublishedCurriculum
 }
 
 type DashboardState =
@@ -53,9 +56,34 @@ async function loadStudentCurricula(learnerId: string): Promise<ContextCurricula
   )
 }
 
-function StudentCurricula({ learnerId }: { learnerId: string }) {
+function StudentCurricula({ learnerId, navigationHost }: { learnerId: string; navigationHost?: HTMLElement | null }) {
   const [state, setState] = useState<DashboardState>({ status: 'loading' })
-  const [selected, setSelected] = useState<SelectedCurriculum | null>(null)
+  const { parts, go, href, search, pathname, navigationType } = useWorkspaceNavigation()
+  const associationId = parts[2] === 'curricula' ? parts[3] : undefined
+  const selection = routeSelection(parts.slice(4))
+  const activity = readActivity(search)
+  const pendingWindow = useRef<{ url: string; window: PracticeWindow } | null>(null)
+  const learnerPath = ['learners', learnerId]
+  const curriculumPath = associationId ? [...learnerPath, 'curricula', associationId] : learnerPath
+  const [projections, setProjections] = useState<Record<string, CurriculumProgress>>({})
+  const focused = Boolean(activity)
+  const [homeProfile, setHomeProfile] = useState<Profile | null>(null)
+  const [homeIncomplete, setHomeIncomplete] = useState(false)
+  const [progressLoaded, setProgressLoaded] = useState(false)
+  const updateOverviewProgress = useCallback((results: CurriculumProgress[], summary: { profile: Profile; incomplete: boolean } | null) => {
+    setHomeProfile(summary?.profile ?? null)
+    setHomeIncomplete(summary?.incomplete ?? true)
+    setProgressLoaded(true)
+    setProjections(Object.fromEntries(results.map((result) => [result.curriculum_association_id, result])))
+  }, [])
+  const updateSelectedProgress = useCallback((associationId: string, progress: CurriculumProgress | null) => {
+    setProjections((current) => {
+      const next = { ...current }
+      if (progress) next[associationId] = progress
+      else delete next[associationId]
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -73,95 +101,121 @@ function StudentCurricula({ learnerId }: { learnerId: string }) {
     }
   }, [learnerId])
 
-  if (selected) {
-    return (
-      <section className="workspace-section">
-        <button className="text-button" onClick={() => setSelected(null)}>
-          ← My curricula
-        </button>
-        <h2>{selected.published.curriculum.title}</h2>
-        <p>
-          {selected.context.display_name} · {selected.published.curriculum.subject}
-          {' · Revision '}{selected.published.curriculum.draft_revision}
-        </p>
+  const groups = useMemo(() => state.status === 'ready' ? state.groups : [], [state])
+  const curricula = useMemo<HomeCurriculum[]>(() => groups.flatMap(({ context, entries }) =>
+    entries.flatMap(({ association, published }) => published &&
+      context.learner_id === learnerId && association.learning_context_id === context.context_id &&
+      association.curriculum_id === published.curriculum.curriculum_id
+      ? [{ context, association, published }] : [])), [groups, learnerId])
+  const skillScopes = useMemo<CurriculumSkillScope[]>(() => curricula.map(({ context, association, published }) => ({
+    associationId: association.curriculum_association_id,
+    contextId: context.context_id,
+    contextName: context.display_name,
+    curriculumId: published.curriculum.curriculum_id,
+    revision: published.curriculum.draft_revision,
+    title: published.curriculum.title,
+  })), [curricula])
+  const treeGroups = useMemo(() => curricula.map((curriculum) => {
+    const { context, association, published } = curriculum
+    const verified = verifiedHomeProjection(learnerId, curriculum, projections[association.curriculum_association_id])
+    return {
+      key: association.curriculum_association_id,
+      context: `${context.display_name} · Revision ${published.curriculum.draft_revision}`,
+      root: buildCurriculumNavigation(published, [verified], [association]),
+    }
+  }), [curricula, projections, learnerId])
+  // Resolve the URL only against the loaded, authorized learner associations.
+  const matches = curricula.filter((item) => item.association.curriculum_association_id === associationId)
+  const selected = matches.length === 1 ? matches[0] : undefined
+  const selectedTree = selected && treeGroups.find((group) => group.key === associationId)
+  const selectedContent = selectedTree && selection ? findNavigationNode(selectedTree.root, selection) : undefined
 
+  function openCurriculum(curriculum: HomeCurriculum, shortcut?: HomeActivity) {
+    const next = [...learnerPath, 'curricula', curriculum.association.curriculum_association_id]
+    if (shortcut?.kind === 'practice' || shortcut?.kind === 'study') {
+      const target = shortcut.target
+      go([...next, 'objectives', target.objectiveId], activitySearch(shortcut.kind === 'practice'
+        ? { kind: 'practice', objectiveId: target.objectiveId, skillId: target.skillId, alignment: target.alignment }
+        : { kind: 'study', objectiveId: target.objectiveId, skillId: target.skillId }))
+    } else if (shortcut?.kind === 'assigned-check') go(next, activitySearch({ kind: 'assigned-check', checkId: shortcut.checkId }))
+    else go(next, activitySearch(shortcut?.kind === 'history' ? { kind: 'history' } : null))
+    document.getElementById('workspace-main')?.scrollIntoView({ block: 'start' })
+  }
+
+  function navigateActivity(next: ActivityRoute | null, window?: PracticeWindow, scope?: NavigationSelection) {
+    const nextParts = [...curriculumPath, ...selectionParts(scope ?? selection)]
+    const query = activitySearch(next)
+    if (window) pendingWindow.current = { url: href(nextParts, query), window }
+    else pendingWindow.current = null
+    go(nextParts, query, !next)
+  }
+
+  const selectedNode = selected ? {
+    groupKey: selected.association.curriculum_association_id,
+    ...(selection ?? { kind: 'curriculum' as const, id: selected.published.curriculum.curriculum_id }),
+  } : undefined
+
+  const navigation = navigationHost && state.status === 'ready' ? createPortal(
+    <CurriculumNavigation groups={treeGroups} selected={selectedNode} focused={focused}
+      onSelect={({ groupKey, kind, id }) => {
+        if (focused || !curricula.some((item) => item.association.curriculum_association_id === groupKey)) return
+        go([...learnerPath, 'curricula', groupKey, ...selectionParts({ kind, id })])
+        document.getElementById('workspace-main')?.scrollIntoView({ block: 'start' })
+      }} />, navigationHost) : null
+
+  if (state.status === 'ready' && associationId) {
+    if (!selected || (selection && !selectedContent)) return <>
+      {navigation}<p role="alert" className="error-message">This curriculum or content is not available in your current learning profile.</p>
+      <button className="text-button" onClick={() => go(learnerPath)}>Return to My learning</button>
+    </>
+    const { context, association, published } = selected
+    return <>
+      {navigation}
+      <section className="workspace-section">
+        <button className="text-button" onClick={() => go(learnerPath)}>← My learning</button>
+        <h2>{published.curriculum.title}</h2>
+        <p>{context.display_name} · {published.curriculum.subject} · Revision {published.curriculum.draft_revision}</p>
+        {selection && selectedContent && <div className="workspace-breadcrumbs">
+          <button className="text-button" onClick={() => go(curriculumPath)}>Whole curriculum</button>
+          <span aria-hidden="true"> / </span><span>{selectedContent.title}</span>
+        </div>}
         <article className="curriculum-panel">
-          <CurriculumUnits
-            key={selected.associationId}
-            learnerId={learnerId}
-            contextId={selected.context.context_id}
-            associationId={selected.associationId}
-            published={selected.published}
-            unitMilestones={selected.unitMilestones}
-            showHistory
-          />
+          <CurriculumUnits key={pathname + search}
+            learnerId={learnerId} contextId={context.context_id} associationId={association.curriculum_association_id}
+            published={published} unitMilestones={association.unit_milestones ?? []}
+            navigationSelection={selection} activity={activity} autoStartPractice={navigationType === 'PUSH'}
+            practiceWindow={pendingWindow.current?.url === pathname + search ? pendingWindow.current.window : undefined}
+            onNavigateActivity={navigateActivity} onProgressChange={updateSelectedProgress} showHistory />
         </article>
       </section>
-    )
+    </>
   }
 
   if (state.status === 'loading') return <p role="status">Loading your curricula…</p>
   if (state.status === 'error') return <p className="error-message" role="alert">{state.message}</p>
 
-  const skillScopes: CurriculumSkillScope[] = state.groups.flatMap(({ context, entries }) =>
-    entries.flatMap(({ association, published }) => published ? [{
-      associationId: association.curriculum_association_id,
-      contextId: context.context_id,
-      contextName: context.display_name,
-      curriculumId: published.curriculum.curriculum_id,
-      revision: published.curriculum.draft_revision,
-      title: published.curriculum.title,
-    }] : []),
-  )
-  const coverageIncomplete = state.groups.some(({ error, entries }) =>
+  const coverageIncomplete = curricula.length !== groups.reduce((sum, group) => sum + group.entries.filter((entry) => entry.published).length, 0) || state.groups.some(({ error, entries }) =>
     Boolean(error) || entries.some((entry) => !entry.published),
   )
 
   return (
     <>
-      <SharedSkillProfile learnerId={learnerId} scopes={skillScopes} coverageIncomplete={coverageIncomplete} />
-      {state.groups.length === 0 && (
-        <p className="empty-state">No active learning contexts are configured for you.</p>
-      )}
-      {state.groups.map(({ context, entries, error }) => (
-        <section className="workspace-section" key={context.context_id}>
-          <h2>{context.display_name}</h2>
-
-          {error ? (
-            <p className="error-message" role="alert">{error}</p>
-          ) : entries.length === 0 ? (
-            <p>No active curricula are associated with this context.</p>
-          ) : (
-            <div className="my-curriculum-grid">
-              {entries.map(({ association, published, error }) => (
-                <article className="curriculum-panel my-curriculum-card" key={association.curriculum_association_id}>
-                  {published ? (
-                    <>
-                      <h3>{published.curriculum.title}</h3>
-                      <p>{published.curriculum.subject} · {published.structure.units.length} units</p>
-                      {association.start_date && <p>Starts: {association.start_date}</p>}
-                      {association.end_date && <p>Target completion: {association.end_date}</p>}
-                      <button
-                        className="secondary-button"
-                        onClick={() => setSelected({
-                          context,
-                          associationId: association.curriculum_association_id,
-                          unitMilestones: association.unit_milestones ?? [],
-                          published,
-                        })}
-                      >
-                        Open curriculum
-                      </button>
-                    </>
-                  ) : (
-                    <p className="error-message" role="alert">Unable to load curriculum: {error}</p>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
+      {navigation}
+      <LearnerHome learnerId={learnerId} curricula={curricula} projections={projections}
+        profile={homeProfile} progressLoaded={progressLoaded} incomplete={coverageIncomplete || homeIncomplete}
+        onOpen={openCurriculum} />
+      {state.groups.flatMap(({ context, entries, error }) => [
+        ...(error ? [<p key={context.context_id} className="error-message" role="alert">{context.display_name}: {error}</p>] : []),
+        ...entries.filter((entry) => !entry.published).map((entry) =>
+          <p key={entry.association.curriculum_association_id} className="error-message" role="alert">
+            {context.display_name}: Unable to load curriculum: {entry.error}
+          </p>),
+      ])}
+      <details className="learner-shared-details">
+        <summary>Shared skill profile</summary>
+        <SharedSkillProfile learnerId={learnerId} scopes={skillScopes} coverageIncomplete={coverageIncomplete}
+          onCurriculumProgress={updateOverviewProgress} embedded />
+      </details>
     </>
   )
 }
@@ -180,16 +234,21 @@ function rememberedProfile(): string | null {
   }
 }
 
-export default function MyLearning({ learners }: { learners: LearnerProfile[] }) {
-  const [profileId, setProfileId] = useState(rememberedProfile)
-  const learner = learners.length === 1
-    ? learners[0]
-    : learners.find((profile) => profile.learner_id === profileId)
+export default function MyLearning({ learners, navigationHost }: { learners: LearnerProfile[]; navigationHost?: HTMLElement | null }) {
+  const { parts, go } = useWorkspaceNavigation()
+  const requested = parts[0] === 'learners' ? parts[1] : null
+  const [preferred, setPreferred] = useState(rememberedProfile)
+  const learner = requested ? learners.find((profile) => profile.learner_id === requested)
+    : learners.length === 1 ? learners[0] : learners.find((profile) => profile.learner_id === preferred)
+  useEffect(() => {
+    if (!requested && learner) go(['learners', learner.learner_id], '', true)
+  }, [requested, learner, go])
 
   function changeProfile(id: string) {
     if (!learners.some((profile) => profile.learner_id === id)) return
 
-    setProfileId(id)
+    setPreferred(id)
+    go(['learners', id])
     try {
       const key = profilePreferenceKey()
       if (key) window.localStorage.setItem(key, id)
@@ -202,7 +261,7 @@ export default function MyLearning({ learners }: { learners: LearnerProfile[] })
     <section>
       <div className="my-learning-heading">
         <div className="page-heading">
-          <h1>My Learning</h1>
+          <h1>My learning</h1>
           {learner && <p>{learner.display_name}</p>}
         </div>
 
@@ -222,11 +281,11 @@ export default function MyLearning({ learners }: { learners: LearnerProfile[] })
       </div>
 
       {learner ? (
-        <StudentCurricula key={learner.learner_id} learnerId={learner.learner_id} />
+        <StudentCurricula key={learner.learner_id} learnerId={learner.learner_id} navigationHost={navigationHost} />
       ) : (
-        <p className="empty-state">
-          {learners.length ? 'Select your learning profile to continue.' : 'No active student profile is associated with this account.'}
-        </p>
+        <><p className="empty-state">
+          {requested ? 'This learning profile is not available to your account.' : learners.length ? 'Select your learning profile to continue.' : 'No active student profile is associated with this account.'}
+        </p>{requested && <button className="text-button" onClick={() => go([])}>Return to My learning</button>}</>
       )}
     </section>
   )

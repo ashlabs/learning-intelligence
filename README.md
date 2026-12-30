@@ -23,6 +23,11 @@ The evaluated MVP used authenticated APIs for curriculum publication and setup, 
 
 ## School demonstration
 
+The UX refinement provides role-specific dashboards, collapsible
+curriculum navigation, URL-based workspaces, simplified school
+management, and guided curriculum authoring. Persona switching
+refreshes the authorized workspace.
+
 See the [School demo runbook](docs/school-demo-readiness.md) and [synthetic Grade 7 syllabus](docs/demo/synthetic-grade-7-mathematics.txt) for preparation, persona walkthroughs and focused validation. Use fictional identities and synthetic data only.
 
 The demonstration refinement is separate from the academic submission baseline (`main`, commit `4357bfc`). The evaluation results below describe the previously evaluated capstone implementation, not a new school trial or proof of educational effectiveness.

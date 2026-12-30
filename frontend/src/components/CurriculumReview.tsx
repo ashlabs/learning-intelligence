@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { objectiveReviewComplete } from '../services/curriculumWorkflow'
 import { acceptMappingRecommendation, groupReviewCandidates, loadCanonicalSkills, recommendedObjectiveReview } from '../services/curriculum'
 import type {
   AuthoringObjective,
@@ -275,7 +276,7 @@ export function MappingEditor({ objectives, mappings, suggestions, disabled, onS
     if (mappings.some((objective) =>
       recommendedObjectiveReview(objective, suggestions.get(objective.objective_id))?.resolution_status === 'unsupported',
     )) return 'unsupported'
-    return 'pending'
+    return mappings.some((objective) => !objectiveReviewComplete(objective)) ? 'attention' : 'reviewed'
   })
   const objectiveById = new Map(objectives.map((objective) => [objective.objective_id, objective]))
 
@@ -315,9 +316,7 @@ export function MappingEditor({ objectives, mappings, suggestions, disabled, onS
   const rows = mappings.map((objective) => {
     const suggestion = suggestions.get(objective.objective_id)
     const recommendation = recommendedObjectiveReview(objective, suggestion)
-    const reviewed = Boolean(objective.reviewed_at) &&
-      ['mapped', 'unsupported'].includes(objective.resolution_status) &&
-      objective.mappings.every((mapping) => mapping.review_status !== 'proposed')
+    const reviewed = objectiveReviewComplete(objective)
     const category = reviewed ? 'reviewed' : recommendation?.resolution_status ?? 'attention'
     return { objective, suggestion, recommendation, category }
   })
@@ -346,33 +345,40 @@ export function MappingEditor({ objectives, mappings, suggestions, disabled, onS
 
   return (
     <section>
-      <p>Review recommendations by group, accept accurate proposals together, and edit exceptions individually. Saving records the selected decisions.</p>
-      <p>{reviewedCount} of {mappings.length} objectives reviewed · {count} selected for saving</p>
-      <p className="progress-note">Outside the current skill catalog means the objective lacks a matching assessment skill, not that the learner lacks proficiency.</p>
+      <div className="authoring-review-progress">
+        <strong>{reviewedCount} of {mappings.length} objectives reviewed</strong>
+        <progress value={reviewedCount} max={Math.max(1, mappings.length)} aria-label="Recorded objective reviews" />
+        <span>{mappings.length - reviewedCount} remaining</span>
+      </div>
+      <p className="progress-note">Outside the current skill catalog means that an objective lacks a matching assessment skill, not that the learner lacks proficiency.</p>
       {catalogError && <p className="error-message" role="alert">{catalogError}</p>}
-      <div className="authoring-row review-toolbar">
-        <label className="school-field">Review queue
-          <select value={filter} disabled={disabled}
-            onChange={(event) => setFilter(event.target.value as ReviewFilter)}>
-            <option value="pending">All pending ({mappings.length - reviewedCount})</option>
-            <option value="mapped">Matched recommendations ({mappedCount})</option>
-            <option value="unsupported">Outside skill catalog ({unsupportedCount})</option>
-            <option value="attention">Needs attention ({attentionCount})</option>
-            <option value="reviewed">Reviewed ({reviewedCount})</option>
-          </select>
-        </label>
-        <div className="authoring-actions">
-          {group && (
-            <button className="secondary-button" disabled={disabled || groupCandidates.length === 0} onClick={acceptGroup}>
-              Accept reviewed group ({groupCandidates.length})
+      <div className="mapping-review-toolbar">
+        <nav className="mapping-review-queues" aria-label="Skill alignment review queues">
+          {([
+            { id: 'mapped', label: 'Matched', size: mappedCount },
+            { id: 'unsupported', label: 'Outside catalog', size: unsupportedCount },
+            { id: 'attention', label: 'Needs attention', size: attentionCount },
+            { id: 'reviewed', label: 'Reviewed', size: reviewedCount },
+            { id: 'pending', label: 'All pending', size: mappings.length - reviewedCount },
+          ] as { id: ReviewFilter; label: string; size: number }[]).map((queue) => (
+            <button type="button" key={queue.id} disabled={disabled} aria-pressed={filter === queue.id} onClick={() => setFilter(queue.id)}>
+              {queue.label} <span>{queue.size}</span>
             </button>
-          )}
-          <button className="primary-button" disabled={disabled || count === 0} onClick={save}>
-            Save selected reviews ({count})
-          </button>
+          ))}
+        </nav>
+        <div className="authoring-row mapping-review-actions">
+          <span role="status">{count} selected for saving</span>
+          <div className="authoring-actions">
+            {group && <button className="secondary-button" disabled={disabled || groupCandidates.length === 0} onClick={acceptGroup}>
+              Accept reviewed group ({groupCandidates.length})
+            </button>}
+            <button className="primary-button" disabled={disabled || count === 0} onClick={save}>Save selected reviews</button>
+          </div>
         </div>
       </div>
-      {group && <p className="progress-note">All recommendations in this queue are expanded below. Manually edited or deselected items are excluded from group acceptance. Saving includes selected decisions from every queue.</p>}
+      {group && <p className="progress-note">Review the displayed proposals first. Manually edited or deselected items are excluded from group acceptance. Saving records your selected decisions across all queues.</p>}
+      {!rows.some((row) => filter === 'pending' ? row.category !== 'reviewed' : row.category === filter) &&
+        <p className="empty-state">No objectives in this queue.</p>}
       {rows.map(({ objective, suggestion, recommendation, category }, index) => {
         const draft = drafts[index]
         const original = objectiveById.get(objective.objective_id)
@@ -389,7 +395,10 @@ export function MappingEditor({ objectives, mappings, suggestions, disabled, onS
             {original && (
               <>
                 <p>{original.description}</p>
-                <ul className="authoring-issues">{original.success_criteria.map((criterion, ci) => <li key={ci}>{criterion}</li>)}</ul>
+                <details className="mapping-review-criteria">
+                  <summary>Success criteria ({original.success_criteria.length})</summary>
+                  <ul className="authoring-issues">{original.success_criteria.map((criterion, ci) => <li key={ci}>{criterion}</li>)}</ul>
+                </details>
               </>
             )}
             {suggestion && (

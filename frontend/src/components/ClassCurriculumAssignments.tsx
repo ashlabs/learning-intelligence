@@ -120,9 +120,11 @@ function ExistingMilestoneEditor({
 export function ClassCurriculumAssignments({
   scope,
   learners,
+  onChange,
 }: {
   scope: ClassAssignmentScope
   learners: ClassLearner[]
+  onChange?: () => void
 }) {
   const { schoolId, classId, role } = scope
   const [curricula, setCurricula] = useState<CurriculumRecord[] | null>(null)
@@ -203,6 +205,7 @@ export function ClassCurriculumAssignments({
       setEntries(null)
       setEntryError('')
       setRevision((value) => value + 1)
+      if (assigned > 0) onChange?.()
     } finally {
       setBusy(false)
     }
@@ -297,11 +300,14 @@ export function ClassCurriculumAssignments({
                       association={association}
                       published={published}
                       disabled={busy}
-                      onSaved={(updated) => setEntries((current) => current?.map((entry) =>
-                        entry.association.curriculum_association_id === updated.curriculum_association_id
-                          ? { ...entry, association: updated }
-                          : entry,
-                      ) ?? null)}
+                      onSaved={(updated) => {
+                        setEntries((current) => current?.map((entry) =>
+                          entry.association.curriculum_association_id === updated.curriculum_association_id
+                            ? { ...entry, association: updated }
+                            : entry,
+                        ) ?? null)
+                        onChange?.()
+                      }}
                     />
                   )}
                 </li>

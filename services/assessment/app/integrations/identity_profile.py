@@ -192,13 +192,14 @@ class LearnerAccessReference(BaseModel):
     status: Literal["active", "revoked"]
 
 
-def require_student_access(
+def _require_learner_role(
     access_token: str,
     settings: IdentityProfileSettings,
     learner_id: UUID,
     account_id: UUID,
+    role: Literal["student", "parent"],
 ) -> None:
-    """Require active student access before participating in assessment."""
+    """Match the active role to the authenticated account and learner."""
 
     url = f"{settings.base_url.rstrip('/')}/api/v1/learners/{learner_id}/access"
 
@@ -213,10 +214,30 @@ def require_student_access(
         relationship.learner_id == learner_id
         and relationship.account_id == account_id
         and relationship.status == "active"
-        and relationship.role == "student"
+        and relationship.role == role
         for relationship in relationships
     ):
         raise LearnerContextAccessDeniedError()
+
+
+def require_student_access(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    learner_id: UUID,
+    account_id: UUID,
+) -> None:
+    """Require active student access before participating in assessment."""
+    _require_learner_role(access_token, settings, learner_id, account_id, "student")
+
+
+def require_parent_access(
+    access_token: str,
+    settings: IdentityProfileSettings,
+    learner_id: UUID,
+    account_id: UUID,
+) -> None:
+    """Require an active linked-parent relationship for read-only check results."""
+    _require_learner_role(access_token, settings, learner_id, account_id, "parent")
 
 
 @dataclass(frozen=True)

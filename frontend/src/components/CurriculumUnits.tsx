@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { loadCurriculumProgress } from '../services/api'
 import { objectiveGoalProgress, summarizeObjectiveGoals } from '../services/progressSummary'
+import { objectiveIdsForSelection } from '../services/curriculumNavigation'
+import type { NavigationSelection } from '../services/curriculumNavigation'
 import { ObjectiveGoalBadge, ObjectiveProgressDistribution } from './ObjectiveProgress'
 import { PersonalizedLearningPlan } from './PersonalizedLearningPlan'
 import type { PracticeWindow } from '../services/learningPlan'
@@ -13,6 +15,9 @@ import type {
 import { PracticeHistory } from './PracticeHistory'
 import { StudyPanel } from './StudyPanel'
 import { AssignedChecks } from './AssignedChecks'
+import { loadAssignedChecks } from '../services/assessment'
+import { actionableHomeCheck } from '../services/learnerHome'
+import type { ActivityRoute } from '../services/workspaceRoutes'
 import { assignedCheckPlan } from '../services/assignedChecks'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { buildDiagnosticPlan } from '../services/diagnostic'
@@ -27,6 +32,12 @@ interface Props {
   published: PublishedCurriculum
   showHistory?: boolean
   unitMilestones?: UnitMilestone[]
+  activity?: ActivityRoute | null
+  autoStartPractice?: boolean
+  practiceWindow?: PracticeWindow
+  onNavigateActivity?: (activity: ActivityRoute | null, window?: PracticeWindow, selection?: NavigationSelection) => void
+  navigationSelection?: NavigationSelection
+  onProgressChange?: (associationId: string, progress: CurriculumProgress | null) => void
 }
 
 // The authoritative Learner Intelligence criterion is three consecutive
@@ -115,6 +126,7 @@ function CurriculumUnitsView({
   published,
   showHistory = false,
   unitMilestones = [],
+  navigationSelection, onProgressChange, activity, practiceWindow, onNavigateActivity, autoStartPractice,
 }: Props) {
   const [progress, setProgress] =
     useState<CurriculumProgress | null>(null)
@@ -122,21 +134,12 @@ function CurriculumUnitsView({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [diagnosticOpen, setDiagnosticOpen] = useState(false)
+  const [practiceStarted, setPracticeStarted] = useState(Boolean(autoStartPractice))
   const [assignedCheck, setAssignedCheck] = useState<AssignedCheck | null>(null)
-  const [study, setStudy] = useState<{
-    objectiveId: string
-    preferredSkillId?: string
-    window?: PracticeWindow
-  } | null>(null)
-
+  const [checkPending, setCheckPending] = useState(activity?.kind === 'assigned-check')
+  const [launchError, setLaunchError] = useState<string | null>(null)
   const curriculumId = published.curriculum.curriculum_id
   const revision = published.curriculum.draft_revision
-  const [practice, setPractice] = useState<PracticeTarget | null>(null)
-  const [practiceWindow, setPracticeWindow] = useState<PracticeWindow | null>(null)
-  const [scopeAssessment, setScopeAssessment] =
-    useState<{ scope: 'topic' | 'unit'; title: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -172,6 +175,29 @@ function CurriculumUnitsView({
     }
   }, [learnerId, contextId, associationId, curriculumId, revision, refresh])
 
+  useEffect(() => {
+    onProgressChange?.(associationId, progress)
+  }, [associationId, progress, onProgressChange])
+
+  // A URL contains identifiers only; assigned checks are always refreshed from the
+  // authorized learner association and checked for the current revision.
+  const checkId = activity?.kind === 'assigned-check' ? activity.checkId : null
+  useEffect(() => {
+    if (!showHistory || !checkId) return
+    let cancelled = false
+    loadAssignedChecks({ learnerId, contextId, associationId }).then((checks) => {
+      if (cancelled) return
+      const check = checks.find((item) => item.check_id === checkId && actionableHomeCheck(item, revision))
+      if (check) setAssignedCheck(check)
+      else setLaunchError('This assigned check is no longer open for the current revision.')
+    }).catch(() => {
+      if (!cancelled) setLaunchError('Unable to refresh your assigned check. Please try again.')
+    }).finally(() => { if (!cancelled) setCheckPending(false) })
+    return () => { cancelled = true }
+  }, [showHistory, checkId, learnerId, contextId, associationId, revision])
+
+  const showWholeCurriculum = !navigationSelection || navigationSelection.kind === 'curriculum'
+  const selectedObjectiveIds = new Set(objectiveIdsForSelection(published, navigationSelection))
   const objectives = published.structure.units.flatMap((unit) =>
     unit.topics.flatMap((topic) => topic.objectives),
   )
@@ -219,14 +245,43 @@ function CurriculumUnitsView({
     return null
   }
 
-  function startScopeAssessment(
-    assessmentScope: 'topic' | 'unit',
-    title: string,
-    target: PracticeTarget,
-  ) {
-    setScopeAssessment({ scope: assessmentScope, title })
-    setPractice(target)
+  function launchPractice(target: PracticeTarget, window?: PracticeWindow, assessment?: 'unit' | 'topic', selection?: NavigationSelection) {
+    onNavigateActivity?.({ kind: 'practice', objectiveId: target.objectiveId, skillId: target.skillId,
+      alignment: target.alignment, assessment }, window, selection)
   }
+
+  function launchStudy(objectiveId: string, skillId?: string, window?: PracticeWindow) {
+    onNavigateActivity?.({ kind: 'study', objectiveId, skillId }, window)
+  }
+
+  function closeActivity() { onNavigateActivity?.(null) }
+
+  const historyOpen = showHistory && activity?.kind === 'history'
+  const diagnosticOpen = showHistory && (activity?.kind === 'diagnostic' || activity?.kind === 'assigned-check')
+  const study = showHistory && activity?.kind === 'study' ? activity : null
+  const requestedPractice = showHistory && activity?.kind === 'practice' ? activity : null
+  // Reconstruct every practice target from scope-checked progress, not query
+  // metadata. This also rejects stale or unsupported mappings after revision.
+  const mapping = requestedPractice && (requestedPractice.alignment === 'Direct'
+    ? progressByObjective.get(requestedPractice.objectiveId)?.direct_skill_progress
+    : progressByObjective.get(requestedPractice.objectiveId)?.partial_skill_progress
+  )?.find((item) => item.skill_id === requestedPractice.skillId)
+  const practice = requestedPractice && mapping && objectiveTitles[requestedPractice.objectiveId] ? {
+    objectiveId: requestedPractice.objectiveId, objectiveTitle: objectiveTitles[requestedPractice.objectiveId],
+    skillId: mapping.skill_id, skillCode: mapping.skill_code, alignment: requestedPractice.alignment,
+  } : null
+  const validWindow = practiceWindow && (practice
+    ? practiceWindow.target.objectiveId === practice.objectiveId && practiceWindow.target.skillId === practice.skillId &&
+      practiceWindow.target.alignment === practice.alignment
+    : study && practiceWindow.target.objectiveId === study.objectiveId && practiceWindow.target.skillId === study.skillId)
+    ? practiceWindow : undefined
+  const scopeTitle = requestedPractice?.assessment === navigationSelection?.kind && practice &&
+    selectedObjectiveIds.has(practice.objectiveId) ? published.structure.units.flatMap((unit) =>
+      navigationSelection?.kind === 'unit' ? [{ id: unit.unit_id, title: unit.title }]
+        : unit.topics.map((topic) => ({ id: topic.topic_id, title: topic.title })))
+      .find((item) => item.id === navigationSelection?.id)?.title : undefined
+
+  if (showHistory && activity && (loading || checkPending)) return <p role="status">Preparing your activity…</p>
 
   const studyObjective = study && objectives.find((objective) => objective.objective_id === study.objectiveId)
   if (study && studyObjective) {
@@ -253,19 +308,15 @@ function CurriculumUnitsView({
         revision={revision}
         objective={studyObjective}
         targets={[...targets.values()]}
-        preferredSkillId={study.preferredSkillId}
-        onBack={() => setStudy(null)}
-        onHistory={() => { setStudy(null); setHistoryOpen(true) }}
-        onPractice={(target) => {
-          setPracticeWindow(study.window && study.window.target.skillId === target.skillId ? study.window : null)
-          setStudy(null)
-          setPractice(target)
-        }}
+        preferredSkillId={study.skillId}
+        onBack={closeActivity}
+        onHistory={() => onNavigateActivity?.({ kind: 'history' })}
+        onPractice={(target) => launchPractice(target, validWindow?.target.skillId === target.skillId ? validWindow : undefined)}
       />
     )
   }
 
-  const diagnosticPlan = assignedCheck ? assignedCheckPlan(assignedCheck, revision) : progress ? buildDiagnosticPlan(progress, published) : null
+  const diagnosticPlan = assignedCheck ? assignedCheckPlan(assignedCheck, revision) : activity?.kind === 'assigned-check' ? null : progress ? buildDiagnosticPlan(progress, published) : null
   if (diagnosticOpen && diagnosticPlan) {
     return (
       <DiagnosticPanel
@@ -273,41 +324,28 @@ function CurriculumUnitsView({
         revision={revision}
         plan={diagnosticPlan}
         assignedTitle={assignedCheck?.title}
-        onBack={() => {
-          setDiagnosticOpen(false)
-          setAssignedCheck(null)
-          setLoading(true)
-          setProgress(null)
-          setError(null)
-          setRefresh((previous) => previous + 1)
-        }}
-        onPractice={(target) => {
-          setDiagnosticOpen(false)
-          setAssignedCheck(null)
-          setPractice(target)
-        }}
+        onBack={closeActivity}
+        onPractice={(target) => launchPractice(target)}
       />
     )
   }
 
-  if (practice) {
+  if (practice && (!requestedPractice?.assessment || scopeTitle)) {
+    if (!practiceStarted) return <section>
+      <h3>{practice.objectiveTitle}</h3>
+      <p>Start a new practice activity. Previously submitted verified answers remain recorded; an unfinished question is not restored from the URL.</p>
+      <button className="primary-button" onClick={() => setPracticeStarted(true)}>Start practice</button>
+      <button className="text-button" onClick={closeActivity}>Return to curriculum</button>
+    </section>
     return (
       <PracticePanel
         scope={{ learnerId, contextId, associationId }}
         revision={revision}
         target={practice}
-        practiceWindow={practiceWindow ?? undefined}
-        assessmentScope={scopeAssessment?.scope}
-        assessmentTitle={scopeAssessment?.title}
-        onBack={() => {
-          setPractice(null)
-          setPracticeWindow(null)
-          setScopeAssessment(null)
-          setLoading(true)
-          setProgress(null)
-          setError(null)
-          setRefresh((previous) => previous + 1)
-        }}
+        practiceWindow={validWindow}
+        assessmentScope={scopeTitle ? requestedPractice?.assessment : undefined}
+        assessmentTitle={scopeTitle}
+        onBack={closeActivity}
       />
     )
   }
@@ -318,33 +356,36 @@ function CurriculumUnitsView({
         scope={{ learnerId, contextId, associationId }}
         objectiveTitles={objectiveTitles}
         targetForEntry={targetForEntry}
-        onBack={() => setHistoryOpen(false)}
-        onPractice={(target) => {
-          setHistoryOpen(false)
-          setPractice(target)
-        }}
+        onBack={closeActivity}
+        onPractice={(target) => launchPractice(target)}
       />
     )
   }
 
+  if (showHistory && activity) return <>
+    <p className="error-message" role="alert">{launchError ?? error ?? 'This activity is not available for the current curriculum revision.'}</p>
+    <button className="text-button" onClick={closeActivity}>Return to curriculum</button>
+  </>
+
   return (
     <>
-      {showHistory && (
+      {launchError && <p className="error-message" role="alert">{launchError}</p>}
+      {showHistory && showWholeCurriculum && (
         <div className="curriculum-actions">
           <button className="primary-button" disabled={!diagnosticPlan?.targets.length}
-            onClick={() => { setAssignedCheck(null); setDiagnosticOpen(true) }}>
+            onClick={() => onNavigateActivity?.({ kind: 'diagnostic' })}>
             Take diagnostic assessment
           </button>
-          <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
+          <button className="secondary-button" onClick={() => onNavigateActivity?.({ kind: 'history' })}>
             Learning history
           </button>
         </div>
       )}
 
-      {showHistory && <AssignedChecks scope={{ learnerId, contextId, associationId }} revision={revision}
-        onStart={(check) => { setAssignedCheck(check); setDiagnosticOpen(true) }} />}
+      {showHistory && showWholeCurriculum && <AssignedChecks scope={{ learnerId, contextId, associationId }} revision={revision}
+        onStart={(check) => onNavigateActivity?.({ kind: 'assigned-check', checkId: check.check_id })} />}
 
-      {progress && (
+      {progress && showWholeCurriculum && (
         <section className="curriculum-progress-overview" aria-label="Curriculum progress">
           <h3>Curriculum progress</h3>
           <ObjectiveProgressDistribution summary={curriculumSummary} />
@@ -366,17 +407,14 @@ function CurriculumUnitsView({
         </section>
       )}
 
-      {showHistory && progress && (
+      {showHistory && showWholeCurriculum && progress && (
         <PersonalizedLearningPlan
           learnerId={learnerId}
           published={published}
           progress={progress}
           milestones={unitMilestones}
-          onPractice={(target, window) => {
-            setPracticeWindow(window)
-            setPractice(target)
-          }}
-          onStudy={(target, window) => setStudy({ objectiveId: target.objectiveId, preferredSkillId: target.skillId, window })}
+          onPractice={(target, window) => launchPractice(target, window)}
+          onStudy={(target, window) => launchStudy(target.objectiveId, target.skillId, window)}
           onRefresh={() => {
             setLoading(true)
             setProgress(null)
@@ -390,10 +428,12 @@ function CurriculumUnitsView({
       {error && <p role="alert">{error}</p>}
 
       <div className="curriculum-units-heading">
-        <h3>Units</h3>
-        <p className="progress-note">Expand a unit to see topic and objective progress.</p>
+        <h3>{showWholeCurriculum ? 'Units' : 'Selected curriculum content'}</h3>
+        {showWholeCurriculum && <p className="progress-note">Expand a unit to see topic and objective progress.</p>}
       </div>
-      {published.structure.units.map((unit, unitIndex) => {
+      {published.structure.units.filter((unit) => showWholeCurriculum ||
+        unit.topics.some((topic) => topic.objectives.some((objective) => selectedObjectiveIds.has(objective.objective_id))),
+      ).map((unit, unitIndex) => {
         const objectiveIds = unit.topics.flatMap((topic) =>
           topic.objectives.map((objective) => objective.objective_id),
         )
@@ -402,7 +442,7 @@ function CurriculumUnitsView({
 
         const milestone = unitMilestones.find((item) => item.unit_id === unit.unit_id)
         return (
-          <details className="curriculum-unit" key={unit.unit_id} open={unitIndex === 0}>
+          <details className="curriculum-unit" key={unit.unit_id} open={!showWholeCurriculum || unitIndex === 0}>
             <summary>
               <span>{unit.title}{milestone && ` · Target: ${milestone.target_date}`}</span>
               {progress && <ObjectiveProgressDistribution summary={unitSummary} compact />}
@@ -411,14 +451,15 @@ function CurriculumUnitsView({
               <div className="scope-assessment-actions">
                 <button
                   className="secondary-button"
-                  onClick={() => startScopeAssessment('unit', unit.title, unitTarget)}
+                  onClick={() => launchPractice(unitTarget, undefined, 'unit', { kind: 'unit', id: unit.unit_id })}
                 >
                   Assess unit
                 </button>
               </div>
             )}
 
-            {unit.topics.map((topic) => {
+            {unit.topics.filter((topic) => showWholeCurriculum ||
+              topic.objectives.some((objective) => selectedObjectiveIds.has(objective.objective_id))).map((topic) => {
               const topicObjectiveIds = topic.objectives.map((objective) => objective.objective_id)
               const topicTarget = firstDirectTarget(topicObjectiveIds)
               const topicSummary = summarizeObjectiveGoals(topicObjectiveIds, progressByObjective)
@@ -430,7 +471,7 @@ function CurriculumUnitsView({
                     {showHistory && topicTarget && (
                       <button
                         className="text-button"
-                        onClick={() => startScopeAssessment('topic', topic.title, topicTarget)}
+                        onClick={() => launchPractice(topicTarget, undefined, 'topic', { kind: 'topic', id: topic.topic_id })}
                       >
                         Assess topic
                       </button>
@@ -439,7 +480,7 @@ function CurriculumUnitsView({
                   {progress && <ObjectiveProgressDistribution summary={topicSummary} compact />}
 
                   <ul className="curriculum-objectives">
-                    {topic.objectives.map((objective) => {
+                    {topic.objectives.filter((objective) => showWholeCurriculum || selectedObjectiveIds.has(objective.objective_id)).map((objective) => {
                       const result = progressByObjective.get(objective.objective_id)
 
                       return (
@@ -451,7 +492,7 @@ function CurriculumUnitsView({
 
                           {showHistory && (
                             <button className="text-button study-launch"
-                              onClick={() => setStudy({ objectiveId: objective.objective_id })}>
+                              onClick={() => launchStudy(objective.objective_id)}>
                               Study objective
                             </button>
                           )}
@@ -460,7 +501,7 @@ function CurriculumUnitsView({
                               key={mapping.mapping_id}
                               mapping={mapping}
                               alignment="Direct"
-                              onPractice={showHistory ? () => setPractice({
+                              onPractice={showHistory ? () => launchPractice({
                                 objectiveId: objective.objective_id,
                                 objectiveTitle: objective.title,
                                 skillId: mapping.skill_id,
@@ -475,7 +516,7 @@ function CurriculumUnitsView({
                               key={mapping.mapping_id}
                               mapping={mapping}
                               alignment="Partial"
-                              onPractice={showHistory ? () => setPractice({
+                              onPractice={showHistory ? () => launchPractice({
                                 objectiveId: objective.objective_id,
                                 objectiveTitle: objective.title,
                                 skillId: mapping.skill_id,

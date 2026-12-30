@@ -22,6 +22,7 @@ from app.integrations.identity_profile import (
     LearnerContextAccessDeniedError,
     LearnerContextNotFoundError,
     SchoolCheckScope,
+    require_parent_access,
     require_student_access,
     resolve_learner_context,
     resolve_school_learner_context,
@@ -58,11 +59,16 @@ def resolve_associated_curriculum(
     association_id: UUID,
     *,
     student_account_id: UUID | None = None,
+    parent_account_id: UUID | None = None,
     school_scope: SchoolCheckScope | None = None,
 ) -> AssociatedCurriculum:
     """Authorize an active learner and associated published curriculum."""
 
     try:
+        if parent_account_id is not None and (
+            student_account_id is not None or school_scope is not None
+        ):
+            raise CurriculumIntegrationError(403, "Conflicting learner access scopes")
         if school_scope is not None:
             if student_account_id is not None:
                 raise CurriculumIntegrationError(403, "Staff cannot participate as a student")
@@ -80,6 +86,13 @@ def resolve_associated_curriculum(
                 IdentityProfileSettings(),
                 learner_id,
                 student_account_id,
+            )
+        if parent_account_id is not None:
+            require_parent_access(
+                access_token,
+                IdentityProfileSettings(),
+                learner_id,
+                parent_account_id,
             )
 
     except AccountAuthenticationError:

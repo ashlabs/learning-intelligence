@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { linkSchoolParent, loadSchoolParentAccess, revokeSchoolParent } from '../services/api'
 import type { ClassLearner, ParentAccess } from '../services/api'
+import { filterSchoolLearners, isAccountId } from '../services/schoolAdministration'
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to complete request.'
@@ -36,6 +37,7 @@ function ParentRelationships({ schoolId, learner }: { schoolId: string; learner:
 
   async function link() {
     if (busy || access === null || !parentId.trim()) return
+    if (!isAccountId(parentId)) { setError('Enter the full parent account ID.'); return }
     if (!window.confirm(`Confirm that this account belongs to an authorized parent or guardian of ${learner.display_name}. This grants access to the learner’s profile and learning records.`)) return
     setBusy(true)
     setError('')
@@ -77,21 +79,25 @@ function ParentRelationships({ schoolId, learner }: { schoolId: string; learner:
         : <p role="status">Loading parent relationships…</p>
       : (
         <>
-          {access.length === 0 ? <p>No parent accounts linked.</p> : (
-            <ul className="learner-list">
-              {access.map((item) => (
-                <li className="learner-row school-access-row" key={item.learner_access_id}>
-                  <span className="learner-details">
-                    <span className="row-title">{item.status === 'active' ? 'Active parent access' : 'Revoked parent access'}</span>
-                    <span className="row-subtitle">{item.account_id}</span>
-                  </span>
-                  {item.status === 'active' && <button className="secondary-button" disabled={busy}
-                    onClick={() => void revoke(item)}>Revoke</button>}
+          <h4>Active parent accounts ({access.filter((item) => item.status === 'active').length})</h4>
+          {!access.some((item) => item.status === 'active') ? <p>No active parent accounts linked.</p> : (
+            <ul className="admin-directory-list">
+              {access.filter((item) => item.status === 'active').map((item) => (
+                <li key={item.learner_access_id}>
+                  <code className="admin-account-id">{item.account_id}</code>
+                  <button className="secondary-button admin-revoke" disabled={busy}
+                    onClick={() => void revoke(item)}>Revoke access</button>
                 </li>
               ))}
             </ul>
           )}
-          <form onSubmit={(event) => { event.preventDefault(); void link() }}>
+          {access.some((item) => item.status === 'revoked') && <details className="admin-revoked-access">
+            <summary>Revoked parent accounts ({access.filter((item) => item.status === 'revoked').length})</summary>
+            <ul className="admin-directory-list">{access.filter((item) => item.status === 'revoked').map((item) =>
+              <li key={item.learner_access_id}><code className="admin-account-id">{item.account_id}</code><span>Revoked</span></li>)}</ul>
+          </details>}
+          <h4>Link a parent account</h4>
+          <form className="admin-inline-form" onSubmit={(event) => { event.preventDefault(); void link() }}>
             <label className="school-field">Parent account ID
               <input required value={parentId} disabled={busy} onChange={(event) => setParentId(event.target.value)} />
             </label>
@@ -103,24 +109,33 @@ function ParentRelationships({ schoolId, learner }: { schoolId: string; learner:
   )
 }
 
-export function ParentAccessManagement({ schoolId, roster }: { schoolId: string; roster: ClassLearner[] }) {
-  const [learnerId, setLearnerId] = useState('')
+export function ParentAccessManagement({ schoolId, roster, initialLearnerId, onLearnerChange }: {
+  schoolId: string
+  roster: ClassLearner[]
+  initialLearnerId?: string | null
+  onLearnerChange?: (learnerId: string) => void
+}) {
+  const [learnerId, setLearnerId] = useState(initialLearnerId ?? '')
   const selected = roster.find((learner) => learner.learner_id === learnerId)
 
   return (
-    <details className="school-management-details">
-      <summary>Manage parent access</summary>
+    <section className="admin-management-section">
+      <h3>Parent access</h3>
       <p>Use the account ID of an initialized and verified parent or guardian.
         A parent link grants access to the learner’s records across their contexts.</p>
-      <label className="school-field">Learner
-        <select value={selected?.learner_id ?? ''} onChange={(event) => setLearnerId(event.target.value)}>
+      {roster.length ? <label className="school-field admin-learner-picker">Learner
+        <select value={selected?.learner_id ?? ''} onChange={(event) => { setLearnerId(event.target.value); onLearnerChange?.(event.target.value) }}>
           <option value="">Choose a learner</option>
-          {roster.map((learner) => (
-            <option key={learner.learner_id} value={learner.learner_id}>{learner.display_name}</option>
+          {filterSchoolLearners(roster, '').map((learner) => (
+            <option key={learner.learner_id} value={learner.learner_id}>{learner.display_name} · {learner.learner_id.slice(0, 8)}</option>
           ))}
         </select>
-      </label>
-      {selected && <ParentRelationships key={`${schoolId}:${selected.learner_id}`} schoolId={schoolId} learner={selected} />}
-    </details>
+      </label> : <p>No learners on this school’s roster.</p>}
+      {learnerId && !selected && <p role="alert" className="error-message">This learner is not in the school roster.</p>}
+      {selected && <div className="admin-list-section">
+        <h3>{selected.display_name}</h3>
+        <ParentRelationships key={`${schoolId}:${selected.learner_id}`} schoolId={schoolId} learner={selected} />
+      </div>}
+    </section>
   )
 }

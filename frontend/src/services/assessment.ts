@@ -365,6 +365,10 @@ export function loadAssignedChecks(scope: PresentationScope) {
   return apiRequest<AssignedCheck[]>(`${checkPath(scope)}/assigned-checks`)
 }
 
+export function loadParentChecks(scope: PresentationScope) {
+  return apiRequest<AssignedCheck[]>(`${checkPath(scope)}/parent-checks`)
+}
+
 export function loadSchoolChecks(staff: ClassAssignmentScope, scope: PresentationScope) {
   return apiRequest<AssignedCheck[]>(`${checkPath(scope)}/school-checks?${schoolCheckQuery(staff)}`)
 }

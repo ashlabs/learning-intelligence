@@ -1,3 +1,4 @@
+import { useWorkspaceNavigation } from '../services/workspaceNavigation'
 import { useEffect, useState } from 'react'
 import {
     loadAssessmentItems,
@@ -266,7 +267,12 @@ function CurriculumQuestions({
 export default function QuestionBank() {
     const [curricula, setCurricula] =
         useState<OwnedCurriculum[] | null>(null)
-    const [selectedId, setSelectedId] = useState('')
+    const { parts, go } = useWorkspaceNavigation()
+    const selectedId = parts[1] ?? ''
+    function setSelectedId(id: string) { go(id ? ['questions', id] : ['questions']) }
+    useEffect(() => {
+        if (!selectedId && curricula?.[0]) go(['questions', curricula[0].curriculum_id], '', true)
+    }, [selectedId, curricula, go])
     const [error, setError] = useState('')
 
     useEffect(() => {
@@ -277,7 +283,6 @@ export default function QuestionBank() {
                 if (cancelled) return
 
                 setCurricula(items)
-                setSelectedId(items[0]?.curriculum_id ?? '')
             })
             .catch((reason: unknown) => {
                 if (!cancelled) {
@@ -336,6 +341,7 @@ export default function QuestionBank() {
                 </label>
             )}
 
+            {curricula && selectedId && !selected && <p role="alert" className="error-message">This curriculum is not available in your question bank.</p>}
             {selected && (
                 <CurriculumQuestions
                     key={`${selected.curriculum_id}-${selected.draft_revision}`}
